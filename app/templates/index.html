@@ -44,10 +44,20 @@
     /* Category card hover */
     .category-card { transition: all 0.2s ease; }
     .category-card:hover { transform: translateY(-4px); box-shadow: 0 12px 24px -8px rgba(0,0,0,0.1); }
+
+    /* Keyboard accessibility */
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; border-radius: 4px; }
+
+    /* Toast notification */
+    #toast { opacity: 0; transform: translate(-50%, 12px); }
+    #toast.toast-visible { opacity: 1; transform: translate(-50%, 0); }
   </style>
 </head>
 
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+<!-- Skip to main content (keyboard users) -->
+<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[60] focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:font-semibold focus:outline-none">Skip to main content</a>
 
 <!-- ═══════════════════════════════════════
      STICKY HEADER
@@ -66,6 +76,8 @@
       <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
         <a href="/" class="hover:text-blue-600 transition-colors">Live Jobs</a>
         <a href="/salaries" class="hover:text-blue-600 transition-colors">Salaries</a>
+        <a href="/tracker" class="hover:text-blue-600 transition-colors">Tracker</a>
+        <a href="/alerts" class="hover:text-blue-600 transition-colors">Alerts</a>
         <a href="/docs" class="hover:text-blue-600 transition-colors">API Docs</a>
       </nav>
 
@@ -93,6 +105,8 @@
   <div id="mobile-menu" class="hidden md:hidden border-t border-slate-100 bg-white px-4 py-4 space-y-3">
     <a href="/" class="block text-sm font-medium text-slate-700 hover:text-blue-600">Live Jobs</a>
     <a href="/salaries" class="block text-sm font-medium text-slate-700 hover:text-blue-600">Salaries</a>
+    <a href="/tracker" class="block text-sm font-medium text-slate-700 hover:text-blue-600">Tracker</a>
+    <a href="/alerts" class="block text-sm font-medium text-slate-700 hover:text-blue-600">Alerts</a>
     <a href="/docs" class="block text-sm font-medium text-slate-700 hover:text-blue-600">API Docs</a>
     <div class="pt-2 border-t border-slate-100">
       <a href="/post-job"
@@ -299,7 +313,7 @@
 <!-- ═══════════════════════════════════════
      JOBS RESULTS
 ════════════════════════════════════════ -->
-<main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
+<main id="main-content" class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
 
   <!-- Active filters chips -->
   {% if has_active_filters %}
@@ -391,8 +405,24 @@
     </div>
   </div>
 
+  <!-- ─── SOURCE TABS ─── -->
+  <div class="flex flex-wrap gap-2 mb-4" id="source-tabs">
+    <button onclick="filterBySource('')" class="source-tab px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors {% if not filters.source %}bg-blue-600 text-white border-blue-600{% endif %}">All Sources</button>
+    {% for src in sources %}
+    <button onclick="filterBySource('{{ src }}')" class="source-tab px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors {% if filters.source == src %}bg-blue-600 text-white border-blue-600{% endif %}">{{ source_labels.get(src, src.title()) if source_labels is defined else src.title() }}</button>
+    {% endfor %}
+  </div>
+
   <!-- ─── JOBS GRID ─── -->
   {% if jobs %}
+  <!-- Loading spinner -->
+  <div id="loading-spinner" class="hidden fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50">
+    <div class="bg-white rounded-xl shadow-lg px-6 py-4 flex items-center gap-3">
+      <i class="fa-solid fa-spinner fa-spin text-blue-600 text-xl"></i>
+      <span class="text-sm font-medium text-slate-600">Loading jobs...</span>
+    </div>
+  </div>
+
   <div id="jobs-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-8">
 
     {% for job in jobs %}
@@ -464,7 +494,11 @@
         </h2>
 
         <!-- Company -->
-        <p class="text-base font-semibold text-slate-700 mb-2">{{ job.company }}</p>
+        <p class="text-base font-semibold text-slate-700 mb-2 flex items-center gap-2 flex-wrap">
+          {{ job.company }}
+          {% if job.verified %}<i class="fa-solid fa-shield-check text-emerald-500 text-xs" title="Verified employer"></i>{% endif %}
+          {% if job.promoted %}<i class="fa-solid fa-star text-amber-500 text-xs" title="Promoted"></i>{% endif %}
+        </p>
 
         <!-- Location + type + salary -->
         <div class="flex items-center justify-between mb-3">
@@ -509,12 +543,11 @@
             class="flex-1 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white text-center py-2 rounded-lg font-medium text-sm transition-all flex items-center justify-center gap-1">
             <i class="fa-solid fa-external-link-alt text-xs"></i> Apply
           </a>
-          <button data-url="{{ job.url }}" onclick="event.stopPropagation(); copyJobLink(this)"
-            class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Copy job link">
+          <button data-url="{{ job.url }}" onclick="event.stopPropagation(); copyJobLink(this)" aria-label="Copy job link" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Copy job link">
             <i class="fa-regular fa-copy"></i>
           </button>
           <button onclick="event.stopPropagation(); saveJob('{{ job.uid }}', this)"
-            class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" title="Save job">
+            class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" aria-label="Save job" title="Save job">
             <i class="fa-regular fa-bookmark"></i>
           </button>
         </div>
@@ -551,7 +584,11 @@
         </div>
         <div class="flex-1 min-w-0">
           <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-700 transition-colors truncate">{{ job.title }}</h3>
-          <p class="text-sm font-medium text-slate-700">{{ job.company }}</p>
+          <p class="text-sm font-medium text-slate-700">
+            {{ job.company }}
+            {% if job.verified %}<i class="fa-solid fa-shield-check text-emerald-500 text-[10px] ml-1" title="Verified employer"></i>{% endif %}
+            {% if job.promoted %}<i class="fa-solid fa-star text-amber-500 text-[10px] ml-1" title="Promoted"></i>{% endif %}
+          </p>
           <div class="flex items-center gap-2 text-xs text-slate-500 mt-1 flex-wrap">
             {% if job.location %}<span><i class="fa-solid fa-location-dot mr-0.5"></i>{{ job.location }}</span>{% endif %}
             {% if job.salary %}<span class="font-medium text-blue-600">{{ job.salary }}</span>{% endif %}
@@ -560,8 +597,8 @@
         <div class="flex items-center gap-2 shrink-0">
           <a href="{{ job.url }}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
             class="px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white text-sm font-medium rounded-lg transition-all whitespace-nowrap">Apply</a>
-          <button data-url="{{ job.url }}" onclick="event.stopPropagation(); copyJobLink(this)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Copy job link"><i class="fa-regular fa-copy"></i></button>
-          <button onclick="event.stopPropagation(); saveJob('{{ job.uid }}', this)" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Save"><i class="fa-regular fa-bookmark"></i></button>
+          <button data-url="{{ job.url }}" onclick="event.stopPropagation(); copyJobLink(this)" aria-label="Copy job link" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Copy job link"><i class="fa-regular fa-copy"></i></button>
+          <button onclick="event.stopPropagation(); saveJob('{{ job.uid }}', this)" aria-label="Save job" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg" title="Save"><i class="fa-regular fa-bookmark"></i></button>
         </div>
       </div>
     </div>
@@ -572,13 +609,13 @@
   {% if total_pages > 1 %}
   <nav class="flex items-center justify-center gap-1" aria-label="Pagination">
     {% if page > 1 %}
-    <a href="?{{ request.query_params | replace('page=' ~ page, 'page=' ~ (page - 1)) }}" class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"><i class="fa-solid fa-chevron-left"></i></a>
+    <a href="{{ page_url(request, page - 1) }}" aria-label="Previous page" class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"><i class="fa-solid fa-chevron-left"></i></a>
     {% endif %}
     {% for p in range(max(1, page - 2), min(total_pages + 1, page + 3)) %}
-    <a href="?{{ request.query_params | replace('page=' ~ page, 'page=' ~ p) }}" class="px-4 py-2 text-sm font-medium {% if p == page %}bg-blue-600 text-white{% else %}text-slate-700 bg-white border border-slate-200 hover:bg-slate-50{% endif %} rounded-lg transition-colors">{{ p }}</a>
+    <a href="{{ page_url(request, p) }}" class="px-4 py-2 text-sm font-medium {% if p == page %}bg-blue-600 text-white{% else %}text-slate-700 bg-white border border-slate-200 hover:bg-slate-50{% endif %} rounded-lg transition-colors"{% if p == page %} aria-current="page"{% endif %}>{{ p }}</a>
     {% endfor %}
     {% if page < total_pages %}
-    <a href="?{{ request.query_params | replace('page=' ~ page, 'page=' ~ (page + 1)) }}" class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"><i class="fa-solid fa-chevron-right"></i></a>
+    <a href="{{ page_url(request, page + 1) }}" aria-label="Next page" class="px-3 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"><i class="fa-solid fa-chevron-right"></i></a>
     {% endif %}
   </nav>
   {% endif %}
@@ -639,16 +676,49 @@
     </div>
 
     <div class="border-t border-slate-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-600">
-      <p>2024 Hireco. All rights reserved.</p>
+      <p><span id="footer-year">2026</span> Hireco. All rights reserved.</p>
       <p>Built with love for job seekers across India</p>
     </div>
   </div>
 </footer>
 
+<!-- Toast notification (accessible live region) -->
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"
+     class="fixed bottom-6 left-1/2 z-[100] hidden max-w-md px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-3 text-white">
+  <i id="toast-icon" class="fa-solid fa-circle-info"></i>
+  <span id="toast-text"></span>
+</div>
+
 <!-- ═══════════════════════════════════════
      JAVASCRIPT
 ════════════════════════════════════════ -->
 <script>
+  // ── Toast notifications ──────────────────────────────────
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  const _toastBase = 'fixed bottom-6 left-1/2 z-[100] max-w-md px-4 py-3 rounded-xl shadow-2xl text-sm font-medium flex items-center gap-3 text-white';
+  const _toastVariants = {
+    success: { cls: 'bg-emerald-600', icon: '<i class="fa-solid fa-circle-check"></i>' },
+    error:   { cls: 'bg-red-600',     icon: '<i class="fa-solid fa-triangle-exclamation"></i>' },
+    info:    { cls: 'bg-slate-800',   icon: '<i class="fa-solid fa-circle-info"></i>' },
+  };
+  function showToast(message, type) {
+    const t = document.getElementById('toast');
+    const v = _toastVariants[type] || _toastVariants.info;
+    t.className = _toastBase + ' ' + v.cls;
+    t.innerHTML = v.icon + '<span>' + escapeHtml(message) + '</span>';
+    t.classList.remove('hidden', 'toast-visible');
+    requestAnimationFrame(() => t.classList.add('toast-visible'));
+    clearTimeout(t._hideTimer);
+    t._hideTimer = setTimeout(() => {
+      t.classList.remove('toast-visible');
+      setTimeout(() => t.classList.add('hidden'), 300);
+    }, 3500);
+  }
+  document.getElementById('footer-year').textContent = new Date().getFullYear();
+
   // ── Mobile menu ──────────────────────────────────────────
   function toggleMobileMenu() {
     const menu = document.getElementById('mobile-menu');
@@ -705,11 +775,33 @@
 
   // ── Sort ─────────────────────────────────────────────────
   function sortJobs(value) {
-    const url = new URL(window.location);
-    url.searchParams.set('sort', value);
-    url.searchParams.delete('page');
-    window.location.href = url.toString();
+    const params = new URLSearchParams(window.location.search);
+    params.set('sort', value);
+    params.set('page', '1');
+    window.location.href = '/?' + params.toString();
   }
+
+  function filterBySource(src) {
+    const params = new URLSearchParams(window.location.search);
+    if (src) params.set('source', src); else params.delete('source');
+    params.set('page', '1');
+    window.location.href = '/?' + params.toString();
+  }
+
+  // ── Debounced live search ──────────────────────────────
+  (function() {
+    const keywordInput = document.querySelector('input[name="query"]');
+    if (keywordInput) {
+      let timer = null;
+      keywordInput.addEventListener('input', function() {
+        clearTimeout(timer);
+        timer = setTimeout(function() {
+          const form = document.getElementById('search-form');
+          if (form) form.submit();
+        }, 600);
+      });
+    }
+  })();
 
   // ── Pagination ───────────────────────────────────────────
   function changePage(page) {
@@ -717,6 +809,25 @@
     url.searchParams.set('page', page);
     window.location.href = url.toString();
   }
+
+  // ── Debounced live search ───────────────────────────────
+  (function() {
+    const keywordInput = document.querySelector('input[name="query"]');
+    if (keywordInput) {
+      let timer = null;
+      keywordInput.addEventListener('input', function() {
+        clearTimeout(timer);
+        timer = setTimeout(function() {
+          const form = document.getElementById('search-form');
+          if (form) {
+            const pageInput = form.querySelector('input[name="page"]');
+            if (pageInput) pageInput.value = '1';
+            form.submit();
+          }
+        }, 700);
+      });
+    }
+  })();
 
   // ── Remove individual filter ─────────────────────────────
   function removeFilter(paramName) {
@@ -734,26 +845,34 @@
   // ── Save job (bookmark) ──────────────────────────────────
   function saveJob(uid, btn) {
     event.stopPropagation();
+    btn.disabled = true;
     fetch('/api/save-job', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ job_id: uid })
     })
-    .then(r => r.json())
-    .then(data => {
-      if (data.success) {
+    .then(r => r.json().then(d => ({ ok: r.ok, status: r.status, data: d })))
+    .then(({ ok, status, data }) => {
+      btn.disabled = false;
+      if (ok && data && data.success) {
         btn.innerHTML = '<i class="fa-solid fa-bookmark"></i>'
         btn.className = 'p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors'
         btn.title = 'Saved!'
+        showToast('Job saved to your board', 'success')
         setTimeout(() => {
           btn.innerHTML = '<i class="fa-regular fa-bookmark"></i>'
           btn.className = 'p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors'
           btn.title = 'Save job'
         }, 2000)
+      } else if (status === 401) {
+        showToast('Please sign in to save jobs', 'info')
+      } else {
+        showToast((data && data.message) || 'Could not save job. Please try again.', 'error')
       }
     })
     .catch(() => {
-      alert('Failed to save job. Please try again.')
+      btn.disabled = false;
+      showToast('Network error — please try again', 'error')
     })
   }
 
@@ -765,6 +884,7 @@
       btn.innerHTML = '<i class="fa-solid fa-check"></i>';
       btn.className = 'p-2 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors';
       btn.title = 'Link copied!';
+      showToast('Link copied to clipboard', 'success');
       setTimeout(() => {
         btn.innerHTML = '<i class="fa-regular fa-copy"></i>';
         btn.className = 'p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors';
@@ -786,9 +906,11 @@
       }
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done).catch(() => { if (fallbackCopy()) done(); });
+      navigator.clipboard.writeText(url).then(done).catch(() => { if (fallbackCopy()) done(); else showToast('Could not copy link', 'error'); });
     } else if (fallbackCopy()) {
       done();
+    } else {
+      showToast('Could not copy link', 'error');
     }
   }
 

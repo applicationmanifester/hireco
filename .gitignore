@@ -41,3 +41,9 @@ Thumbs.db
 
 # AI agent backups
 .ai_backups/
+
+# Runtime databases
+*.db
+*.sqlite3
+
+# Local SQLite database\nhireco.db*\n

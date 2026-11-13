@@ -1,0 +1,288 @@
+"""User-facing routes for Hireco — employer tools, saved jobs,
+application tracker, job alerts and the companies directory.
+
+These routes were removed from main.py during an incomplete refactor.
+They live in their own module so main.py only needs `from app import routes`.
+"""
+from typing import Optional
+from datetime import datetime, timezone
+import asyncio
+import logging
+
+from fastapi import APIRouter, Request, Query
+from fastapi.responses import HTMLResponse, JSONResponse
+from urllib.parse import urlencode as _urlencode
+
+from app.main import (
+    app, templates,
+    POSTED_JOBS, SAVED_JOBS, JOB_CACHE,
+    _POSTED_JOBS_LOCK, _SAVED_JOBS_LOCK, _JOB_CACHE_LOCK,
+    _build_job_dict, _reload_user_data, _admin_auth,
+    JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS,
+    JOB_TYPE_LABELS, WORK_MODE_LABELS,
+    CAT_LABELS, CAT_ICONS, CAT_COLORS, SOURCE_LABELS,
+)
+try:
+    from app.auth import router as auth_router
+except Exception:  # auth deps unavailable — app still serves without /api/auth
+    auth_router = APIRouter()
+import app.db as db
+import app.alerts as alerts_module
+
+logger = logging.getLogger(__name__)
+router = APIRouter()
+
+
+# ---------------------------------------------------------------------------
+# Employer: post a job
+# ---------------------------------------------------------------------------
+
+@router.get("/post-job", response_class=HTMLResponse)
+def post_job_page(request: Request):
+    return templates.TemplateResponse(request, "post_job.html", {
+        "request": request,
+        "job_types": JOB_TYPES,
+        "work_modes": WORK_MODES,
+        "categories": CATEGORIES,
+        "cat_labels": CAT_LABELS,
+        "job_type_labels": JOB_TYPE_LABELS,
+        "work_mode_labels": WORK_MODE_LABELS,
+    })
+
+
+@router.post("/api/post-job")
+async def api_post_job(request: Request):
+    body = await request.json()
+    title = (body.get("title") or "").strip()
+    company = (body.get("company") or "").strip()
+    location = (body.get("location") or "").strip()
+    if not title or not company or not location:
+        return JSONResponse({"success": False,
+                             "message": "Title, company, and location are required"},
+                            status_code=400)
+
+    url = (body.get("url") or "").strip()
+    if url and url != "#" and not url.startswith(("http://", "https://")):
+        return JSONResponse({"success": False,
+                             "message": "Application URL must start with http:// or https://"},
+                            status_code=400)
+
+    raw = {
+        "title": title,
+        "company": company,
+        "location": location,
+        "job_type": body.get("job_type") or "full-time",
+        "work_mode": body.get("work_mode") or "onsite",
+        "category": body.get("category") or "other",
+        "salary": body.get("salary") or "",
+        "description": body.get("description") or "",
+        "url": url or "#",
+        "source": "employer",
+        "posted_date": datetime.now(timezone.utc).astimezone().strftime("%d %b %Y"),
+    }
+    job = _build_job_dict(raw)
+    job["website"] = (body.get("website") or "").strip()
+    job["contact_email"] = (body.get("contact_email") or "").strip()
+    with _JOB_CACHE_LOCK:
+        JOB_CACHE[job["uid"]] = job
+    db.add_posted_job(job)
+    with _POSTED_JOBS_LOCK:
+        POSTED_JOBS[:] = db.load_posted_jobs()
+    logger.info("Posted job: %s at %s", job["title"], job["company"])
+    return JSONResponse({"success": True, "message": "Job posted successfully", "job": job})
+
+
+# ---------------------------------------------------------------------------
+# Companies directory
+# ---------------------------------------------------------------------------
+
+@router.get("/companies", response_class=HTMLResponse)
+def companies_page(request: Request):
+    companies = {}
+    for job in list(JOB_CACHE.values()):
+        companies.setdefault(job.get("company", "Unknown"), []).append(job)
+    for job in POSTED_JOBS:
+        companies.setdefault(job.get("company", "Unknown"), []).append(job)
+    company_list = sorted(companies.items(), key=lambda x: (-len(x[1]), x[0]))
+    return templates.TemplateResponse(request, "companies.html", {
+        "request": request,
+        "companies": company_list,
+        "total_jobs": len(JOB_CACHE) + len(POSTED_JOBS),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Saved jobs
+# ---------------------------------------------------------------------------
+
+@router.post("/api/save-job")
+async def api_save_job(request: Request):
+    body = await request.json()
+    job_id = body.get("job_id") or body.get("uid")
+    job = JOB_CACHE.get(job_id) if job_id else None
+    if job is None and isinstance(body.get("job"), dict):
+        job = body["job"]
+    if job is None:
+        job = body
+    db.add_saved_job(job)
+    with _SAVED_JOBS_LOCK:
+        SAVED_JOBS[:] = db.load_saved_jobs()
+    logger.info("Saved job: %s", job.get("title"))
+    return JSONResponse({"success": True, "message": "Job saved", "job": job})
+
+
+@router.post("/api/unsave-job")
+async def api_unsave_job(request: Request):
+    body = await request.json()
+    job_id = body.get("job_id") or body.get("uid")
+    db.remove_saved_job(job_id)
+    with _SAVED_JOBS_LOCK:
+        SAVED_JOBS[:] = db.load_saved_jobs()
+    return JSONResponse({"success": True, "message": "Job removed"})
+
+
+@router.get("/api/saved-jobs")
+def api_saved_jobs():
+    return JSONResponse({"jobs": SAVED_JOBS, "total": len(SAVED_JOBS)})
+
+
+@router.get("/saved-jobs", response_class=HTMLResponse)
+def saved_jobs_page(request: Request):
+    return templates.TemplateResponse(request, "saved_jobs.html", {
+        "request": request,
+        "jobs": SAVED_JOBS,
+    })
+
+
+# ---------------------------------------------------------------------------
+# Job alerts (saved searches)
+# ---------------------------------------------------------------------------
+
+@router.post("/api/alerts")
+async def api_create_alert(request: Request):
+    body = await request.json()
+    if not any((body.get(k) or "").strip() for k in ("name", "query", "category", "location")):
+        return JSONResponse({"success": False,
+                             "message": "Provide at least a name, query, category or location"},
+                            status_code=400)
+    alert = db.add_alert(body)
+    return JSONResponse({"success": True, "alert": alert})
+
+
+@router.get("/api/alerts")
+def api_list_alerts():
+    return JSONResponse({
+        "alerts": db.list_alerts(),
+        "smtp_configured": alerts_module.smtp_configured(),
+    })
+
+
+@router.delete("/api/alerts/{alert_id}")
+def api_delete_alert(alert_id: str):
+    return JSONResponse({"success": db.delete_alert(alert_id)})
+
+
+@router.post("/api/alerts/{alert_id}/run")
+async def api_run_alert(alert_id: str):
+    alerts = [a for a in db.list_alerts() if a.get("id") == alert_id]
+    if not alerts:
+        return JSONResponse({"success": False, "message": "Alert not found"}, status_code=404)
+    result = await asyncio.to_thread(alerts_module.run_alert, alerts[0], 15, True)
+    return JSONResponse({"success": True, **result})
+
+
+@router.post("/api/alerts/run-all")
+async def api_run_all_alerts(request: Request):
+    ok, err = _admin_auth(request)
+    if not ok:
+        return JSONResponse({"success": False, "message": err}, status_code=403)
+    results = await asyncio.to_thread(alerts_module.run_all_alerts)
+    return JSONResponse({"success": True,
+                         "results": [{k: v for k, v in r.items() if k != "jobs"} for r in results]})
+
+
+@router.get("/alerts", response_class=HTMLResponse)
+def alerts_page(request: Request):
+    return templates.TemplateResponse(request, "alerts.html", {
+        "request": request,
+        "job_types": JOB_TYPES,
+        "work_modes": WORK_MODES,
+        "categories": CATEGORIES,
+        "locations": LOCATIONS_SUGGESTIONS,
+        "cat_labels": CAT_LABELS,
+        "job_type_labels": JOB_TYPE_LABELS,
+        "work_mode_labels": WORK_MODE_LABELS,
+        "sources": list(SCRAPERS.keys()),
+        "source_labels": SOURCE_LABELS,
+        "smtp_configured": alerts_module.smtp_configured(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Application tracker
+# ---------------------------------------------------------------------------
+
+@router.post("/api/track-job")
+async def api_track_job(request: Request):
+    body = await request.json()
+    uid = body.get("uid", "")
+    job = JOB_CACHE.get(uid) if uid else None
+    if job is None and isinstance(body.get("job"), dict):
+        job = body["job"]
+    if job is None:
+        job = body
+    entry = db.track_job(job, status=body.get("status", "applied"), note=body.get("note", ""))
+    return JSONResponse({"success": True, "tracking": entry})
+
+
+@router.get("/api/tracked")
+def api_tracked(status: Optional[str] = Query(None)):
+    return JSONResponse({"tracked": db.list_tracked(status or "")})
+
+
+@router.post("/api/tracked/{track_id}")
+async def api_update_tracked(track_id: str, request: Request):
+    body = await request.json()
+    entry = db.update_tracked(track_id, status=body.get("status", ""), note=body.get("note"))
+    if not entry:
+        return JSONResponse({"success": False, "message": "Tracking entry not found"}, status_code=404)
+    return JSONResponse({"success": True, "tracking": entry})
+
+
+@router.delete("/api/tracked/{track_id}")
+def api_untrack(track_id: str):
+    return JSONResponse({"success": db.untrack_job(track_id)})
+
+
+@router.get("/tracker", response_class=HTMLResponse)
+def tracker_page(request: Request, status: Optional[str] = Query(None)):
+    all_tracked = db.list_tracked("")
+    counts = {s: sum(1 for j in all_tracked if j["status"] == s) for s in db.TRACK_STATUSES}
+    return templates.TemplateResponse(request, "tracker.html", {
+        "request": request,
+        "jobs": db.list_tracked(status or "") if status else all_tracked,
+        "active_status": status or "",
+        "counts": counts,
+        "statuses": db.TRACK_STATUSES,
+    })
+
+
+# Register routers on the shared app (auth first so /api/auth/* stays alive).
+app.include_router(auth_router)
+app.include_router(router)
+
+
+# ---------------------------------------------------------------------------
+# Pagination helper — preserves all query params while switching pages
+# ---------------------------------------------------------------------------
+
+def page_url(request: Request, page: int) -> str:
+    """Build '?...&page=N' keeping current filters (replaces the fragile
+    `request.query_params | replace(...)` pattern that dropped filters when the
+    URL had no page parameter yet)."""
+    params = [(k, v) for k, v in request.query_params.multi_items() if k != "page"]
+    params.append(("page", page))
+    return "?" + _urlencode(params)
+
+
+templates.env.globals["page_url"] = page_url

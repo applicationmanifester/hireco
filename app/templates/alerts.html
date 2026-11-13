@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Alerts – Hireco</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+<!-- Header -->
+<header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
+  <div class="max-w-3xl mx-auto px-4">
+    <div class="flex items-center justify-between h-16 gap-4">
+      <a href="/" class="flex items-center gap-2 font-extrabold text-xl text-blue-600 tracking-tight">
+        <i class="fa-solid fa-briefcase text-blue-500"></i> Hireco
+      </a>
+      <a href="/tracker" class="text-sm font-medium text-slate-600 hover:text-blue-600 flex items-center gap-1.5">
+        <i class="fa-solid fa-clipboard-check"></i> Tracker
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
+  <div class="mb-8">
+    <h1 class="text-3xl font-extrabold text-slate-900 flex items-center gap-3"><i class="fa-solid fa-bell text-blue-500"></i> Job Alerts</h1>
+    <p class="text-slate-500 mt-1">Save a search and we'll email you when new matching jobs appear.</p>
+    {% if not smtp_configured %}
+    <p class="mt-3 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-4 py-2.5 flex items-start gap-2">
+      <i class="fa-solid fa-circle-info mt-0.5"></i>
+      <span>Email delivery is not configured on this instance — alerts still run, and you can use "Run now" to preview matches below. Ask the admin to set <code class="font-mono">SMTP_USER</code>/<code class="font-mono">SMTP_PASS</code> to receive emails.</span>
+    </p>
+    {% endif %}
+  </div>
+
+  <!-- Create alert -->
+  <form id="alert-form" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 mb-8">
+    <h2 class="text-lg font-bold text-slate-900">Create a saved search</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Alert name *</label>
+        <input id="name" name="name" required placeholder="e.g. Backend roles in Bangalore"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Email <span class="text-slate-400">(optional)</span></label>
+        <input id="email" name="email" type="email" placeholder="you@example.com"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Keywords</label>
+        <input id="query" name="query" placeholder="e.g. python, backend, devops…"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Location</label>
+        <input id="location" name="location" list="locations" placeholder="e.g. Bangalore, Remote, India"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <datalist id="locations">{% for loc in locations %}<option value="{{ loc }}">{% endfor %}</datalist>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Category</label>
+        <select id="category" name="category"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="">All categories</option>
+          {% for c in categories %}<option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Job type</label>
+        <select id="job_type" name="job_type"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="">Any type</option>
+          {% for jt in job_types %}<option value="{{ jt }}">{{ job_type_labels.get(jt, jt.title()) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-slate-700 mb-1">Work mode</label>
+        <select id="work_mode" name="work_mode"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="">Any mode</option>
+          {% for wm in work_modes %}<option value="{{ wm }}">{{ work_mode_labels.get(wm, wm.title()) }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="sm:col-span-2">
+        <label class="block text-sm font-medium text-slate-700 mb-1">Source <span class="text-slate-400">(optional)</span></label>
+        <select id="source" name="source"
+          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
+          <option value="">All sources</option>
+          {% for s in sources %}<option value="{{ s }}">{{ source_labels.get(s, s.title()) }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <button type="submit"
+      class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition-all">
+      <i class="fa-solid fa-bell-plus"></i> Create alert
+    </button>
+    <p id="form-msg" class="text-sm text-center min-h-[20px]"></p>
+  </form>
+
+  <!-- Existing alerts -->
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="text-lg font-bold text-slate-900">Your alerts</h2>
+    <span id="alert-count" class="text-sm text-slate-500"></span>
+  </div>
+  <div id="alert-list" class="space-y-3"></div>
+  <p id="empty-msg" class="hidden text-center text-slate-400 py-10">No alerts yet — create your first saved search above.</p>
+</main>
+
+<footer class="bg-slate-900 text-slate-400 py-6 px-4">
+  <div class="max-w-3xl mx-auto text-center text-sm">Hireco · job alerts</div>
+</footer>
+
+<script>
+async function loadAlerts() {
+  const res = await fetch('/api/alerts');
+  if (res.status === 401) { renderAlertsSignedOut(); return; }
+  const data = await res.json();
+  const list = document.getElementById('alert-list');
+  const empty = document.getElementById('empty-msg');
+  const count = document.getElementById('alert-count');
+  const alerts = data.alerts || [];
+  count.textContent = `${alerts.length} alert${alerts.length === 1 ? '' : 's'}`;
+  list.innerHTML = '';
+  empty.classList.toggle('hidden', alerts.length > 0);
+  for (const a of alerts) {
+    const filters = [a.query, a.location, a.category, a.job_type, a.work_mode, a.source && ('source:' + a.source)]
+      .filter(Boolean).join(' · ') || 'all jobs';
+    const lastRun = a.last_run_at ? `Last run ${a.last_run_at.replace('T', ' ').slice(0, 16)} UTC · ${a.last_result_count} matches${a.last_error ? ' · ⚠ ' + a.last_error : ''}` : 'Never run yet';
+    const el = document.createElement('div');
+    el.className = 'bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-3';
+    el.innerHTML = `
+      <div class="flex-1 min-w-0">
+        <p class="font-semibold text-slate-900 truncate">${escapeHtml(a.name)}</p>
+        <p class="text-xs text-slate-500 truncate">${escapeHtml(filters)}</p>
+        <p class="text-xs text-slate-400 mt-1 truncate">${escapeHtml(lastRun)}${a.email ? ' · ✉ ' + escapeHtml(a.email) : ''}</p>
+      </div>
+      <button class="run-btn px-3 py-2 text-xs font-semibold rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors" data-id="${a.id}">
+        <i class="fa-solid fa-play"></i> Run now
+      </button>
+      <button class="del-btn p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors" data-id="${a.id}" title="Delete">
+        <i class="fa-solid fa-trash-can"></i>
+      </button>`;
+    list.appendChild(el);
+  }
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderAlertsSignedOut() {
+  const list = document.getElementById('alert-list');
+  const empty = document.getElementById('empty-msg');
+  const count = document.getElementById('alert-count');
+  empty.classList.add('hidden');
+  count.textContent = '';
+  document.getElementById('alert-form').querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+  list.innerHTML = `
+    <div class="text-center py-14 bg-white rounded-xl border border-slate-200">
+      <i class="fa-solid fa-lock text-4xl text-slate-300 mb-3"></i>
+      <p class="font-semibold text-slate-700">Sign in to manage job alerts</p>
+      <p class="text-sm text-slate-500 mt-1">Job alerts are linked to your account. Sign in to create, edit and run saved searches.</p>
+      <a href="/docs" class="inline-block mt-4 px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Sign in</a>
+    </div>`;
+}
+async function runAlert(id, btn) {
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running…';
+  try {
+    const res = await fetch(`/api/alerts/${id}/run`, { method: 'POST' });
+    const data = await res.json();
+    btn.innerHTML = data.error
+      ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + escapeHtml(data.error.slice(0, 60))
+      : `<i class="fa-solid fa-check"></i> ${data.matched} match${data.matched === 1 ? '' : 'es'}`;
+  } catch {
+    btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Error';
+  }
+  setTimeout(loadAlerts, 1500);
+}
+document.getElementById('alert-list').addEventListener('click', async (e) => {
+  const run = e.target.closest('.run-btn');
+  const del = e.target.closest('.del-btn');
+  if (run) return runAlert(run.dataset.id, run);
+  if (del) {
+    del.disabled = true;
+    await fetch(`/api/alerts/${del.dataset.id}`, { method: 'DELETE' });
+    loadAlerts();
+  }
+});
+document.getElementById('alert-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('form-msg');
+  msg.textContent = '';
+  const data = Object.fromEntries(new FormData(e.target).entries());
+  const res = await fetch('/api/alerts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    msg.textContent = 'Please sign in to create alerts';
+    msg.className = 'text-sm text-center text-red-600';
+    return;
+  }
+  if (json.success) {
+    msg.textContent = 'Alert created ✓';
+    msg.className = 'text-sm text-center text-green-600';
+    e.target.reset();
+    loadAlerts();
+  } else {
+    msg.textContent = json.message || 'Failed to create alert';
+    msg.className = 'text-sm text-center text-red-600';
+  }
+});
+loadAlerts();
+</script>
+</body>
+</html>

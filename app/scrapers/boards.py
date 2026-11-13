@@ -31,7 +31,7 @@ BOARD_CACHE_TTL = int(os.environ.get("BOARD_CACHE_TTL", "1800"))  # seconds
 _BOARD_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 
-PER_SOURCE = 12
+PER_SOURCE = int(os.environ.get("PER_SOURCE", "60"))  # jobs fetched per board per search
 _STRIP_TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 
@@ -104,8 +104,11 @@ class _BoardBase(BaseScraper):
         except Exception as e:
             logger.error("%s failed: %s", self.source_name, e)
             jobs = []
+        # A failed/empty fetch is cached only briefly so a transient network
+        # hiccup doesn't starve the feed for the full TTL.
+        ttl = BOARD_CACHE_TTL if jobs else 60
         with _CACHE_LOCK:
-            _BOARD_CACHE[key] = (now + BOARD_CACHE_TTL, jobs)
+            _BOARD_CACHE[key] = (now + ttl, jobs)
         return jobs[:limit]
 
     def _query_tokens(self, query: str) -> List[str]:
@@ -180,7 +183,7 @@ class RemotiveScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            params = {"limit": 40}
+            params = {"limit": min(100, max(cap, 50))}
             if tokens:
                 params["search"] = query.strip()
             resp = self.session.get("https://remotive.com/api/remote-jobs", params=params, timeout=15)
@@ -222,29 +225,38 @@ class ArbeitnowScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            resp = self.session.get("https://www.arbeitnow.com/api/job-board-api?page=1",
-                                    timeout=20)
-            resp.raise_for_status()
             jobs = []
-            for item in resp.json().get("data", []):
-                tags = item.get("tags") or []
-                job_types = item.get("job_types") or []
-                bits = [item.get("title"), item.get("company_name"), item.get("location"),
-                        " ".join(map(str, tags)), " ".join(map(str, job_types))]
-                if tokens and not _matches_query(bits, tokens):
-                    continue
-                remote = bool(item.get("remote"))
-                jobs.append(self._job(
-                    title=item.get("title", ""),
-                    company=item.get("company_name", ""),
-                    location=item.get("location") or ("Remote" if remote else "Unknown"),
-                    url=item.get("url", ""),
-                    posted_date=_parse_epoch(item.get("created_at")),
-                    description=item.get("description", ""),
-                    job_type=_norm_board_type(" ".join(map(str, job_types))),
-                    work_mode="remote" if remote else "onsite",
-                    extra_text=" ".join(map(str, tags)),
-                ))
+            seen_pages = set()
+            for page_num in (1, 2):  # API returns ~20 jobs per page
+                resp = self.session.get(
+                    f"https://www.arbeitnow.com/api/job-board-api?page={page_num}",
+                    timeout=20)
+                resp.raise_for_status()
+                data = resp.json().get("data", [])
+                if not data or page_num in seen_pages:
+                    break
+                seen_pages.add(page_num)
+                for item in data:
+                    tags = item.get("tags") or []
+                    job_types = item.get("job_types") or []
+                    bits = [item.get("title"), item.get("company_name"), item.get("location"),
+                            " ".join(map(str, tags)), " ".join(map(str, job_types))]
+                    if tokens and not _matches_query(bits, tokens):
+                        continue
+                    remote = bool(item.get("remote"))
+                    jobs.append(self._job(
+                        title=item.get("title", ""),
+                        company=item.get("company_name", ""),
+                        location=item.get("location") or ("Remote" if remote else "Unknown"),
+                        url=item.get("url", ""),
+                        posted_date=_parse_epoch(item.get("created_at")),
+                        description=item.get("description", ""),
+                        job_type=_norm_board_type(" ".join(map(str, job_types))),
+                        work_mode="remote" if remote else "onsite",
+                        extra_text=" ".join(map(str, tags)),
+                    ))
+                    if len(jobs) >= cap:
+                        break
                 if len(jobs) >= cap:
                     break
             return jobs
@@ -263,7 +275,7 @@ class JobicyScraper(_BoardBase):
 
         def fetch():
             resp = self.session.get("https://jobicy.com/api/v2/remote-jobs",
-                                    params={"count": 40}, timeout=15)
+                                    params={"count": min(100, max(cap, 50))}, timeout=15)
             resp.raise_for_status()
             jobs = []
             for item in resp.json().get("jobs", []):
@@ -350,7 +362,7 @@ class HNWhoIsHiringScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            params = {"tags": "job", "hitsPerPage": 40}
+            params = {"tags": "job", "hitsPerPage": min(100, max(cap, 50))}
             if tokens:
                 params["query"] = query.strip()
             resp = self.session.get("https://hn.algolia.com/api/v1/search_by_date",
@@ -392,46 +404,55 @@ class HimalayasScraper(_BoardBase):
     def search(self, query: str = "", location: str = "", job_type: str = "",
                work_mode: str = "", category: str = "", limit: int = 20,
                page: int = 1, per_page: int = 20) -> List[Dict[str, Any]]:
-        tokens = self._query_tokens(query)
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            resp = self.session.get("https://himalayas.app/jobs/api", params={"limit": 20}, timeout=20)
-            resp.raise_for_status()
-            data = resp.json()
             jobs = []
-            for item in data.get("jobs", []):
-                title = item.get("title", "")
-                company = item.get("companyName", "")
-                location_text = ", ".join(item.get("locationRestrictions") or []) or "Remote"
-                salary = ""
-                if item.get("minSalary") and item.get("maxSalary"):
-                    salary = f"{item.get('currency', 'USD')} {item.get('minSalary')} - {item.get('maxSalary')}"
-                    if item.get("salaryPeriod"):
-                        salary += f" / {item.get('salaryPeriod')}"
-                bits = [title, company, location_text,
-                        " ".join(item.get("categories") or []),
-                        item.get("excerpt", "")]
-                if tokens and not _matches_query(bits, tokens):
-                    continue
-                url = item.get("applicationLink", "") or ""
-                if not url and item.get("companySlug") and item.get("slug"):
-                    url = f"https://himalayas.app/companies/{item['companySlug']}/jobs/{item['slug']}"
-                jobs.append(self._job(
-                    title=title,
-                    company=company,
-                    location=location_text,
-                    url=url,
-                    posted_date="",
-                    description=item.get("excerpt", ""),
-                    job_type=_norm_board_type(item.get("employmentType", "")),
-                    work_mode="remote",
-                    extra_text=" ".join(item.get("categories") or []),
-                    salary=salary,
-                ))
-                if len(jobs) >= cap:
+            cursor = None
+            pages_fetched = 0
+            max_pages = 5
+            while pages_fetched < max_pages and len(jobs) < cap * 3:
+                params = {"limit": 50}
+                if cursor:
+                    params["cursor"] = cursor
+                resp = self.session.get("https://himalayas.app/jobs/api", params=params, timeout=20)
+                resp.raise_for_status()
+                data = resp.json()
+                page_jobs = data.get("jobs", [])
+                if not page_jobs:
                     break
-            return jobs
+                for item in page_jobs:
+                    title = item.get("title", "")
+                    company = item.get("companyName", "")
+                    location_text = ", ".join(item.get("locationRestrictions") or []) or "Remote"
+                    salary = ""
+                    if item.get("minSalary") and item.get("maxSalary"):
+                        salary = f"{item.get('currency', 'USD')} {item.get('minSalary')} - {item.get('maxSalary')}"
+                        if item.get("salaryPeriod"):
+                            salary += f" / {item.get('salaryPeriod')}"
+                    remote = "remote" if item.get("remote") else "onsite"
+                    url = item.get("applicationLink", "") or ""
+                    if not url and item.get("companySlug") and item.get("slug"):
+                        url = f"https://himalayas.app/companies/{item['companySlug']}/jobs/{item['slug']}"
+                    jobs.append(self._job(
+                        title=title,
+                        company=company,
+                        location=location_text,
+                        url=url,
+                        posted_date=_parse_iso(item.get("published_at", "")),
+                        description=item.get("role_description", "") or item.get("main_requirements", ""),
+                        job_type=_norm_board_type(item.get("employmentType", "")),
+                        work_mode=remote,
+                        extra_text=" ".join(item.get("categories") or []),
+                        salary=salary,
+                    ))
+                    if len(jobs) >= cap * 3:
+                        break
+                cursor = data.get("nextCursor")
+                pages_fetched += 1
+                if not cursor:
+                    break
+            return jobs[:cap]
 
         return self._search_cached(query, limit, fetch)
 
@@ -491,6 +512,116 @@ class PythonOrgScraper(_BoardBase):
         return self._search_cached(query, limit, fetch)
 
 
+class LandingJobsScraper(_BoardBase):
+    source_name = "landingjobs"
+
+    def search(self, query: str = "", location: str = "", job_type: str = "",
+               work_mode: str = "", category: str = "", limit: int = 20) -> List[Dict[str, Any]]:
+        tokens = self._query_tokens(query)
+        cap = min(PER_SOURCE, max(limit, 4))
+
+        def fetch():
+            resp = self.session.get("https://landing.jobs/api/v1/jobs", params={"per_page": 30}, timeout=20)
+            resp.raise_for_status()
+            jobs = []
+            for item in resp.json():
+                title = item.get("title", "")
+                # Company from URL slug: /at/{company_slug}/...
+                url = item.get("url", "")
+                company = "Unknown"
+                if "/at/" in url:
+                    parts = url.split("/at/")[1].split("/")
+                    if parts:
+                        company = parts[0].replace("-", " ").title()
+                locs = item.get("locations") or []
+                location_text = ", ".join(
+                    f"{l.get('city', '')}, {l.get('country_code', '')}".strip(", ")
+                    for l in locs if isinstance(l, dict)
+                ) or "Remote"
+                salary = ""
+                if item.get("gross_salary_low") and item.get("gross_salary_high"):
+                    salary = f"EUR {item['gross_salary_low']} - {item['gross_salary_high']}"
+                remote = "remote" if item.get("remote") else "onsite"
+                bits = [title, company, location_text, " ".join(item.get("tags") or [])]
+                if tokens and not _matches_query(bits, tokens):
+                    continue
+                jobs.append(self._job(
+                    title=title,
+                    company=company,
+                    location=location_text,
+                    url=url,
+                    posted_date=_parse_iso(item.get("published_at", "")),
+                    description=item.get("role_description", "") or item.get("main_requirements", ""),
+                    job_type=_norm_board_type(item.get("type", "")),
+                    work_mode=remote,
+                    extra_text=" ".join(item.get("tags") or []),
+                    salary=salary,
+                ))
+                if len(jobs) >= cap:
+                    break
+            return jobs
+
+        return self._search_cached(query, limit, fetch)
+
+
+class EuroJobsScraper(_BoardBase):
+    source_name = "eurojobs"
+
+    def search(self, query: str = "", location: str = "", job_type: str = "",
+               work_mode: str = "", category: str = "", limit: int = 20) -> List[Dict[str, Any]]:
+        tokens = self._query_tokens(query)
+        cap = min(PER_SOURCE, max(limit, 4))
+
+        def fetch():
+            from bs4 import BeautifulSoup
+            from urllib.parse import quote_plus as _quote_plus
+            search_q = query.strip() if query.strip() else "python"
+            resp = self.session.get(f"https://eurojobs.com/search?q={_quote_plus(search_q)}", timeout=20)
+            resp.raise_for_status()
+            soup = BeautifulSoup(resp.text, "lxml")
+            jobs = []
+            for article in soup.select("article"):
+                title_el = article.find("a", href=True)
+                if not title_el:
+                    continue
+                title = title_el.get_text(strip=True)
+                if not title or len(title) < 4:
+                    continue
+                url = title_el.get("href", "")
+                if url and not url.startswith("http"):
+                    url = f"https://eurojobs.com{url}"
+                # Parse company from text
+                text = article.get_text(" | ", strip=True)
+                company = "Unknown"
+                location_text = ""
+                # Try to extract company and location from text patterns
+                for part in text.split("|"):
+                    part = part.strip()
+                    if part.lower().startswith("company:"):
+                        company = part.split(":", 1)[-1].strip()
+                    elif part.lower().startswith("location:"):
+                        location_text = part.split(":", 1)[-1].strip()
+                bits = [title, company, location_text]
+                if tokens and not _matches_query(bits, tokens):
+                    continue
+                jobs.append(self._job(
+                    title=title,
+                    company=company,
+                    location=location_text or "Europe",
+                    url=url,
+                    posted_date="",
+                    description=text[:300],
+                    job_type="full-time",
+                    work_mode="onsite",
+                    extra_text="",
+                ))
+                if len(jobs) >= cap:
+                    break
+            return jobs
+
+        return self._search_cached(query, limit, fetch)
+
+
 SCRAPERS = {
     "remoteok": RemoteOKScraper,
     "remotive": RemotiveScraper,
@@ -500,4 +631,6 @@ SCRAPERS = {
     "hackernews": HNWhoIsHiringScraper,
     "himalayas": HimalayasScraper,
     "pythonorg": PythonOrgScraper,
+    "landingjobs": LandingJobsScraper,
+    "eurojobs": EuroJobsScraper,
 }

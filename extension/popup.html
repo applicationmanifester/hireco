@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Save to Hireco</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Inter, sans-serif; }
+    body { width: 340px; margin: 0; background: #f8fafc; color: #1e293b; }
+    .wrap { padding: 14px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 16px; color: #2563eb; margin-bottom: 10px; }
+    .brand svg { width: 18px; height: 18px; fill: #3b82f6; }
+    label { display: block; font-size: 11px; font-weight: 600; color: #475569; margin: 8px 0 3px; }
+    input, select { width: 100%; padding: 8px 10px; font-size: 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; outline: none; }
+    input:focus, select:focus { border-color: #3b82f6; box-shadow: 0 0 0 2px #dbeafe; }
+    button.primary { width: 100%; margin-top: 12px; padding: 10px; border: 0; border-radius: 8px; background: linear-gradient(to right, #2563eb, #3b82f6); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+    button.primary:hover { filter: brightness(1.08); }
+    button.primary:disabled { opacity: .6; cursor: wait; }
+    .settings { margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; gap: 6px; align-items: center; }
+    .settings input { flex: 1; font-size: 11px; padding: 6px 8px; }
+    #msg { font-size: 11px; min-height: 16px; margin-top: 8px; text-align: center; }
+    #msg.ok { color: #059669; } #msg.err { color: #dc2626; }
+    small { color: #94a3b8; font-size: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24"><path d="M20 6h-4V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2z"/></svg>
+      Hireco — save this job
+    </div>
+
+    <label for="title">Job title</label>
+    <input id="title" type="text" placeholder="e.g. Senior Backend Engineer" />
+
+    <label for="company">Company</label>
+    <input id="company" type="text" placeholder="e.g. Acme Corp" />
+
+    <label for="location">Location</label>
+    <input id="location" type="text" placeholder="e.g. Bangalore / Remote" />
+
+    <label for="salary">Salary (optional)</label>
+    <input id="salary" type="text" placeholder="e.g. ₹8–15 LPA" />
+
+    <label for="work_mode">Work mode</label>
+    <select id="work_mode">
+      <option value="remote">Remote</option>
+      <option value="hybrid">Hybrid</option>
+      <option value="onsite" selected>Onsite</option>
+    </select>
+
+    <button class="primary" id="save">Save to Hireco</button>
+    <p id="msg"></p>
+
+    <div class="settings">
+      <input id="baseUrl" type="text" title="Hireco base URL" placeholder="http://127.0.0.1:8000" />
+      <small>Hireco URL</small>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

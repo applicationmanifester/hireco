@@ -1,5 +1,5 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, Query
+from fastapi import FastAPI, Request, Query, Depends
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -10,13 +10,18 @@ import threading
 import uuid
 import json
 import os
+import asyncio
 from datetime import datetime, timezone
 from collections import Counter
 from app.scrapers.aggregator import run_all as run_all_jobs
+from app.scrapers.fetch_algorithm import fetch_jobs, get_engine
 from app.scrapers.aggregator import JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS
 from app.ranking import rank_jobs, query_matches
 from app.models import JobSearchParams
 from app.utils.salary import parse_salary, parse_salary_number, format_salary
+import app.db as db
+import app.alerts as alerts_module
+# auth module not available
 _parse_salary_number = parse_salary_number  # backward-compat alias
 
 logging.basicConfig(level=logging.INFO)
@@ -70,6 +75,8 @@ SOURCE_LABELS = {
     "hackernews": "HN Who is Hiring",
     "himalayas": "Himalayas",
     "pythonorg": "Python.org Jobs",
+    "landingjobs": "Landing.jobs",
+    "eurojobs": "EuroJobs",
 }
 
 CAT_ICONS = {
@@ -172,6 +179,8 @@ def _build_job_dict(raw: dict) -> dict:
         "url":         raw.get("url")         or raw.get("_url",         "#"),
         "source":      raw.get("source")      or raw.get("_source",      ""),
         "posted_date": raw.get("posted_date") or raw.get("_posted_date", ""),
+        "verified":    bool(raw.get("verified", False)),
+        "promoted":    bool(raw.get("promoted", False)),
         "mode_badge":  get_mode_badge(work_mode),
         "type_badge":  get_type_badge(job_type),
         "cat_badge":   get_cat_badge(raw.get("category", "other")),
@@ -193,6 +202,13 @@ _INDIA_CITY_TOKENS = (
 )
 
 
+# Old <-> new spellings so "Bangalore" also matches "Bengaluru" etc.
+_CITY_SYNONYMS = (
+    ("bangalore", "bengaluru"), ("bombay", "mumbai"), ("madras", "chennai"),
+    ("calcutta", "kolkata"), ("mysore", "mysuru"), ("gurgaon", "gurugram"),
+)
+
+
 def _location_matches(query: str, job_location: str) -> bool:
     """Loose location matching: tokens, remote, India."""
     if not query:
@@ -203,6 +219,9 @@ def _location_matches(query: str, job_location: str) -> bool:
         return True
     if q in loc:
         return True
+    for a, b in _CITY_SYNONYMS:
+        if (a in q or b in q) and (a in loc or b in loc):
+            return True
     for token in _INDIA_CITY_TOKENS:
         if token in q and token in loc:
             return True
@@ -230,6 +249,42 @@ def _matches_query(job: dict, query: str) -> bool:
         {f: (job.get(f) or "") for f in ("title", "company", "description", "location", "skills")},
         query,
     )
+
+
+def _normalize_company(name: str) -> str:
+    """Normalize company name for deduplication."""
+    if not name:
+        return ""
+    n = name.lower().strip()
+    # Remove common suffixes
+    for suffix in (" inc", " inc.", " llc", " ltd", " ltd.", " corp", " corp.",
+                   " co", " co.", " company", " gmbh", " ag", " plc", " pvt",
+                   " pvt.", " limited", " technologies", " tech", " solutions"):
+        if n.endswith(suffix):
+            n = n[:-len(suffix)].strip()
+    # Remove punctuation
+    n = re.sub(r"[^a-z0-9\s]", "", n)
+    n = re.sub(r"\s+", " ", n).strip()
+    return n
+
+
+def _normalize_title(title: str) -> str:
+    """Normalize job title for deduplication."""
+    if not title:
+        return ""
+    t = title.lower().strip()
+    # Remove parenthetical content and common noise
+    t = re.sub(r"\([^)]*\)", "", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    # Remove level indicators
+    t = re.sub(r"\b(i{1,3}|iv|v|sr|jr|senior|junior|lead|principal|staff)\b", "", t)
+    t = re.sub(r"\s+", " ", t).strip()
+    return t
+
+
+def _dedup_key(job: dict) -> str:
+    """Generate a dedup key from normalized title + company + location."""
+    return f"{_normalize_title(job.get('title', ''))}|{_normalize_company(job.get('company', ''))}|{job.get('location', '').lower().strip()}"
 
 
 # ---------------------------------------------------------------------------
@@ -293,11 +348,55 @@ def _compute_stats(jobs: list) -> dict:
 # App lifecycle
 # ---------------------------------------------------------------------------
 
+def _reload_user_data():
+    """Load persisted posted/saved jobs into memory (and JOB_CACHE for detail pages)."""
+    try:
+        POSTED_JOBS[:] = db.load_posted_jobs()
+        SAVED_JOBS[:] = db.load_saved_jobs()
+        with _JOB_CACHE_LOCK:
+            for j in POSTED_JOBS:
+                JOB_CACHE[j["uid"]] = j
+        logger.info("Loaded %d posted + %d saved jobs from DB", len(POSTED_JOBS), len(SAVED_JOBS))
+    except Exception as e:
+        logger.error("Failed to load persisted data: %s", e)
+
+
+async def _refresh_loop():
+    """Periodically refresh the feed and fire due job alerts."""
+    minutes = int(os.environ.get("HIRECO_REFRESH_MINUTES", "360"))  # default: every 6h
+    if os.environ.get("HIRECO_DISABLE_REFRESH", "").lower() in ("1", "true", "yes"):
+        logger.info("Refresh scheduler disabled (HIRECO_DISABLE_REFRESH)")
+        return
+    try:
+        while True:
+            await asyncio.sleep(minutes * 60)
+            try:
+                logger.info("Scheduled refresh starting…")
+                jobs, total = await asyncio.to_thread(run_all_jobs, limit=25, sources=None)
+                logger.info("Scheduled refresh complete: %d unique jobs", total)
+            except Exception as e:
+                logger.error("Scheduled refresh failed: %s", e)
+            try:
+                await asyncio.to_thread(alerts_module.run_all_alerts)
+            except Exception as e:
+                logger.error("Alert runner failed: %s", e)
+    except asyncio.CancelledError:
+        logger.info("Refresh scheduler stopped")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    db.init_db()
+    _reload_user_data()
+    scheduler_task = asyncio.create_task(_refresh_loop())
     logger.info("Hireco job scraper started — %s IST",
                 datetime.now(timezone.utc).astimezone().strftime("%a %d %b %Y %I:%M %p %Z"))
     yield
+    scheduler_task.cancel()
+    try:
+        await scheduler_task
+    except asyncio.CancelledError:
+        pass
     logger.info("Hireco job scraper shutting down.")
 
 
@@ -306,6 +405,9 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 # Disable Jinja2 template caching entirely
 templates = Jinja2Templates(directory="app/templates")
 templates.env.cache = None  # Jinja2: cache=None disables the template cache
+
+# Wire up authentication routes
+# auth router not available
 
 
 # ---------------------------------------------------------------------------
@@ -372,12 +474,18 @@ templates.env.globals.update({
 
 @app.get("/health")
 def health():
+    try:
+        db_counts = db.counts()
+    except Exception:
+        db_counts = {}
     return JSONResponse({
         "status": "ok",
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "sources": list(SCRAPERS.keys()),
         "posted_jobs": len(POSTED_JOBS),
         "saved_jobs": len(SAVED_JOBS),
+        "database": "sqlite",
+        **db_counts,
     })
 
 @app.get("/", response_class=HTMLResponse)
@@ -394,7 +502,9 @@ def home(
     page:      int           = Query(1),
 ):
     srcs = [source] if source else None
-    fetch_limit = max(limit * 3, 50)
+    # Pull a large pool from the sources and paginate locally, so the UI total
+    # reflects everything the engines found (not just the first slice).
+    fetch_limit = 500
     # run_all_jobs now returns (jobs, total_count)
     jobs_raw, total_raw = run_all_jobs(
         query=query or "", location=location or "",
@@ -405,6 +515,7 @@ def home(
 
     # Normalise + dedup by (source, url, title)
     seen_sigs: set = set()
+    dedup_keys: set = set()
     jobs_list = []
     for raw in jobs_raw:
         job = _build_job_dict(raw)
@@ -415,10 +526,16 @@ def home(
         if not _matches_query(job, query or ""):
             continue
         sig = (job["source"], job["url"], job["title"])
-        if sig not in seen_sigs:
-            seen_sigs.add(sig)
-            JOB_CACHE[job["uid"]] = job
-            jobs_list.append(job)
+        if sig in seen_sigs:
+            continue
+        dk = _dedup_key(job)
+        if dk and dk in dedup_keys and job.get("source") not in ("employer",):
+            continue
+        seen_sigs.add(sig)
+        if dk:
+            dedup_keys.add(dk)
+        JOB_CACHE[job["uid"]] = job
+        jobs_list.append(job)
 
     # Include employer-posted jobs
     for job in POSTED_JOBS:
@@ -437,6 +554,8 @@ def home(
 
     # Sort
     jobs_list = _apply_sort(jobs_list, sort, query or "")
+    # Promoted (employer-paid) postings pinned first, stable order preserved otherwise
+    jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
 
     # Paginate
     page = max(1, page)
@@ -503,15 +622,27 @@ def api_jobs(
 ):
     """JSON API endpoint for jobs with pagination."""
     srcs = [source] if source else None
-    fetch_limit = max(limit * 3, 50)
-    jobs_raw, total_raw = run_all_jobs(
+    # Pull a large pool from the sources and paginate locally, so the UI total
+    # reflects everything the engines found (not just the first slice).
+    fetch_limit = 500
+    _engine_sort_map = {
+        "date": "recent",
+        "salary-high": "salary",
+        "salary-low": "salary",
+        "relevance": "relevance",
+    }
+    _fetch = fetch_jobs(
         query=query or "", location=location or "",
         job_type=job_type or "", work_mode=work_mode or "",
-        category=category or "", limit=fetch_limit, sources=srcs,
-        page=page, per_page=limit
+        category=category or "", limit=fetch_limit,
+        sources=srcs, sort=_engine_sort_map.get(sort, "smart"),
+        page=1, per_page=fetch_limit
     )
+    jobs_raw = _fetch.get("jobs", [])
+    total_raw = _fetch.get("total", len(jobs_raw))
 
     seen_sigs: set = set()
+    dedup_keys: set = set()
     jobs_list = []
     for raw in jobs_raw:
         job = _build_job_dict(raw)
@@ -522,10 +653,16 @@ def api_jobs(
         if not _matches_query(job, query or ""):
             continue
         sig = (job["source"], job["url"], job["title"])
-        if sig not in seen_sigs:
-            seen_sigs.add(sig)
-            JOB_CACHE[job["uid"]] = job
-            jobs_list.append(job)
+        if sig in seen_sigs:
+            continue
+        dk = _dedup_key(job)
+        if dk and dk in dedup_keys and job.get("source") not in ("employer",):
+            continue
+        seen_sigs.add(sig)
+        if dk:
+            dedup_keys.add(dk)
+        JOB_CACHE[job["uid"]] = job
+        jobs_list.append(job)
 
     for job in POSTED_JOBS:
         if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
@@ -542,6 +679,7 @@ def api_jobs(
             jobs_list.append(job)
 
     jobs_list = _apply_sort(jobs_list, sort, query or "")
+    jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
 
     page = max(1, page)
     start = (page - 1) * limit
@@ -672,129 +810,79 @@ def salaries_page(request: Request):
     mode_salaries = {WORK_MODE_LABELS.get(k, k.title()): avg_range(v) for k, v in salary_by_mode.items()}
     type_salaries = {JOB_TYPE_LABELS.get(k, k.title()): avg_range(v) for k, v in salary_by_type.items()}
     
+    sample_size = sum(
+        1 for j in all_jobs
+        if parse_salary_number(j.get("salary", ""), "high") or parse_salary_number(j.get("salary", ""), "low")
+    )
+
     return templates.TemplateResponse(request, "salaries.html", {
         "request": request,
         "cat_salaries": cat_salaries,
         "mode_salaries": mode_salaries,
         "type_salaries": type_salaries,
         "cat_icons": CAT_ICONS,
+        "sample_size": sample_size,
     })
 
 
-# /docs and /redoc are auto-provided by FastAPI
+# ---------------------------------------------------------------------------
+# Admin: verify / promote employer postings
+# ---------------------------------------------------------------------------
+
+def _admin_auth(request: Request):
+    token = os.environ.get("HIRECO_ADMIN_TOKEN", "")
+    if not token:
+        return False, "Admin endpoints disabled — set HIRECO_ADMIN_TOKEN"
+    if request.headers.get("x-admin-token", "") != token:
+        return False, "Invalid admin token"
+    return True, ""
 
 
-@app.get("/api/sources")
-def api_sources():
-    return JSONResponse({
-        "sources": list(SCRAPERS.keys()),
-        "job_types": JOB_TYPES,
-        "work_modes": WORK_MODES,
-        "categories": CATEGORIES,
-        "locations": LOCATIONS_SUGGESTIONS,
-    })
+@app.post("/api/admin/posts/{uid}/verify")
+def admin_verify(uid: str, request: Request):
+    ok, err = _admin_auth(request)
+    if not ok:
+        return JSONResponse({"success": False, "message": err}, status_code=403)
+    saved = db.set_posted_job_flag(uid, "verified", True)
+    _reload_user_data()
+    return JSONResponse({"success": saved})
 
 
-@app.post("/api/save-job")
-async def api_save_job(request: Request):
-    body = await request.json()
-    job_id = body.get("job_id") or body.get("uid")
-    job = JOB_CACHE.get(job_id) if job_id else None
-    if job is None and isinstance(body.get("job"), dict):
-        job = body["job"]
-    if job is None:
-        job = body
-    # avoid duplicates
-    with _SAVED_JOBS_LOCK:
-        if not any((j.get("uid") == job.get("uid")) for j in SAVED_JOBS):
-            SAVED_JOBS.append(job)
-    logger.info("Saved job: %s", job.get("title"))
-    return JSONResponse({"success": True, "message": "Job saved", "job": job})
+@app.post("/api/admin/posts/{uid}/unverify")
+def admin_unverify(uid: str, request: Request):
+    ok, err = _admin_auth(request)
+    if not ok:
+        return JSONResponse({"success": False, "message": err}, status_code=403)
+    saved = db.set_posted_job_flag(uid, "verified", False)
+    _reload_user_data()
+    return JSONResponse({"success": saved})
 
 
-@app.get("/api/saved-jobs")
-def api_saved_jobs():
-    return JSONResponse({"jobs": SAVED_JOBS, "total": len(SAVED_JOBS)})
+@app.post("/api/admin/posts/{uid}/promote")
+def admin_promote(uid: str, request: Request):
+    ok, err = _admin_auth(request)
+    if not ok:
+        return JSONResponse({"success": False, "message": err}, status_code=403)
+    saved = db.set_posted_job_flag(uid, "promoted", True)
+    _reload_user_data()
+    return JSONResponse({"success": saved})
 
 
-@app.post("/api/post-job")
-async def api_post_job(request: Request):
-    body = await request.json()
-    title = (body.get("title") or "").strip()
-    company = (body.get("company") or "").strip()
-    location = (body.get("location") or "").strip()
-    if not title or not company or not location:
-        return JSONResponse({"success": False, "message": "Title, company, and location are required"}, status_code=400)
+@app.post("/api/admin/posts/{uid}/unpromote")
+def admin_unpromote(uid: str, request: Request):
+    ok, err = _admin_auth(request)
+    if not ok:
+        return JSONResponse({"success": False, "message": err}, status_code=403)
+    saved = db.set_posted_job_flag(uid, "promoted", False)
+    _reload_user_data()
+    return JSONResponse({"success": saved})
 
-    # Validate URL if provided
-    url = (body.get("url") or "").strip()
-    if url and url != "#" and not url.startswith(("http://", "https://")):
-        return JSONResponse({"success": False, "message": "Application URL must start with http:// or https://"}, status_code=400)
-
-    raw = {
-        "title": title,
-        "company": company,
-        "location": location,
-        "job_type": body.get("job_type") or "full-time",
-        "work_mode": body.get("work_mode") or "onsite",
-        "category": body.get("category") or "other",
-        "salary": body.get("salary") or "",
-        "description": body.get("description") or "",
-        "url": url if url else "#",
-        "source": "employer",
-        "posted_date": datetime.now(timezone.utc).astimezone().strftime("%d %b %Y"),
-    }
-    job = _build_job_dict(raw)
-    with _JOB_CACHE_LOCK:
-        JOB_CACHE[job["uid"]] = job
-    with _POSTED_JOBS_LOCK:
-        POSTED_JOBS.append(job)
-    logger.info("Posted job: %s at %s", job["title"], job["company"])
-    return JSONResponse({"success": True, "message": "Job posted successfully", "job": job})
+@app.get('/health')
+def health():
+    return {'status': 'ok', 'timestamp': datetime.now(timezone.utc).isoformat(), 'sources': list(SCRAPERS.keys())}
 
 
-@app.post("/api/unsave-job")
-async def api_unsave_job(request: Request):
-    body = await request.json()
-    job_id = body.get("job_id") or body.get("uid")
-    global SAVED_JOBS
-    with _SAVED_JOBS_LOCK:
-        SAVED_JOBS = [j for j in SAVED_JOBS if j.get("uid") != job_id]
-    return JSONResponse({"success": True, "message": "Job removed"})
 
+# Register the user-facing routers (saved jobs, tracker, alerts, employer tools)
+from app import routes  # noqa: F401
 
-@app.get("/companies", response_class=HTMLResponse)
-def companies_page(request: Request):
-    # Build company list from cached jobs
-    companies = {}
-    for job in list(JOB_CACHE.values()):
-        companies.setdefault(job.get("company", "Unknown"), []).append(job)
-    for job in POSTED_JOBS:
-        companies.setdefault(job.get("company", "Unknown"), []).append(job)
-    company_list = sorted(companies.items(), key=lambda x: (-len(x[1]), x[0]))
-    return templates.TemplateResponse(request, "companies.html", {
-        "request": request,
-        "companies": company_list,
-        "total_jobs": len(JOB_CACHE) + len(POSTED_JOBS),
-    })
-
-
-@app.get("/post-job", response_class=HTMLResponse)
-def post_job_page(request: Request):
-    return templates.TemplateResponse(request, "post_job.html", {
-        "request": request,
-        "job_types": JOB_TYPES,
-        "work_modes": WORK_MODES,
-        "categories": CATEGORIES,
-        "cat_labels": CAT_LABELS,
-        "job_type_labels": JOB_TYPE_LABELS,
-        "work_mode_labels": WORK_MODE_LABELS,
-    })
-
-
-@app.get("/saved-jobs", response_class=HTMLResponse)
-def saved_jobs_page(request: Request):
-    return templates.TemplateResponse(request, "saved_jobs.html", {
-        "request": request,
-        "jobs": SAVED_JOBS,
-    })
