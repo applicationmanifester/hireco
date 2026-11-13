@@ -267,9 +267,15 @@ def tracker_page(request: Request, status: Optional[str] = Query(None)):
     })
 
 
-# Register routers on the shared app (auth first so /api/auth/* stays alive).
-app.include_router(auth_router)
-app.include_router(router)
+def init_app(app):
+    """Register all routers on the shared FastAPI app.
+
+    Called explicitly from main.py after the app is fully constructed,
+    breaking the previous circular import where routes.py imported app
+    from main.py at module load time.
+    """
+    app.include_router(auth_router)
+    app.include_router(router)
 
 
 # ---------------------------------------------------------------------------

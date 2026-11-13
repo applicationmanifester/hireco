@@ -3,6 +3,8 @@ from .indeed import IndeedScraper
 from .linkedin import LinkedInScraper
 from .companies import CompanySitesScraper
 from .boards import SCRAPERS as BOARD_SCRAPERS
+from .extra_boards import (WorkingNomadsScraper, SkipTheDriveScraper,
+                           JobspressoScraper)
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 
@@ -13,6 +15,9 @@ SCRAPERS = {
     "linkedin": LinkedInScraper,
     "companies": CompanySitesScraper,
     **BOARD_SCRAPERS,  # remoteok, remotive, arbeitnow, jobicy, weworkremotely, hackernews
+    "workingnomads": WorkingNomadsScraper,
+    "skipthedrive": SkipTheDriveScraper,
+    "jobspresso": JobspressoScraper,
 }
 JOB_TYPES = ["full-time", "part-time", "contract", "internship"]
 WORK_MODES = ["remote", "onsite", "hybrid"]

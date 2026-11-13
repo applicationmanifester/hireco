@@ -1,0 +1,87 @@
+version: '3.8'
+
+services:
+  scraper:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: job-scraper
+    environment:
+      - SCRAPER_RPS=1.0
+      - SCRAPER_MAX_CONCURRENT=3
+      - SCRAPER_TIMEOUT=30
+      - SCRAPER_USE_BROWSER=true
+      - SCRAPER_HEADLESS=true
+      - SCRAPER_OUTPUT_DIR=/app/data
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/jobs
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./data:/app/data
+      - ./companies.json:/app/companies.json:ro
+    depends_on:
+      - db
+      - redis
+    command: ["companies.json"]
+    restart: "no"
+
+  # Optional: PostgreSQL for persistent storage
+  db:
+    image: postgres:15-alpine
+    container_name: job-scraper-db
+    environment:
+      - POSTGRES_DB=jobs
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Redis for queue/caching
+  redis:
+    image: redis:7-alpine
+    container_name: job-scraper-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: Schedule periodic runs
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: job-scraper-scheduler
+    environment:
+      - SCRAPER_RPS=0.5
+      - SCRAPER_MAX_CONCURRENT=2
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/jobs
+    volumes:
+      - ./data:/app/data
+      - ./companies.json:/app/companies.json:ro
+    depends_on:
+      - db
+    command: >
+      sh -c "
+        while true; do
+          echo 'Starting scheduled scrape...'
+          python -m job_scraper.cli companies.json
+          echo 'Scrape complete. Sleeping for 24 hours...'
+          sleep 86400
+        done
+      "
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

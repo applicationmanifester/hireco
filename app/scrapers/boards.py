@@ -227,7 +227,7 @@ class ArbeitnowScraper(_BoardBase):
         def fetch():
             jobs = []
             seen_pages = set()
-            for page_num in (1, 2):  # API returns ~20 jobs per page
+            for page_num in (1, 2, 3, 4):  # API returns ~20 jobs per page
                 resp = self.session.get(
                     f"https://www.arbeitnow.com/api/job-board-api?page={page_num}",
                     timeout=20)
@@ -362,35 +362,47 @@ class HNWhoIsHiringScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            params = {"tags": "job", "hitsPerPage": min(100, max(cap, 50))}
-            if tokens:
-                params["query"] = query.strip()
-            resp = self.session.get("https://hn.algolia.com/api/v1/search_by_date",
-                                    params=params, timeout=15)
-            resp.raise_for_status()
             jobs = []
-            for item in resp.json().get("hits", []):
-                title = (item.get("title") or "").strip()
-                if not title:
-                    continue
-                # "Company (YC W24) is hiring …" -> company = "Company (YC W24)"
-                company = re.split(r"\s+is\s+(hiring|looking)", title, maxsplit=1, flags=re.I)[0]
-                company = company.split(" - ")[0].strip().strip(",")[:60] or "Startup (HN)"
-                body = _strip_html(item.get("job_text") or "")
-                bits = [title, company, body[:300]]
-                if tokens and not _matches_query(bits, tokens):
-                    continue
-                object_id = item.get("objectID", "")
-                jobs.append(self._job(
-                    title=title,
-                    company=company,
-                    location="Unknown",
-                    url=f"https://news.ycombinator.com/item?id={object_id}" if object_id else "",
-                    posted_date=_parse_iso(item.get("created_at", "")),
-                    description=body,
-                    job_type="",  # inferred from text
-                    work_mode="",
-                ))
+            seen = set()
+            for algolia_page in (0, 1):  # Algolia paginates from 0; 2 pages x 50
+                params = {"tags": "job", "hitsPerPage": min(100, max(cap, 50)),
+                          "page": algolia_page}
+                if tokens:
+                    params["query"] = query.strip()
+                resp = self.session.get("https://hn.algolia.com/api/v1/search_by_date",
+                                        params=params, timeout=15)
+                resp.raise_for_status()
+                hits = resp.json().get("hits", [])
+                if not hits:
+                    break
+                for item in hits:
+                    title = (item.get("title") or "").strip()
+                    if not title:
+                        continue
+                    object_id = item.get("objectID", "")
+                    if object_id and object_id in seen:
+                        continue
+                    if object_id:
+                        seen.add(object_id)
+                    # "Company (YC W24) is hiring …" -> company = "Company (YC W24)"
+                    company = re.split(r"\s+is\s+(hiring|looking)", title, maxsplit=1, flags=re.I)[0]
+                    company = company.split(" - ")[0].strip().strip(",")[:60] or "Startup (HN)"
+                    body = _strip_html(item.get("job_text") or "")
+                    bits = [title, company, body[:300]]
+                    if tokens and not _matches_query(bits, tokens):
+                        continue
+                    jobs.append(self._job(
+                        title=title,
+                        company=company,
+                        location="Unknown",
+                        url=f"https://news.ycombinator.com/item?id={object_id}" if object_id else "",
+                        posted_date=_parse_iso(item.get("created_at", "")),
+                        description=body,
+                        job_type="",  # inferred from text
+                        work_mode="",
+                    ))
+                    if len(jobs) >= cap:
+                        break
                 if len(jobs) >= cap:
                     break
             return jobs
@@ -468,43 +480,59 @@ class PythonOrgScraper(_BoardBase):
 
         def fetch():
             from bs4 import BeautifulSoup
-            resp = self.session.get("https://www.python.org/jobs/", timeout=20)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
             jobs = []
-            for li in soup.select("ol.list-recent-jobs li, ol li"):
-                a = li.find("a")
-                if not a:
-                    continue
-                title = a.get_text(strip=True)
-                if not title or len(title) < 4:
-                    continue
-                href = a.get("href", "")
-                url = href if href.startswith("http") else f"https://www.python.org{href}"
-                # Parse company and location from text
-                text = li.get_text(" ", strip=True)
-                company = ""
-                loc = ""
-                # Format: "TitleCompanyLocationTags..."
-                # Try to extract from spans
-                spans = li.find_all("span")
-                if len(spans) >= 2:
-                    company = spans[0].get_text(strip=True) if spans[0] else ""
-                    loc = spans[1].get_text(strip=True) if len(spans) > 1 else ""
-                bits = [title, company, loc]
-                if tokens and not _matches_query(bits, tokens):
-                    continue
-                jobs.append(self._job(
-                    title=title,
-                    company=company or "Unknown",
-                    location=loc or "Remote",
-                    url=url,
-                    posted_date="",
-                    description=text[:300],
-                    job_type="full-time",
-                    work_mode="remote",
-                    extra_text="python",
-                ))
+            seen_urls = set()
+            for page_num in ("", "2"):  # listing paginates at /jobs/?page=2
+                try:
+                    resp = self.session.get(
+                        "https://www.python.org/jobs/" + (f"?page={page_num}" if page_num else ""),
+                        timeout=20)
+                    resp.raise_for_status()
+                except Exception as e:
+                    if jobs:  # page 1 succeeded — keep what we have
+                        logger.warning("pythonorg page %s failed: %s", page_num or 1, e)
+                        break
+                    raise
+                soup = BeautifulSoup(resp.text, "lxml")
+                soup = BeautifulSoup(resp.text, "lxml")
+                for li in soup.select("ol.list-recent-jobs li, ol li"):
+                    a = li.find("a")
+                    if not a:
+                        continue
+                    title = a.get_text(strip=True)
+                    if not title or len(title) < 4:
+                        continue
+                    href = a.get("href", "")
+                    url = href if href.startswith("http") else f"https://www.python.org{href}"
+                    if url in seen_urls:
+                        continue
+                    seen_urls.add(url)
+                    # Parse company and location from text
+                    text = li.get_text(" ", strip=True)
+                    company = ""
+                    loc = ""
+                    # Format: "TitleCompanyLocationTags..."
+                    # Try to extract from spans
+                    spans = li.find_all("span")
+                    if len(spans) >= 2:
+                        company = spans[0].get_text(strip=True) if spans[0] else ""
+                        loc = spans[1].get_text(strip=True) if len(spans) > 1 else ""
+                    bits = [title, company, loc]
+                    if tokens and not _matches_query(bits, tokens):
+                        continue
+                    jobs.append(self._job(
+                        title=title,
+                        company=company or "Unknown",
+                        location=loc or "Remote",
+                        url=url,
+                        posted_date="",
+                        description=text[:300],
+                        job_type="full-time",
+                        work_mode="remote",
+                        extra_text="python",
+                    ))
+                    if len(jobs) >= cap:
+                        break
                 if len(jobs) >= cap:
                     break
             return jobs

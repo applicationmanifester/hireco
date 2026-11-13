@@ -120,15 +120,6 @@ CREATE TABLE IF NOT EXISTS tracked_jobs (
 );
 CREATE INDEX IF NOT EXISTS idx_tracked_status ON tracked_jobs(status);
 CREATE INDEX IF NOT EXISTS idx_saved_searches_active ON saved_searches(active);
-CREATE TABLE IF NOT EXISTS users (
-    id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    email         TEXT UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    full_name     TEXT DEFAULT '',
-    role          TEXT DEFAULT 'jobseeker',
-    is_active     INTEGER NOT NULL DEFAULT 1,
-    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
-);
             """)
             conn.commit()
         finally:

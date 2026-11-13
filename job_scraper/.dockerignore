@@ -1,0 +1,57 @@
+# Git
+.git/
+.github/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.env
+.venv
+venv/
+env/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+data/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Documentation
+*.md
+!README.md
+
+# Tests
+tests/
+*.test.*
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Playwright browsers (installed at runtime)
+playwright/.local-browsers/

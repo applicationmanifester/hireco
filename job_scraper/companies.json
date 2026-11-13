@@ -1,0 +1,105 @@
+[
+  {
+    "name": "Stripe",
+    "domain": "stripe.com",
+    "career_url": "https://stripe.com/jobs/search",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "stripe"
+    },
+    "tags": ["fintech", "payments", "api-first", "remote-friendly"]
+  },
+  {
+    "name": "Airbnb",
+    "domain": "airbnb.com",
+    "career_url": "https://careers.airbnb.com/positions/",
+    "ats_platform": "lever",
+    "ats_config": {
+      "company_slug": "airbnb"
+    },
+    "tags": ["travel", "marketplace", "remote-friendly"]
+  },
+  {
+    "name": "GitLab",
+    "domain": "gitlab.com",
+    "career_url": "https://about.gitlab.com/jobs/",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "gitlab"
+    },
+    "tags": ["devops", "git", "open-source", "all-remote"]
+  },
+  {
+    "name": "Shopify",
+    "domain": "shopify.com",
+    "career_url": "https://www.shopify.com/careers/search",
+    "ats_platform": "workday",
+    "ats_config": {
+      "tenant": "shopify",
+      "site": "shopify-careers",
+      "locale": "en-US"
+    },
+    "tags": ["ecommerce", "platform", "remote-friendly"]
+  },
+  {
+    "name": "Notion",
+    "domain": "notion.so",
+    "career_url": "https://www.notion.so/careers",
+    "ats_platform": "lever",
+    "ats_config": {
+      "company_slug": "notion"
+    },
+    "tags": ["productivity", "tools", "remote-friendly"]
+  },
+  {
+    "name": "Figma",
+    "domain": "figma.com",
+    "career_url": "https://www.figma.com/careers",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "figma"
+    },
+    "tags": ["design", "collaboration", "remote-friendly"]
+  },
+  {
+    "name": "Vercel",
+    "domain": "vercel.com",
+    "career_url": "https://vercel.com/careers",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "vercel"
+    },
+    "tags": ["frontend", "cloud", "developer-tools", "remote-friendly"]
+  },
+  {
+    "name": "Cloudflare",
+    "domain": "cloudflare.com",
+    "career_url": "https://www.cloudflare.com/careers/",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "cloudflare"
+    },
+    "tags": ["infrastructure", "security", "edge-computing", "remote-friendly"]
+  },
+  {
+    "name": "Datadog",
+    "domain": "datadoghq.com",
+    "career_url": "https://www.datadoghq.com/careers/",
+    "ats_platform": "greenhouse",
+    "ats_config": {
+      "board_token": "datadoghq"
+    },
+    "tags": ["monitoring", "observability", "cloud", "remote-friendly"]
+  },
+  {
+    "name": "MongoDB",
+    "domain": "mongodb.com",
+    "career_url": "https://www.mongodb.com/careers",
+    "ats_platform": "workday",
+    "ats_config": {
+      "tenant": "mongodb",
+      "site": "mongodb-careers"
+    },
+    "tags": ["database", "cloud", "developer-tools"]
+  }
+]

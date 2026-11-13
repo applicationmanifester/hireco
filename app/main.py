@@ -17,6 +17,7 @@ from app.scrapers.aggregator import run_all as run_all_jobs
 from app.scrapers.fetch_algorithm import fetch_jobs, get_engine
 from app.scrapers.aggregator import JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS
 from app.ranking import rank_jobs, query_matches
+from app.ingest import search_stored, ingest_status, ingest_once, start_ingest_loop
 from app.models import JobSearchParams
 from app.utils.salary import parse_salary, parse_salary_number, format_salary
 import app.db as db
@@ -388,6 +389,10 @@ async def _refresh_loop():
 async def lifespan(app: FastAPI):
     db.init_db()
     _reload_user_data()
+    try:
+        start_ingest_loop()  # background crawler accumulating jobs into SQLite
+    except Exception:
+        logger.exception("ingest loop failed to start")
     scheduler_task = asyncio.create_task(_refresh_loop())
     logger.info("Hireco job scraper started — %s IST",
                 datetime.now(timezone.utc).astimezone().strftime("%a %d %b %Y %I:%M %p %Z"))
@@ -552,6 +557,26 @@ def home(
                 JOB_CACHE[job["uid"]] = job
             jobs_list.append(job)
 
+    # Accumulated jobs from the ingestion crawler — the stored pool grows
+    # over time and is merged into every search.
+    try:
+        existing_ids = {j.get("id") for j in jobs_list}
+        for raw in search_stored(query or "", location or "", job_type or "",
+                                 work_mode or "", category or "", source or "",
+                                 limit=500):
+            job = _build_job_dict(raw)
+            if job.get("id") and job.get("id") in existing_ids:
+                continue
+            sig = (job["source"], job["url"], job["title"])
+            if sig in seen_sigs:
+                continue
+            seen_sigs.add(sig)
+            with _JOB_CACHE_LOCK:
+                JOB_CACHE[job["uid"]] = job
+            jobs_list.append(job)
+    except Exception:
+        logger.exception("stored-job merge failed")
+
     # Sort
     jobs_list = _apply_sort(jobs_list, sort, query or "")
     # Promoted (employer-paid) postings pinned first, stable order preserved otherwise
@@ -677,6 +702,26 @@ def api_jobs(
             with _JOB_CACHE_LOCK:
                 JOB_CACHE[job["uid"]] = job
             jobs_list.append(job)
+
+    # Accumulated jobs from the ingestion crawler — the stored pool grows
+    # over time and is merged into every search.
+    try:
+        existing_ids = {j.get("id") for j in jobs_list}
+        for raw in search_stored(query or "", location or "", job_type or "",
+                                 work_mode or "", category or "", source or "",
+                                 limit=500):
+            job = _build_job_dict(raw)
+            if job.get("id") and job.get("id") in existing_ids:
+                continue
+            sig = (job["source"], job["url"], job["title"])
+            if sig in seen_sigs:
+                continue
+            seen_sigs.add(sig)
+            with _JOB_CACHE_LOCK:
+                JOB_CACHE[job["uid"]] = job
+            jobs_list.append(job)
+    except Exception:
+        logger.exception("stored-job merge failed")
 
     jobs_list = _apply_sort(jobs_list, sort, query or "")
     jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
@@ -877,12 +922,22 @@ def admin_unpromote(uid: str, request: Request):
     _reload_user_data()
     return JSONResponse({"success": saved})
 
-@app.get('/health')
-def health():
-    return {'status': 'ok', 'timestamp': datetime.now(timezone.utc).isoformat(), 'sources': list(SCRAPERS.keys())}
 
+# ---------------------------------------------------------------------------
+# Ingestion store — background crawler status and manual triggers
+# ---------------------------------------------------------------------------
+
+@app.get("/api/ingest/status")
+def api_ingest_status():
+    return JSONResponse(ingest_status())
+
+
+@app.post("/api/ingest/run")
+def api_ingest_run():
+    return JSONResponse(ingest_once())
 
 
 # Register the user-facing routers (saved jobs, tracker, alerts, employer tools)
-from app import routes  # noqa: F401
+from app import routes
+routes.init_app(app)
 
