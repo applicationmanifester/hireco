@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hireco | Job Scraper</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-50 text-slate-900">
+    <div class="max-w-7xl mx-auto px-4 py-16">
+        <h1 class="text-4xl font-bold text-center mb-8">Hireco - Job Scraper</h1>
+        <div class="bg-white rounded-xl shadow p-8">
+            <p class="text-lg">Total jobs: {{ _total }}</p>
+            <p class="text-lg">Jobs on page: {{ _jobs | length }}</p>
+            <p class="text-lg">Query: {{ _filters_applied.query or 'none' }}</p>
+            <p class="text-lg">Location: {{ _filters_applied.location or 'none' }}</p>
+            <ul class="mt-4 space-y-2">
+            {% for job in _jobs %}
+                <li class="border-b py-2">{{ job._title }} at {{ job._company }} ({{ job._location }})</li>
+            {% endfor %}
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ request.url.path | replace('/', '') | capitalize or 'Hireco' }} | Hireco</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; }
+        .custom-scrollbar::-webkit-scrollbar { display: none; }
+        .job-card { transition: all 0.25s ease; }
+        .job-card:hover { transform: translateY(-4px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); }
+        .job-card:hover .apply-btn { opacity: 1; transform: translateY(0); }
+        .fade-in-up { animation: fadeInUp 0.5s ease-out both; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+        .filter-chip-enter { animation: fadeInUp 0.3s ease-out both; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900">
+
+    <!-- Header -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='/'">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-200">
+                        <i class="fa-solid fa-briefcase"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold tracking-tight text-slate-900">Hireco</h1>
+                        <p class="text-xs font-medium text-blue-600 uppercase tracking-wider">Job Scraper &amp; Aggregator</p>
+                    </div>
+                </div>
+                <nav class="hidden md:flex items-center gap-7 text-sm font-medium">
+                    <a href="/" class="text-blue-600 font-semibold">Live Jobs</a>
+                    <a href="#" class="text-slate-600 hover:text-blue-600">Companies</a>
+                    <a href="#" class="text-slate-600 hover:text-blue-600">Salaries</a>
+                    <a href="/api/sources" class="text-slate-600 hover:text-blue-600" target="_blank">API Docs</a>
+                </nav>
+                <div class="flex items-center gap-3">
+                    <button class="text-slate-600 hover:text-blue-600" title="Saved"><i class="fa-regular fa-bookmark text-xl"></i></button>
+                    <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-md shadow-blue-200 transition active:scale-[0.98] flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Post a Job
+                    </button>
+                </div>
+                <button class="md:hidden text-slate-600" onclick="toggleMobileMenu()"><i class="fa-solid fa-bars text-xl"></i></button>
+            </div>
+            <div id="mobile-menu" class="md:hidden bg-white border-t border-slate-200 overflow-hidden h-0 transition-all duration-300">
+                <div class="px-4 py-4 space-y-3">
+                    <a href="/" class="block px-3 py-2 text-blue-600 font-semibold bg-blue-50 rounded-lg">Live Jobs</a>
+                    <a href="#" class="block px-3 py-2 text-slate-600 hover:bg-slate-50 rounded-lg">Companies</a>
+                    <a href="#" class="block px-3 py-2 text-slate-600 hover:bg-slate-50 rounded-lg">Salaries</a>
+                    <a href="/api/sources" class="block px-3 py-2 text-slate-600 hover:bg-slate-50 rounded-lg" target="_blank">API Docs</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Search -->
+    <section class="bg-slate-900 text-white py-16 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-25 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+            <div class="max-w-3xl mx-auto text-center">
+                <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-semibold mb-4 border border-blue-500/30">
+                    <i class="fa-solid fa-clock"></i> Live jobs updated today
+                </span>
+                <h2 class="text-4xl md:text-5xl font-bold mb-6 tracking-tight">Find your next opportunity</h2>
+                <p class="text-lg text-slate-300 mb-8 max-w-xl mx-auto">Aggregate live listings across job boards. Filter by type, work mode, category, and location.</p>
+                <form id="search-form" method="get" class="bg-white/10 backdrop-blur-sm p-5 rounded-2xl shadow-xl border border-white/20">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Job title or keyword</label>
+                            <input name="query" type="text" placeholder="e.g. Software Engineer" value="{{ _filters_applied.query or '' }}" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white placeholder-slate-400">
+                        </div>
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Location</label>
+                            <select name="location" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white">
+                                <option value="" selected>Any location</option>
+                                {% for loc in _locations %}<option value="{{ loc }}" {% if _filters_applied.location == loc %}selected{% endif %}>{{ loc }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Work mode</label>
+                            <select name="work_mode" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white">
+                                <option value="" selected>Any mode</option>
+                                {% for m in _work_modes %}<option value="{{ m }}" {% if _filters_applied.work_mode == m %}selected{% endif %}>{{ _work_mode_labels[m] }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5 hidden md:block">
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Job type</label>
+                            <select name="job_type" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white">
+                                <option value="" selected>Any type</option>
+                                {% for t in _job_types %}<option value="{{ t }}" {% if _filters_applied.job_type == t %}selected{% endif %}>{{ _job_type_labels[t] }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Category</label>
+                            <select name="category" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white">
+                                <option value="" selected>Any category</option>
+                                {% for c in _categories %}<option value="{{ c }}" {% if _filters_applied.category == c %}selected{% endif %}>{{ _cat_labels[c] }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="relative group">
+                            <label class="block text-xs font-semibold text-blue-300 uppercase tracking-wider mb-1 ml-1">Source</label>
+                            <select name="source" class="w-full px-4 py-3 text-sm bg-white/10 border border-white/20 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all text-white">
+                                <option value="" selected>All sources</option>
+                                {% for s in _sources %}<option value="{{ s }}" {% if _filters_applied.source == s %}selected{% endif %}>{{ s.title() }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 justify-between items-end">
+                        <button type="submit" class="w-full sm:w-auto px-8 py-3 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-lg shadow-blue-200 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-magnifying-glass"></i> Search Jobs
+                        </button>
+                        <a href="/" class="w-full sm:w-auto px-8 py-3 bg-white/15 hover:bg-white/25 text-white text-sm font-semibold rounded-lg focus:outline-none focus:ring-2 focus:ring-white/30 transition-all active:scale-[0.98] flex items-center justify-center gap-2 text-center">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-[48px] relative z-10">
+
+        {% if _total > 0 %}
+        <div class="flex flex-col sm:flex-row gap-[16px] mb-[24px]">
+            <div class="flex-1 bg-white p-[18px] rounded-xl shadow-sm border border-slate-[e2e8f2]">
+                <div class="text-slate-[9ca3af] text-[11px] font-semibold uppercase tracking-wider mb-[6px]">Jobs found</div>
+                <div class="text-[1.5rem] font-bold text-slate-[1f2937]">{{ _total }}</div>
+            </div>
+            {% if _filters_applied.query %}
+            <div class="flex-1 bg-white p-[18px] rounded-xl shadow-sm border border-slate-[e2e8f2]">
+                <div class="text-slate-[9ca3af] text-[11px] font-semibold uppercase tracking-wider mb-[6px]">Keyword</div>
+                <div class="text-sm font-medium text-slate-[1f2937] truncate">{{ _filters_applied.query }}</div>
+            </div>
+            {% endif %}
+            {% if _filters_applied.location %}
+            <div class="flex-1 bg-white p-[18px] rounded-xl shadow-sm border border-slate-[e2e8f2]">
+                <div class="text-slate-[9ca3af] text-[11px] font-semibold uppercase tracking-wider mb-[6px]">Location</div>
+                <div class="text-sm font-medium text-slate-[1f2937] truncate">{{ _filters_applied.location }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Active Filters -->
+        {% set active_filters = [] %}
+        {% if _filters_applied.query %}{% set _ = active_filters.append(('keyword', _filters_applied.query)) %}{% endif %}
+        {% if _filters_applied.location %}{% set _ = active_filters.append(('location', _filters_applied.location)) %}{% endif %}
+        {% if _filters_applied.job_type %}{% set _ = active_filters.append(('job_type', _job_type_labels[_filters_applied.job_type])) %}{% endif %}
+        {% if _filters_applied.work_mode %}{% set _ = active_filters.append(('work_mode', _work_mode_labels[_filters_applied.work_mode])) %}{% endif %}
+        {% if _filters_applied.category %}{% set _ = active_filters.append(('category', _cat_labels[_filters_applied.category])) %}{% endif %}
+        {% if _filters_applied.source %}{% set _ = active_filters.append(('source', _filters_applied.source.title())) %}{% endif %}
+
+        {% if active_filters | length > 0 %}
+        <div class="mb-[24px] flex flex-wrap gap-[8px] max-w-full overflow-x-auto pb-[8px] custom-scrollbar no-scrollbar :: -webkit-scrollbar { display: none; }">
+            <span class="text-[11px] font-semibold text-slate-[9ca3af] uppercase tracking-[wider] flex items-center gap-[8px] whitespace-nowrap mt-[8px]">
+                <i class="fa-solid fa-filter"></i> Active filters:
+            </span>
+            {% for f_name, f_val in active_filters %}
+            <button onclick="removeFilter('{{ f_name }}')" class="inline-flex items-center gap-[6px] px-[12px] py-[2px] rounded-full bg-blue-[eff6ff] text-blue-[7faedf] border border-blue-[bfdbfe] text-[11px] font-medium hover:bg-blue-[dbeafe] transition-colors whitespace-nowrap shrink-0">
+                {{ f_name | capitalize }}: {{ f_val }}<i class="fa-solid fa-xmark ml-[4px]"></i></button>
+            {% endfor %}
+            <button onclick="clearAllFilters()" class="inline-flex items-center gap-[6px] px-[12px] py-[2px] rounded-full bg-white text-slate-[6b7282] border border-slate-[e2e8f2] text-[11px] font-medium hover:bg-slate-[fafafc] transition-colors shadow-sm shrink-0 whitespace-nowrap">Clear all<i class="fa-solid fa-trash ml-[4px]"></i></button>
+        </div>
+        {% endif %}
+
+        {% if _jobs | length > 0 %}
+        <!-- Toolbar -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-[16px] mb-[24px]">
+            <div class="flex items-center gap-[8px] text-sm font-medium text-slate-[6b7282]">
+                <span>{{ _jobs | length }} of {{ _total }} results</span><span class="text-slate-[9ca3af]">·</span><span id="result-count" class="text-blue-[2563eb]">{{ _total }} jobs</span>
+            </div>
+            <div class="flex items-center gap-[8px] bg-white p-[4px] rounded-xl shadow-sm border border-slate-[e2e8f2]">
+                <select id="sort-select" onchange="sortJobs()" class="bg-transparent border-none rounded-lg px-[14px] py-[12px] text-sm text-slate-[6b7282] outline-none cursor-pointer appearance-none pr-[calc(1em+3px)] w-auto h-auto min-w-[44px] min-h-[44px]">
+                    <option value="relevance" selected>Sort by: Relevance</option><option value="date">Sort by: Date posted</option><option value="salary-high">Salary: High to Low</option><option value="salary-low">Salary: Low to High</option></select>
+                <div class="flex items-center gap-[4px] p-[3px] bg-transparent rounded-lg border border-transparent hover:border-slate-[d4dce7] transition-colors w-auto h-auto min-w-[44px] min-h-[44px]">
+                    <button onclick="setView('cards')" id="view-card" title="Card view" class="p-[8px] text-blue-[6b7282] rounded-md transition-colors bg-blue-[eff6ff] shadow-sm w-auto h-auto min-w-[44px] min-h-[44px]"><i class="fa-solid fa-th-large" style="font-size: 13px;"></i></button>
+                    <button onclick="setView('list')" id="view-list" title="List view" class="p-[8px] text-slate-[9ca3af] hover:text-blue-[6b7282] rounded-md transition-colors w-auto h-auto min-w-[44px] min-h-[44px]"><i class="fa-solid fa-list" style="font-size: 13px;"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Jobs Grid -->
+        <div id="jobs-container" class="grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(348px,1fr))] gap-x-[24px] gap-y-[24px]">
+        {% for job in _jobs %}
+        <article onclick="window.location.href='{{ job._url }}'" style="cursor: pointer;" class="job-card bg-white rounded-xl shadow-sm border border-slate-[e2e8f2] hover:border-blue-[bfdbfe] transition-all duration-[25ms] group flex flex-col overflow-hidden clickable-card fade-in-up">
+            <!-- Badges -->
+            <div class="p-[14px] flex flex-wrap gap-[8px]">
+                {% if job._source %}<span class="inline-flex items-center gap-[6px] px-[8px] py-[2px] rounded-full bg-blue-[#eff6ff] text-[#1d4ed8] text-[11px] font-semibold border border-blue-[#bfdbfe]" title="{{ job._source.title() }}"><i class="fa-solid fa-building" style="font-size: 11px;"></i> {{ job._source.title() }}</span>{% endif %}
+                {% if job._mode_badge %}<span class="inline-flex items-center gap-[6px] px-[8px] py-[2px] rounded-full {{ job._mode_badge.fill }} {{ job._mode_badge.text }} {{ job._mode_badge.border }} text-[11px] font-semibold" title="{{ _work_mode_labels[job._work_mode] }}"><i class="fa-solid fa-laptop" style="font-size: 11px;"></i> {{ _work_mode_labels[job._work_mode] }}</span>{% endif %}
+                {% if job._posted_date %}<span class="inline-flex items-center gap-[6px] px-[8px] py-[2px] rounded-full bg-amber-[#fffbeb] text-amber-[#92400e] text-[11px] font-semibold border border-amber-[#fef3c7]" title="Posted"><i class="fa-solid fa-clock" style="font-size: 11px;"></i> {{ job._posted_date }}</span>{% endif %}
+            </div>
+            <!-- Content -->
+            <div class="p-[14px] pb-[8px] flex-grow">
+                <h3 class="text-lg font-bold text-slate-[#9ca3af]">{{ job._title }}</h3>
+                <p class="text-base font-semibold text-[#1f2937] mt-[6px] truncate ">{{ job._company }}</p>
+                <!-- Meta -->
+                <div class="flex items-center gap-[6px] mt-[8px] mb-[12px] text-xs text-[#6b7280]">
+                    {% if job._location %}<i class="fa-solid fa-location-dot mr-[4px]" style="font-size: 11px;"></i> {{ job._location }}{% endif %}
+                    {% if job._location and job._job_type %}<span class="h-[8px] w-[8px] rounded-full bg-[#9ca3af] mx-[4px]" style="opacity: 5px;"></span>{% endif %}
+                    {% if job._job_type %}{{ _job_type_labels[job._job_type] }}{% endif %}
+                    {% if job._salary %}<span class="ml-auto font-medium text-[#2563eb]">{{ job._salary }}</span>{% endif %}
+                </div>
+                <!-- Description -->
+                {% if job._description %}<p class="text-sm text-[#6b7280] leading-relaxed line-clamp-3">{{ job._description }}</p>{% endif %}
+            </div>
+            <!-- Footer -->
+            <div class="px-[14px] pb-[14px] pt-[8px] border-t border-slate-[e2e8f2] flex items-center justify-between">
+                <button class="apply-btn bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-all opacity-100 transform translate-y-0" onclick="event.stopPropagation(); window.open('{{ job._url }}', '_blank')"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>Apply</button>
+                <button class="save-btn p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors" onclick="event.stopPropagation(); saveJob('{{ job._uid }}')" title="Save job"><i class="fa-regular fa-bookmark"></i></button>
+            </div>
+        </article>
+        {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if _total_pages > 1 %}
+        <div class="flex items-center justify-center gap-[8px] mt-[32px]">
+            <button onclick="changePage({{ _page - 1 }})" {% if _page <= 1 %}disabled{% endif %} class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition">Previous</button>
+            <span class="px-4 py-2 text-slate-600">Page {{ _page }} of {{ _total_pages }}</span>
+            <button onclick="changePage({{ _page + 1 }})" {% if _page >= _total_pages %}disabled{% endif %} class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed transition">Next</button>
+        </div>
+        {% endif %}
+
+        {% else %}
+        <!-- Empty State -->
+        <div class="text-center py-20">
+            <div class="w-24 h-24 mx-auto mb-6 bg-slate-100 rounded-full flex items-center justify-center"><i class="fa-solid fa-magnifying-glass text-3xl text-slate-400"></i></div>
+            <h3 class="text-xl font-semibold text-slate-900 mb-2">No jobs found</h3>
+            <p class="text-slate-500 mb-6">Try adjusting your filters or search terms</p>
+            <a href="/" class="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition"><i class="fa-solid fa-rotate-left"></i> Clear all filters</a>
+        </div>
+        {% endif %}
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div><h4 class="font-semibold text-slate-900 mb-4">For Job Seekers</h4><ul class="space-y-2 text-sm text-slate-600"><li><a href="#" class="hover:text-blue-600">Browse Jobs</a></li><li><a href="#" class="hover:text-blue-600">Companies</a></li><li><a href="#" class="hover:text-blue-600">Salary Insights</a></li><li><a href="#" class="hover:text-blue-600">Career Advice</a></li></ul></div>
+                <div><h4 class="font-semibold text-slate-900 mb-4">For Employers</h4><ul class="space-y-2 text-sm text-slate-600"><li><a href="#" class="hover:text-blue-600">Post a Job</a></li><li><a href="#" class="hover:text-blue-600">Employer Branding</a></li><li><a href="#" class="hover:text-blue-600">Recruiter Tools</a></li><li><a href="#" class="hover:text-blue-600">Pricing</a></li></ul></div>
+                <div><h4 class="font-semibold text-slate-900 mb-4">Company</h4><ul class="space-y-2 text-sm text-slate-600"><li><a href="#" class="hover:text-blue-600">About Us</a></li><li><a href="#" class="hover:text-blue-600">Blog</a></li><li><a href="#" class="hover:text-blue-600">Press</a></li><li><a href="#" class="hover:text-blue-600">Careers</a></li></ul></div>
+                <div><h4 class="font-semibold text-slate-900 mb-4">Legal</h4><ul class="space-y-2 text-sm text-slate-600"><li><a href="#" class="hover:text-blue-600">Privacy Policy</a></li><li><a href="#" class="hover:text-blue-600">Terms of Service</a></li><li><a href="#" class="hover:text-blue-600">Cookie Policy</a></li><li><a href="#" class="hover:text-blue-600">Accessibility</a></li></ul></div>
+            </div>
+            <div class="pt-8 border-t border-slate-200 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-slate-500">
+                <p>&copy; 2024 Hireco. All rights reserved.</p>
+                <div class="flex items-center gap-6"><a href="#" class="hover:text-blue-600"><i class="fa-brands fa-twitter"></i></a><a href="#" class="hover:text-blue-600"><i class="fa-brands fa-linkedin"></i></a><a href="#" class="hover:text-blue-600"><i class="fa-brands fa-github"></i></a></div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('h-0');
+            if (!menu.classList.contains('h-0')) {
+                menu.style.height = menu.scrollHeight + 'px';
+            } else {
+                menu.style.height = '0';
+            }
+        }
+
+        // View toggle
+        let currentView = 'cards';
+        function setView(view) {
+            currentView = view;
+            const container = document.getElementById('jobs-container');
+            const cardBtn = document.getElementById('view-card');
+            const listBtn = document.getElementById('view-list');
+            
+            if (view === 'cards') {
+                container.className = 'grid grid-cols-1 lg:grid-cols-[repeat(auto-fit,minmax(348px,1fr))] gap-x-[24px] gap-y-[24px]';
+                cardBtn.className = 'p-[8px] text-blue-[6b7282] rounded-md transition-colors bg-blue-[eff6ff] shadow-sm w-auto h-auto min-w-[44px] min-h-[44px]';
+                listBtn.className = 'p-[8px] text-slate-[9ca3af] hover:text-blue-[6b7282] rounded-md transition-colors w-auto h-auto min-w-[44px] min-h-[44px]';
+            } else {
+                container.className = 'space-y-4';
+                cardBtn.className = 'p-[8px] text-slate-[9ca3af] hover:text-blue-[6b7282] rounded-md transition-colors w-auto h-auto min-w-[44px] min-h-[44px]';
+                listBtn.className = 'p-[8px] text-blue-[6b7282] rounded-md transition-colors bg-blue-[eff6ff] shadow-sm w-auto h-auto min-w-[44px] min-h-[44px]';
+            }
+        }
+
+        // Sort jobs
+        function sortJobs() {
+            const sort = document.getElementById('sort-select').value;
+            const url = new URL(window.location);
+            url.searchParams.set('sort', sort);
+            window.location.href = url.toString();
+        }
+
+        // Pagination
+        function changePage(page) {
+            const url = new URL(window.location);
+            url.searchParams.set('page', page);
+            window.location.href = url.toString();
+        }
+
+        // Filter removal
+        function removeFilter(name) {
+            const url = new URL(window.location);
+            url.searchParams.delete(name);
+            window.location.href = url.toString();
+        }
+
+        function clearAllFilters() {
+            window.location.href = '/'; 
+        }
+
+        // Save job
+        function saveJob(jobId) {
+            fetch('/api/save-job', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ job_id: jobId })
+            }).then(r => r.json()).then(data => {
+                if (data.success) {
+                    alert('Job saved!');
+                }
+            }).catch(() => alert('Failed to save job'));
+        }
+
+        // Initialize view on load
+        document.addEventListener('DOMContentLoaded', () => {
+            setView(currentView);
+        });
+    </script>
+</body>
+</html>
