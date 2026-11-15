@@ -107,11 +107,43 @@
           <i class="fa-solid fa-clipboard-check text-sm"></i>
         </a>
 
-        <!-- Sign In Button -->
-        <a href="/login" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+        <!-- Sign In Button (shown when not logged in) -->
+        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
           <i class="fa-solid fa-user text-[11px]"></i>
           <span>Sign In</span>
         </a>
+
+        <!-- User Profile Dropdown (shown when logged in) -->
+        <div id="nav-user-dropdown" class="relative hidden">
+          <button onclick="toggleUserDropdown()" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <div id="nav-user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm">
+              U
+            </div>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+          </button>
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
+            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+              <div id="dropdown-user-name" class="font-bold text-slate-900 dark:text-white truncate">User</div>
+              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@hireco.internal</div>
+            </div>
+            <a href="/feed" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-bolt text-amber-500"></i> Community Feed
+            </a>
+            <a href="/saved-jobs" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-bookmark text-blue-500"></i> Saved Jobs
+            </a>
+            <a href="/tracker" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Application Tracker
+            </a>
+            <a href="/login" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-shield-halved text-purple-500"></i> Login Activity Log
+            </a>
+            <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+            <button onclick="logoutGlobal()" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+          </div>
+        </div>
 
         <!-- Theme Toggle -->
         <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
@@ -6269,6 +6301,49 @@
 
     // Initial match badge calculation on page load
     refreshSkillMatchBadges();
+
+    // User Session State Management across all pages
+    (function initUserSession() {
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      const signinBtn = document.getElementById('nav-signin-btn');
+      const userDropdown = document.getElementById('nav-user-dropdown');
+      const navAvatar = document.getElementById('nav-user-avatar');
+      const nameElem = document.getElementById('dropdown-user-name');
+      const emailElem = document.getElementById('dropdown-user-email');
+
+      if (user && signinBtn && userDropdown) {
+        signinBtn.classList.add('hidden');
+        userDropdown.classList.remove('hidden');
+        const displayName = user.full_name || (user.is_guest ? 'Guest Seeker' : 'User');
+        const displayEmail = user.email || 'guest@hireco.internal';
+        if (nameElem) nameElem.textContent = displayName;
+        if (emailElem) emailElem.textContent = displayEmail;
+        if (navAvatar) {
+          navAvatar.textContent = (displayName[0] || 'U').toUpperCase();
+          if (user.is_guest) {
+            navAvatar.className = 'w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm';
+          }
+        }
+      }
+    })();
+
+    window.toggleUserDropdown = function() {
+      const menu = document.getElementById('user-dropdown-menu');
+      if (menu) menu.classList.toggle('hidden');
+    };
+
+    window.logoutGlobal = function() {
+      localStorage.removeItem('hireco_user');
+      window.location.reload();
+    };
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('nav-user-dropdown');
+      const menu = document.getElementById('user-dropdown-menu');
+      if (dropdown && menu && !dropdown.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
 
   })();
 </script>
