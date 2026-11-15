@@ -4,117 +4,255 @@
 {% block description %}Discover live job listings from Indeed, LinkedIn, company career sites and 9+ job boards. Filter by role, work mode, location and category.{% endblock %}
 
 {% block content %}
-<!-- Hero -->
-<section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-700 p-8 sm:p-12 mb-10 text-white shadow-xl">
-  <div class="absolute -right-12 -bottom-12 w-72 h-72 bg-white/10 rounded-full blur-[100px] pointer-events-none"></div>
-  <div class="relative z-10 max-w-3xl">
-    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold uppercase tracking-wider mb-4 border border-white/20">
-      <i class="fa-solid fa-magnifying-glass text-amber-300"></i>
-      <span>Live Job Market</span>
-    </div>
-    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
-      Find your next opportunity<br><span class="text-blue-100">in India's top tech jobs</span>
-    </h1>
-    <p class="text-blue-100 text-base sm:text-lg mb-8 leading-relaxed max-w-2xl">
-      Hireco aggregates live job listings from Indeed, LinkedIn, company career sites (42+ employers) and 9 job boards — with filters by role, work mode, location and category.
-    </p>
-    <div class="flex flex-wrap items-center gap-4">
-      <a href="/feed" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white text-blue-700 font-bold text-sm hover:bg-blue-50 transition shadow-lg hover:-translate-y-0.5">
-        <i class="fa-solid fa-bolt"></i> Browse All Jobs
-      </a>
-      <a href="/companies" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-medium transition backdrop-blur-md border border-white/25">
-        <i class="fa-solid fa-building"></i> Explore Companies
-      </a>
+<!-- Hero Section -->
+<section class="hero-v3" aria-labelledby="hero-title">
+  <div class="container">
+    <div class="max-w-4xl mx-auto text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md text-white/80 text-xs font-semibold uppercase tracking-wider mb-6 border border-white/10">
+        <i class="fa-solid fa-magnifying-glass text-amber-300" aria-hidden="true"></i>
+        <span>Live Job Market • India</span>
+      </div>
+      <h1 id="hero-title" class="hero-title">
+        Find your next opportunity<br>
+        <span class="hero-title-highlight">in India's top tech jobs</span>
+      </h1>
+      <p class="hero-subtitle">
+        Hireco aggregates live job listings from Indeed, LinkedIn, company career sites (42+ employers) and 9 job boards — with filters by role, work mode, location and category.
+      </p>
+      
+      <!-- Unified Search Box -->
+      <form action="/" method="GET" class="search-box-unified" role="search">
+        <input type="text" name="q" class="search-input-field" placeholder="Search by job title, skill, or company..." value="{{ request.args.get('q', '') }}" aria-label="Search jobs" autocomplete="off" />
+        <div class="search-divider" aria-hidden="true"></div>
+        <select name="category" class="form-select" style="min-width: 160px; border: none; background: transparent; box-shadow: none; padding: var(--space-2) var(--space-3);" aria-label="Filter by category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if request.args.get('category') == cat %}selected{% endif %}>{{ cat_labels.get(cat, cat) }}</option>
+          {% endfor %}
+        </select>
+        <div class="search-divider" aria-hidden="true"></div>
+        <select name="work_mode" class="form-select" style="min-width: 140px; border: none; background: transparent; box-shadow: none; padding: var(--space-2) var(--space-3);" aria-label="Filter by work mode">
+          <option value="">All Work Modes</option>
+          <option value="remote" {% if request.args.get('work_mode') == 'remote' %}selected{% endif %}>Remote</option>
+          <option value="hybrid" {% if request.args.get('work_mode') == 'hybrid' %}selected{% endif %}>Hybrid</option>
+          <option value="onsite" {% if request.args.get('work_mode') == 'onsite' %}selected{% endif %}>Onsite</option>
+        </select>
+        <button type="submit" class="btn btn-primary" aria-label="Search">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span>Search</span>
+        </button>
+      </form>
+
+      <!-- Quick Stats -->
+      <div class="hero-stats" role="list" aria-label="Platform statistics">
+        <div class="hero-stat-card" role="listitem">
+          <div class="stat-value">{{ _total | default(0) }}</div>
+          <div class="stat-label">Total Jobs</div>
+        </div>
+        <div class="hero-stat-card" role="listitem">
+          <div class="stat-value">{{ _jobs | length }}</div>
+          <div class="stat-label">On This Page</div>
+        </div>
+        <div class="hero-stat-card" role="listitem">
+          <div class="stat-value">{{ remote_count or '–' }}</div>
+          <div class="stat-label">Remote Roles</div>
+        </div>
+        <div class="hero-stat-card" role="listitem">
+          <div class="stat-value">42+</div>
+          <div class="stat-label">Companies</div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<!-- Quick Stats -->
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl font-bold">
-      <i class="fa-solid fa-bullhorn"></i>
-    </div>
-    <div>
-      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ _total }}</div>
-      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Jobs</div>
-    </div>
-  </div>
-  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold">
-      <i class="fa-solid fa-shield-halved"></i>
-    </div>
-    <div>
-      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ _jobs | length }}</div>
-      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">On This Page</div>
-    </div>
-  </div>
-  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-bold">
-      <i class="fa-solid fa-laptop-house"></i>
-    </div>
-    <div>
-      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ remote_count or '–' }}</div>
-      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Remote Roles</div>
-    </div>
-  </div>
-  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl font-bold">
-      <i class="fa-solid fa-database"></i>
-    </div>
-    <div>
-      <div class="text-2xl font-black text-slate-900 dark:text-white">Supabase</div>
-      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Cloud Sync</div>
-    </div>
+<!-- Category Pills -->
+<div class="container">
+  <div class="category-pills" role="tablist" aria-label="Job categories">
+    <a href="/" class="category-pill {% if not request.args.get('category') %}active{% endif %}" role="tab" aria-selected="{% if not request.args.get('category') %}true{% else %}false{% endif %}">
+      <i class="fa-solid fa-layer-group" aria-hidden="true"></i> All
+    </a>
+    {% for cat in categories %}
+    <a href="/?category={{ cat }}" class="category-pill {% if request.args.get('category') == cat %}active{% endif %}" role="tab" aria-selected="{% if request.args.get('category') == cat %}true{% else %}false{% endif %}">
+      <i class="fa-solid {{ cat_icons.get(cat|lower, 'fa-briefcase') }}" aria-hidden="true"></i>
+      {{ cat_labels.get(cat, cat) }}
+    </a>
+    {% endfor %}
   </div>
 </div>
 
 <!-- Job Listings -->
-<section aria-labelledby="jobs-heading" class="mb-12">
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-    <div>
-      <h2 id="jobs-heading" class="section-title">Live Job Listings</h2>
-      <p class="section-subtitle">{{ _jobs | length }} positions matching your search</p>
+<section class="section" aria-labelledby="jobs-heading">
+  <div class="container">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+      <div>
+        <h2 id="jobs-heading" class="section-title">Live Job Listings</h2>
+        <p class="section-subtitle">{{ _jobs | length }} positions matching your search</p>
+      </div>
+      <a href="/feed" class="btn btn-secondary btn-sm"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Direct Feed</a>
     </div>
-    <a href="/feed" class="btn btn-secondary btn-sm"><i class="fa-solid fa-bolt mr-2"></i> Community Feed</a>
-  </div>
 
-  {% if _jobs %}
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" role="list" aria-label="Job listings">
-    {% for job in _jobs %}
-    <article class="job-card" role="listitem" style="animation-delay: {{ loop.index * 30 }}ms">
-      <div class="job-card-body">
-        <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Job tags">
-          <span class="badge badge-outline badge-xs" aria-label="Category">{{ cat_labels.get(job.category|lower|default('other'), job.category|default('Other')) }}</span>
-          <span class="badge badge-outline badge-xs" aria-label="Work mode">{{ work_mode_labels.get(job.work_mode|lower|default('onsite'), job.work_mode|default('Onsite')) }}</span>
+    {% if _jobs %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" role="list" aria-label="Job listings">
+      {% for job in _jobs %}
+      <article class="job-card" role="listitem" style="animation-delay: {{ loop.index * 30 }}ms">
+        <div class="job-card-header">
+          <div class="job-card-badges">
+            <span class="badge badge-{{ job.category|lower|replace(' ', '-')|default('other') }}" aria-label="Category: {{ cat_labels.get(job.category, job.category) }}">
+              <i class="fa-solid {{ cat_icons.get(job.category|lower, 'fa-briefcase') }}" aria-hidden="true"></i>
+              {{ cat_labels.get(job.category, job.category) }}
+            </span>
+            <span class="badge badge-{{ job.work_mode|lower|default('onsite') }}" aria-label="Work mode: {{ work_mode_labels.get(job.work_mode, job.work_mode) }}">
+              {% if job.work_mode == 'remote' %}<i class="fa-solid fa-laptop" aria-hidden="true"></i>
+              {% elif job.work_mode == 'hybrid' %}<i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+              {% else %}<i class="fa-solid fa-building" aria-hidden="true"></i>{% endif %}
+              {{ work_mode_labels.get(job.work_mode, job.work_mode) }}
+            </span>
+            <span class="badge badge-{{ job.job_type|lower|replace(' ', '-')|default('full-time') }}" aria-label="Job type: {{ job_type_labels.get(job.job_type, job.job_type) }}">
+              {{ job_type_labels.get(job.job_type, job.job_type) }}
+            </span>
+          </div>
         </div>
-        <h3 class="job-card-title">
-          <a href="/job/{{ job.uid }}" class="job-link">{{ job._title }}</a>
-        </h3>
-        <p class="job-card-company">{{ job._company }}</p>
-        <div class="job-card-meta">
-          {% if job._location %}<span class="job-card-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ job._location }}</span>{% endif %}
-          {% if job.salary %}<span class="job-card-meta-item job-card-salary"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i> {{ job.salary }}</span>{% endif %}
-          {% if job.posted_date %}<span class="job-card-meta-item"><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ job.posted_date }}</span>{% endif %}
+        <div class="job-card-body">
+          <h3 class="job-card-title">
+            <a href="{{ job.url }}" target="_blank" rel="noopener" class="job-link" aria-label="{{ job.title }} at {{ job.company }} - opens in new tab">{{ job.title }}</a>
+          </h3>
+          <p class="job-card-company">{{ job.company }}{% if job.verified %} <span class="badge badge-success"><i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verified</span>{% endif %}</p>
+          <div class="job-card-meta">
+            {% if job.location %}
+            <span class="job-card-meta-item" aria-label="Location: {{ job.location }}">
+              <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+              <span>{{ job.location }}</span>
+            </span>
+            {% endif %}
+            {% if job.salary %}
+            <span class="job-card-meta-item job-card-salary" aria-label="Salary: {{ job.salary }}">
+              <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
+              <span>{{ job.salary }}</span>
+            </span>
+            {% endif %}
+            {% if job.posted_date %}
+            <span class="job-card-meta-item" aria-label="Posted: {{ job.posted_date }}">
+              <i class="fa-regular fa-clock" aria-hidden="true"></i>
+              <span>{{ job.posted_date }}</span>
+            </span>
+            {% endif %}
+          </div>
         </div>
-      </div>
-      <div class="job-card-footer">
-        <a href="/job/{{ job.uid }}" class="btn btn-primary btn-sm flex-1 text-center">View Details</a>
-        <button type="button" class="btn btn-secondary btn-sm btn-icon save-job-btn" data-job-id="{{ job.uid }}" aria-label="{% if job.saved %}Unsave{% else %}Save{% endif %} {{ job._title }}" title="{% if job.saved %}Saved{% else %}Save{% endif %} job">
-          <i class="fa-{%- if job.saved %}solid{%- else %}regular{%- endif %} fa-bookmark" aria-hidden="true"></i>
-        </button>
-      </div>
-    </article>
-    {% endfor %}
+        <div class="job-card-footer">
+          <div class="job-card-meta-item" style="color: var(--color-text-tertiary); font-size: var(--text-xs);" aria-label="Source: {{ source_labels.get(job.source, job.source) }}">
+            <i class="fa-solid fa-source" aria-hidden="true"></i>
+            <span>{{ source_labels.get(job.source, job.source) }}</span>
+          </div>
+          <div class="job-card-actions">
+            <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" aria-label="Apply on {{ source_labels.get(job.source, job.source) }} - opens in new tab">
+              <i class="fa-solid fa-external-link-alt" aria-hidden="true"></i> Apply
+            </a>
+            <button type="button" class="btn btn-secondary btn-sm btn-icon save-job-btn" data-job-id="{{ job.uid }}" aria-label="{% if job.saved %}Unsave{% else %}Save{% endif %} {{ job.title }}" title="{% if job.saved %}Unsave{% else %}Save{% endif %} job">
+              <i class="fa-{% if job.saved %}solid{% else %}regular{% endif %} fa-bookmark" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm btn-icon track-job-btn" data-job-id="{{ job.uid }}" aria-label="Track application for {{ job.title }}" title="Track application">
+              <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination and pagination.total_pages > 1 %}
+    <nav class="pagination" aria-label="Pagination">
+      {% if pagination.page > 1 %}
+      <a href="?{{ request.query_string | replace('page=' + pagination.page|string, 'page=' + (pagination.page - 1)|string) }}" class="pagination-btn" aria-label="Previous page"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i></a>
+      {% endif %}
+      {% for p in range(1, pagination.total_pages + 1) %}
+        {% if p == pagination.page %}
+        <span class="pagination-btn active" aria-current="page">{{ p }}</span>
+        {% elif p == 1 or p == pagination.total_pages or (p >= pagination.page - 1 and p <= pagination.page + 1) %}
+        <a href="?{{ request.query_string | replace('page=' + pagination.page|string, 'page=' + p|string) }}" class="pagination-btn">{{ p }}</a>
+        {% elif p == pagination.page - 2 or p == pagination.page + 2 %}
+        <span class="pagination-ellipsis" aria-hidden="true"></span>
+        {% endif %}
+      {% endfor %}
+      {% if pagination.page < pagination.total_pages %}
+      <a href="?{{ request.query_string | replace('page=' + pagination.page|string, 'page=' + (pagination.page + 1)|string) }}" class="pagination-btn" aria-label="Next page"><i class="fa-solid fa-chevron-right" aria-hidden="true"></i></a>
+      {% endif %}
+    </nav>
+    {% endif %}
+
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state" role="status">
+      <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></div>
+      <h3 class="empty-state-title">No jobs found</h3>
+      <p class="empty-state-message">Try adjusting your search or filters to find more opportunities.</p>
+      <a href="/" class="btn btn-primary"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Clear Filters</a>
+    </div>
+    {% endif %}
   </div>
-  {% else %}
-  <div class="empty-state" role="status">
-    <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></div>
-    <h3 class="empty-state-title">No jobs found</h3>
-    <p class="empty-state-message">Try adjusting your search filters or browse the community feed.</p>
-    <a href="/feed" class="btn btn-primary"><i class="fa-solid fa-bolt mr-2"></i> Community Feed</a>
-  </div>
-  {% endif %}
 </section>
+{% endblock %}
 
+{% block extra_scripts %}
+<script>
+  // Home Page Functionality
+  (function() {
+    'use strict';
+
+    // Save/Unsave job
+    document.addEventListener('click', async (e) => {
+      const saveBtn = e.target.closest('.save-job-btn');
+      if (saveBtn) {
+        const jobId = saveBtn.dataset.jobId;
+        const isSaved = saveBtn.querySelector('i').classList.contains('fa-solid');
+        
+        try {
+          const res = await fetch('/api/save-job', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ job_id: jobId, save: !isSaved })
+          });
+          const data = await res.json();
+          
+          if (data.success) {
+            const icon = saveBtn.querySelector('i');
+            icon.classList.toggle('fa-solid', !isSaved);
+            icon.classList.toggle('fa-regular', isSaved);
+            saveBtn.setAttribute('aria-label', (!isSaved ? 'Unsave' : 'Save') + ' job');
+            saveBtn.title = !isSaved ? 'Unsave job' : 'Save job';
+            Hireco.showToast(!isSaved ? 'Saved' : 'Removed', !isSaved ? 'Job added to saved' : 'Job removed from saved', 'success');
+          } else if (data.error === 'unauthorized') {
+            Hireco.showToast('Sign In Required', 'Please sign in to save jobs', 'warning');
+            setTimeout(() => window.location.href = '/login', 1500);
+          }
+        } catch (err) {
+          Hireco.showToast('Error', 'Failed to update saved job', 'error');
+        }
+      }
+
+      // Track job
+      const trackBtn = e.target.closest('.track-job-btn');
+      if (trackBtn) {
+        const jobId = trackBtn.dataset.jobId;
+        try {
+          const res = await fetch('/api/track-job', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ job_id: jobId })
+          });
+          const data = await res.json();
+          if (data.success) {
+            Hireco.showToast('Tracking', 'Job added to your application tracker', 'success');
+          } else if (data.error === 'unauthorized') {
+            Hireco.showToast('Sign In Required', 'Please sign in to track jobs', 'warning');
+            setTimeout(() => window.location.href = '/login', 1500);
+          }
+        } catch (err) {
+          Hireco.showToast('Error', 'Failed to track job', 'error');
+        }
+      }
+    });
+  })();
+</script>
 {% endblock %}

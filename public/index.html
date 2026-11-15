@@ -5760,20 +5760,22 @@
         }
       }
       if (statFeeds) {
-        if (data.stats && data.stats.by_source) {
-          statFeeds.textContent = Object.keys(data.stats.by_source).length || 17;
-        } else if (window._cachedStaticJobs) {
-          const feeds = new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size;
-          statFeeds.textContent = (feeds || 17).toString();
+        let feedCount = 16;
+        if (window._cachedStaticJobs && window._cachedStaticJobs.length) {
+          feedCount = new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size || 16;
+        } else if (data.stats && data.stats.by_source && Object.keys(data.stats.by_source).length > 0) {
+          feedCount = Object.keys(data.stats.by_source).length;
         }
+        statFeeds.textContent = (feedCount || 16).toString();
       }
       if (statCats) {
-        if (data.stats && data.stats.by_category) {
-          statCats.textContent = Object.keys(data.stats.by_category).length || 17;
-        } else if (window._cachedStaticJobs) {
-          const cats = new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size;
-          statCats.textContent = (cats || 17).toString();
+        let catCount = 17;
+        if (window._cachedStaticJobs && window._cachedStaticJobs.length) {
+          catCount = new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size || 17;
+        } else if (data.stats && data.stats.by_category && Object.keys(data.stats.by_category).length > 0) {
+          catCount = Object.keys(data.stats.by_category).length;
         }
+        statCats.textContent = (catCount || 17).toString();
       }
 
       // Sort by skill match if selected

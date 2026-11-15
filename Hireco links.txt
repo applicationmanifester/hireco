@@ -1,0 +1,8 @@
+Post a Job: https://hireco-jobs.web.app/post-job
+Companies Directory: https://hireco-jobs.web.app/companies
+Salaries Guide: https://hireco-jobs.web.app/salaries
+Community & Direct Feed: https://hireco-jobs.web.app/feed
+Saved Jobs & Bookmarks: https://hireco-jobs.web.app/saved-jobs
+Application Kanban Tracker: https://hireco-jobs.web.app/tracker
+Job Alerts: https://hireco-jobs.web.app/alerts
+Authentication & Activity Log: https://hireco-jobs.web.app/login
