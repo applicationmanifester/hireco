@@ -243,9 +243,19 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      // 100% Zero Demo Data Enforcement:
       // Purge any legacy sample/demo applications from localStorage
       const current = getApps();
-      const realApps = current.filter(a => !String(a.id).startsWith('sample-'));
+      const realApps = current.filter(a => {
+        const id = String(a.id || '');
+        const title = String(a.title || '').toLowerCase();
+        const company = String(a.company || '').toLowerCase();
+        if (id === '1' || id === '2' || id.startsWith('sample-')) return false;
+        if (company.includes('google cloud partner') || company.includes('technova') || company.includes('acme')) return false;
+        if (title.includes('full stack developer') && company.includes('partner')) return false;
+        if (title.includes('senior backend engineer') && company.includes('technova')) return false;
+        return true;
+      });
       if (realApps.length !== current.length) {
         saveApps(realApps);
       }

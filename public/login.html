@@ -272,6 +272,47 @@
       closeTermsModal();
     }
 
+    // Persistent User Profile Creator & Retriever
+    async function restoreOrCreateProfile(email, baseProfile) {
+      email = email.toLowerCase().trim();
+      const profilesRegistry = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
+      let existing = profilesRegistry[email] || null;
+
+      // Also query backend /api/profile if online
+      try {
+        const res = await fetch(`/api/profile?email=${encodeURIComponent(email)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.profile) {
+            existing = { ...existing, ...data.profile };
+          }
+        }
+      } catch (_) {}
+
+      const userProfile = {
+        email: email,
+        full_name: (existing && existing.full_name) ? existing.full_name : (baseProfile.full_name || email.split('@')[0]),
+        avatar_url: (existing && existing.avatar_url) ? existing.avatar_url : (baseProfile.avatar_url || ''),
+        provider: baseProfile.provider || 'google',
+        headline: (existing && existing.headline) ? existing.headline : 'Tech Professional · Software Engineer',
+        skills: (existing && existing.skills) ? existing.skills : '',
+        location: (existing && existing.location) ? existing.location : '',
+        bio: (existing && existing.bio) ? existing.bio : '',
+        github_url: (existing && existing.github_url) ? existing.github_url : '',
+        linkedin_url: (existing && existing.linkedin_url) ? existing.linkedin_url : '',
+        created_at: (existing && existing.created_at) ? existing.created_at : new Date().toISOString(),
+        last_login_at: new Date().toISOString(),
+        is_guest: false
+      };
+
+      // Persist across sessions
+      profilesRegistry[email] = userProfile;
+      localStorage.setItem('hireco_user_profiles', JSON.stringify(profilesRegistry));
+      localStorage.setItem('hireco_user', JSON.stringify(userProfile));
+
+      return userProfile;
+    }
+
     // 1. Google / Gmail Sign In (Firebase Auth + Fallback)
     async function googleLogin() {
       if (!requireTermsAgreement()) return;
@@ -281,19 +322,16 @@
           const provider = new firebase.auth.GoogleAuthProvider();
           const result = await firebase.auth().signInWithPopup(provider);
           const fbUser = result.user;
-          const user = {
+          const user = await restoreOrCreateProfile(fbUser.email, {
             id: fbUser.uid,
-            email: fbUser.email,
             full_name: fbUser.displayName || fbUser.email.split('@')[0],
             avatar_url: fbUser.photoURL || '',
-            provider: 'google',
-            is_guest: false
-          };
-          localStorage.setItem('hireco_user', JSON.stringify(user));
+            provider: 'google'
+          });
           logActivity(user.email, 'google');
           renderUser();
-          alert(`Welcome, ${user.full_name}! Signed in via Google.`);
-          window.location.href = '/feed';
+          alert(`Welcome back, ${user.full_name}! Signed in via Google.`);
+          window.location.href = '/profile';
           return;
         }
       } catch (fbErr) {
@@ -304,17 +342,14 @@
       const email = prompt('Sign in with your Google / Gmail account:', 'developer@gmail.com');
       if (!email) return;
       const name = email.split('@')[0];
-      const user = {
-        email: email,
+      const user = await restoreOrCreateProfile(email, {
         full_name: name.charAt(0).toUpperCase() + name.slice(1),
-        provider: 'google',
-        is_guest: false
-      };
-      localStorage.setItem('hireco_user', JSON.stringify(user));
+        provider: 'google'
+      });
       logActivity(email, 'google');
       renderUser();
-      alert(`Welcome, ${user.full_name}! Signed in via Google.`);
-      window.location.href = '/feed';
+      alert(`Welcome back, ${user.full_name}! Signed in via Google.`);
+      window.location.href = '/profile';
     }
 
     // 2. Apple Sign In (Firebase Auth + Fallback)
@@ -328,18 +363,15 @@
           provider.addScope('name');
           const result = await firebase.auth().signInWithPopup(provider);
           const fbUser = result.user;
-          const user = {
+          const user = await restoreOrCreateProfile(fbUser.email || 'apple_user@privaterelay.appleid.com', {
             id: fbUser.uid,
-            email: fbUser.email || 'apple_user@privaterelay.appleid.com',
             full_name: fbUser.displayName || 'Apple User',
-            provider: 'apple',
-            is_guest: false
-          };
-          localStorage.setItem('hireco_user', JSON.stringify(user));
+            provider: 'apple'
+          });
           logActivity(user.email, 'apple');
           renderUser();
-          alert(`Welcome, ${user.full_name}! Signed in via Apple ID.`);
-          window.location.href = '/feed';
+          alert(`Welcome back, ${user.full_name}! Signed in via Apple ID.`);
+          window.location.href = '/profile';
           return;
         }
       } catch (fbErr) {
@@ -349,17 +381,14 @@
       // Fallback prompt for Apple ID
       const email = prompt('Enter your Apple ID email (or private relay):', 'applicant@icloud.com');
       if (!email) return;
-      const user = {
-        email: email,
+      const user = await restoreOrCreateProfile(email, {
         full_name: 'Apple User',
-        provider: 'apple',
-        is_guest: false
-      };
-      localStorage.setItem('hireco_user', JSON.stringify(user));
+        provider: 'apple'
+      });
       logActivity(email, 'apple');
       renderUser();
-      alert(`Welcome! Signed in via Apple.`);
-      window.location.href = '/feed';
+      alert(`Welcome back, ${user.full_name}! Signed in via Apple.`);
+      window.location.href = '/profile';
     }
 
     // 3. Guest Login

@@ -40,6 +40,10 @@
         "destination": "/tracker.html"
       },
       {
+        "source": "/profile",
+        "destination": "/profile.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

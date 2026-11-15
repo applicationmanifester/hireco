@@ -158,7 +158,17 @@ CREATE TABLE IF NOT EXISTS tracked_jobs (
 CREATE INDEX IF NOT EXISTS idx_tracked_status ON tracked_jobs(status);
 CREATE INDEX IF NOT EXISTS idx_saved_searches_active ON saved_searches(active);
             """)
-            for col_def in ("avatar_url TEXT DEFAULT ''", "provider TEXT DEFAULT 'email'", "last_login_at TEXT DEFAULT ''"):
+            for col_def in (
+                "avatar_url TEXT DEFAULT ''",
+                "provider TEXT DEFAULT 'email'",
+                "last_login_at TEXT DEFAULT ''",
+                "headline TEXT DEFAULT ''",
+                "skills TEXT DEFAULT ''",
+                "location TEXT DEFAULT ''",
+                "bio TEXT DEFAULT ''",
+                "github_url TEXT DEFAULT ''",
+                "linkedin_url TEXT DEFAULT ''",
+            ):
                 try:
                     conn.execute(f"ALTER TABLE users ADD COLUMN {col_def}")
                 except Exception:
@@ -516,24 +526,53 @@ def upsert_user(
     avatar_url: str = "",
     provider: str = "email"
 ) -> Dict[str, Any]:
-    """Create or update a user profile in Supabase and SQLite."""
+    """Create or update a user profile in Supabase and SQLite. Preserves custom profile fields on re-signin."""
     now = _utcnow()
-    user_data = {
-        "email": email,
-        "full_name": full_name,
-        "role": role,
-        "avatar_url": avatar_url,
-        "provider": provider,
-        "last_login_at": now,
-        "is_active": True,
-    }
+    existing = get_user(email)
+
+    if existing:
+        user_data = dict(existing)
+        user_data["last_login_at"] = now
+        user_data["provider"] = provider or user_data.get("provider", "email")
+        if full_name and not user_data.get("full_name"):
+            user_data["full_name"] = full_name
+        if avatar_url and not user_data.get("avatar_url"):
+            user_data["avatar_url"] = avatar_url
+    else:
+        user_data = {
+            "email": email,
+            "full_name": full_name,
+            "role": role,
+            "avatar_url": avatar_url,
+            "provider": provider,
+            "headline": "",
+            "skills": "",
+            "location": "",
+            "bio": "",
+            "github_url": "",
+            "linkedin_url": "",
+            "created_at": now,
+            "last_login_at": now,
+            "is_active": True,
+        }
 
     # 1. Supabase Cloud Sync
     if _supabase_client:
         try:
-            res = _supabase_client.table("users").upsert(user_data, on_conflict="email").execute()
+            sync_payload = {
+                "email": user_data["email"],
+                "full_name": user_data.get("full_name", ""),
+                "role": user_data.get("role", "jobseeker"),
+                "avatar_url": user_data.get("avatar_url", ""),
+                "provider": user_data.get("provider", "email"),
+                "last_login_at": now,
+                "is_active": True,
+            }
+            res = _supabase_client.table("users").upsert(sync_payload, on_conflict="email").execute()
             if res.data:
-                user_data = res.data[0]
+                for k, v in res.data[0].items():
+                    if v is not None:
+                        user_data[k] = v
         except Exception as e:
             logger.warning("Supabase upsert_user failed: %s", e)
 
@@ -541,27 +580,67 @@ def upsert_user(
     with _LOCK:
         conn = _connect()
         try:
-            row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+            row = conn.execute("SELECT id, headline, skills, location, bio, github_url, linkedin_url FROM users WHERE email = ?", (email,)).fetchone()
             if row:
-                conn.execute(
-                    """UPDATE users SET full_name = ?, avatar_url = ?, provider = ?, last_login_at = ?
-                       WHERE email = ?""",
-                    (full_name, avatar_url, provider, now, email),
-                )
                 user_id = row[0]
+                user_data["id"] = user_id
+                # Retain existing customized attributes
+                if row[1]: user_data["headline"] = row[1]
+                if row[2]: user_data["skills"] = row[2]
+                if row[3]: user_data["location"] = row[3]
+                if row[4]: user_data["bio"] = row[4]
+                if row[5]: user_data["github_url"] = row[5]
+                if row[6]: user_data["linkedin_url"] = row[6]
+
+                conn.execute(
+                    """UPDATE users SET provider = ?, last_login_at = ?
+                       WHERE email = ?""",
+                    (provider, now, email),
+                )
             else:
                 cur = conn.execute(
-                    """INSERT INTO users (email, password_hash, full_name, role, avatar_url, provider, is_active, created_at, last_login_at)
-                       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)""",
-                    (email, password_hash, full_name, role, avatar_url, provider, now, now),
+                    """INSERT INTO users (email, password_hash, full_name, role, avatar_url, provider, headline, skills, location, bio, github_url, linkedin_url, is_active, created_at, last_login_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)""",
+                    (email, password_hash, full_name, role, avatar_url, provider,
+                     user_data.get("headline", ""), user_data.get("skills", ""), user_data.get("location", ""),
+                     user_data.get("bio", ""), user_data.get("github_url", ""), user_data.get("linkedin_url", ""),
+                     now, now),
                 )
                 user_id = cur.lastrowid
+                user_data["id"] = user_id
             conn.commit()
-            user_data["id"] = user_id
         finally:
             conn.close()
 
     return user_data
+
+
+def update_user_profile(email: str, updates: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Update editable profile fields for a user."""
+    allowed = ("full_name", "headline", "skills", "location", "bio", "github_url", "linkedin_url", "avatar_url")
+    clean = {k: str(v).strip() for k, v in updates.items() if k in allowed}
+    if not clean:
+        return get_user(email)
+
+    # 1. Supabase update if configured
+    if _supabase_client:
+        try:
+            _supabase_client.table("users").update(clean).eq("email", email).execute()
+        except Exception as e:
+            logger.warning("Supabase update_user_profile error: %s", e)
+
+    # 2. SQLite local update
+    with _LOCK:
+        conn = _connect()
+        try:
+            set_clauses = [f"{k} = ?" for k in clean.keys()]
+            values = list(clean.values()) + [email]
+            conn.execute(f"UPDATE users SET {', '.join(set_clauses)} WHERE email = ?", values)
+            conn.commit()
+        finally:
+            conn.close()
+
+    return get_user(email)
 
 
 def get_user(email: str) -> Optional[Dict[str, Any]]:

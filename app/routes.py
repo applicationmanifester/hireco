@@ -401,6 +401,58 @@ async def api_email_login(request: Request):
     return JSONResponse({"success": True, "user": user, "record": rec})
 
 
+@router.post("/api/auth/apple-login")
+async def api_apple_login(request: Request):
+    body = await request.json()
+    email = (body.get("email") or "").strip()
+    if not email:
+        return JSONResponse({"success": False, "message": "Email is required"}, status_code=400)
+    full_name = body.get("full_name") or "Apple User"
+    avatar_url = body.get("avatar_url") or ""
+    ip = request.client.host if request.client else "127.0.0.1"
+    ua = request.headers.get("user-agent", "")
+
+    user = db.upsert_user(
+        email=email,
+        full_name=full_name,
+        role="jobseeker",
+        avatar_url=avatar_url,
+        provider="apple"
+    )
+    rec = db.record_login(email=email, login_type="apple", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
+    return JSONResponse({"success": True, "user": user, "record": rec})
+
+
+@router.get("/api/profile")
+def api_get_profile(email: str = Query(...)):
+    user = db.get_user(email.strip())
+    if not user:
+        return JSONResponse({"success": False, "message": "User not found"}, status_code=404)
+    # Strip sensitive fields
+    user.pop("password_hash", None)
+    return JSONResponse({"success": True, "profile": user})
+
+
+@router.post("/api/profile")
+async def api_update_profile(request: Request):
+    body = await request.json()
+    email = (body.get("email") or "").strip()
+    if not email:
+        return JSONResponse({"success": False, "message": "Email is required"}, status_code=400)
+    updated = db.update_user_profile(email, body)
+    if not updated:
+        return JSONResponse({"success": False, "message": "Failed to update profile"}, status_code=500)
+    updated.pop("password_hash", None)
+    return JSONResponse({"success": True, "message": "Profile updated successfully", "profile": updated})
+
+
+@router.get("/profile", response_class=HTMLResponse)
+def profile_page(request: Request):
+    return templates.TemplateResponse(request, "profile.html", {
+        "request": request
+    })
+
+
 @router.get("/api/auth/activity")
 def api_auth_activity(limit: int = 50):
     return JSONResponse({"activity": db.list_login_activity(limit=limit)})
