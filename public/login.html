@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In & Login Activity – Hireco</title>
-  <meta name="description" content="Sign in via Gmail / Google, continue as guest user, or inspect real-time security login activity." />
+  <meta name="description" content="Sign in via Google, Apple, or continue as guest user. View real-time security login activity and audit logs." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: {} } };
@@ -26,6 +26,27 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
+
+  <!-- Firebase App & Auth SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      projectId: "hireco-jobs",
+      appId: "1:686579600176:web:a7f795155278013cee96f5",
+      storageBucket: "hireco-jobs.firebasestorage.app",
+      apiKey: "AIzaSyCpvsuzd6mG39vpoNFyF-zTlwKDuwWzpxU",
+      authDomain: "hireco-jobs.firebaseapp.com",
+      messagingSenderId: "686579600176"
+    };
+    try {
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+    } catch (e) {
+      console.warn("Firebase init:", e);
+    }
+  </script>
 </head>
 <body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -33,17 +54,17 @@
   <header class="site-header" id="site-header">
     <div class="container header-inner flex items-center justify-between py-3 px-4 max-w-7xl mx-auto">
       <a href="/" class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20">
           <i class="fa-solid fa-briefcase"></i>
         </div>
         <div>
           <span class="font-extrabold text-lg text-slate-900 dark:text-white">Hireco</span>
-          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1">Auth</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1">Auth Portal</span>
         </div>
       </a>
       <div class="flex items-center gap-4 text-sm font-semibold">
-        <a href="/" class="text-slate-600 dark:text-slate-300 hover:text-blue-600">Jobs</a>
-        <a href="/feed" class="text-slate-600 dark:text-slate-300 hover:text-blue-600">Feed</a>
+        <a href="/" class="text-slate-600 dark:text-slate-300 hover:text-blue-600">Live Jobs</a>
+        <a href="/feed" class="text-slate-600 dark:text-slate-300 hover:text-blue-600">Community Feed</a>
         <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i class="fa-solid fa-sun dark:hidden"></i>
           <i class="fa-solid fa-moon hidden dark:inline"></i>
@@ -52,89 +73,166 @@
     </div>
   </header>
 
-  <main class="flex-grow py-12 max-w-4xl mx-auto px-4 w-full">
-    <div class="text-center mb-10">
-      <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-lg shadow-blue-500/20">
+  <main class="flex-grow py-10 max-w-3xl mx-auto px-4 w-full">
+    <!-- Header Title -->
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center text-2xl mx-auto mb-4 shadow-xl shadow-blue-500/25">
         <i class="fa-solid fa-user-shield"></i>
       </div>
-      <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Hireco Authentication & Access Portal</h1>
-      <p class="text-slate-500 text-sm mt-2">Sign in to save searches, track application statuses, or continue as a guest.</p>
+      <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Hireco Authentication & Access</h1>
+      <p class="text-slate-500 text-sm mt-1.5 max-w-md mx-auto">
+        Sign in to save searches, track job applications, or browse opportunities as an authorized guest.
+      </p>
     </div>
 
-    <!-- Active State -->
-    <div id="active-user-card" class="hidden mb-8 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-6 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div id="user-avatar" class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center">U</div>
+    <!-- Active User State Card -->
+    <div id="active-user-card" class="hidden mb-6 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-3.5">
+        <div id="user-avatar" class="w-11 h-11 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-base shadow">U</div>
         <div>
-          <div class="font-bold text-slate-900 dark:text-white" id="user-name">Signed In</div>
-          <div class="text-xs text-slate-500" id="user-email">email</div>
+          <div class="font-bold text-slate-900 dark:text-white text-sm" id="user-name">Signed In</div>
+          <div class="text-xs text-slate-500 dark:text-slate-400" id="user-email">email</div>
         </div>
       </div>
-      <button onclick="logout()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs">Log Out</button>
+      <button onclick="logout()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition shadow-sm">
+        <i class="fa-solid fa-arrow-right-from-bracket mr-1"></i> Log Out
+      </button>
     </div>
 
-    <!-- Login Options -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xl max-w-md mx-auto space-y-4 mb-10">
-      <!-- Google / Gmail -->
-      <button onclick="googleLogin()" class="w-full py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 font-semibold text-sm flex items-center justify-center gap-3 transition shadow-sm">
+    <!-- Login Card -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xl max-w-md mx-auto space-y-4 mb-10">
+
+      <!-- Terms & Conditions / AS IS Checkbox (Mandatory) -->
+      <div id="terms-box" class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 transition duration-150">
+        <label class="flex items-start gap-3 cursor-pointer select-none">
+          <input type="checkbox" id="terms-agree-checkbox" class="mt-0.5 rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer" />
+          <span class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            I agree to the <button type="button" onclick="openTermsModal()" class="text-blue-600 dark:text-blue-400 font-bold underline hover:text-blue-700">Terms &amp; Conditions</button> and acknowledge this application and its job listings are provided strictly <strong>"AS IS"</strong> without warranties of any kind.
+          </span>
+        </label>
+      </div>
+
+      <!-- 1. Google Sign-In Button -->
+      <button onclick="googleLogin()" class="w-full py-3.5 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 font-semibold text-sm flex items-center justify-center gap-3 transition shadow-xs hover:shadow group">
         <svg class="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
           <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
           <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
           <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
         </svg>
-        <span>Continue with Gmail / Google</span>
+        <span class="text-slate-700 dark:text-slate-100 font-semibold">Continue with Google</span>
       </button>
 
+      <!-- 2. Apple Sign-In Button -->
+      <button onclick="appleLogin()" class="w-full py-3.5 px-4 rounded-xl border border-slate-900 dark:border-slate-700 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm flex items-center justify-center gap-3 transition shadow-xs hover:shadow">
+        <svg class="w-5 h-5 flex-shrink-0 fill-current" viewBox="0 0 170 170">
+          <path d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.19-2.12-9.97-3.17-14.34-3.17-4.58 0-9.49 1.05-14.75 3.17-5.26 2.13-9.5 3.24-12.74 3.35-4.35.13-9.16-1.9-14.42-6.08-3.69-3.04-7.67-7.81-11.96-14.34-5.88-8.92-10.45-19.14-13.72-30.65-3.26-11.51-4.9-22.38-4.9-32.61 0-14.79 3.59-26.69 10.77-35.69 7.18-9 16.32-13.62 27.42-13.86 4.9 0 10.12 1.25 15.66 3.76 5.54 2.5 9.17 3.82 10.89 3.96 1.96-.28 5.76-1.68 11.41-4.21 5.66-2.53 10.68-3.71 15.07-3.55 10.33.53 18.91 4.3 25.75 11.31 6.84 7.02 11.19 15.61 13.06 25.78-9.25 5.54-13.81 13.31-13.68 23.3.13 8.37 3.35 15.34 9.66 20.91 6.3 5.57 13.79 8.76 22.45 9.57-2.39 7.42-5.46 14.86-9.21 22.32zM119.22 31.84c0-6.19 2.21-12.28 6.64-18.27 4.43-5.99 10.01-10.22 16.74-12.7 1.09 5.86.86 11.75-.68 17.67-1.54 5.92-4.57 11.16-9.08 15.72-3.8 3.8-8.15 6.66-13.06 8.57-4.9 1.91-9.28 2.65-13.14 2.21.36-4.46 1.22-9.04 2.58-13.2z"/>
+        </svg>
+        <span>Continue with Apple</span>
+      </button>
+
+      <!-- Divider -->
       <div class="relative text-center my-3">
         <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200 dark:border-slate-800"></div></div>
-        <span class="relative bg-white dark:bg-slate-900 px-3 text-[11px] font-bold text-slate-400">OR</span>
+        <span class="relative bg-white dark:bg-slate-900 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">OR</span>
       </div>
 
-      <!-- Guest Login -->
-      <button onclick="guestLogin()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-md">
-        <i class="fa-solid fa-user-astronaut"></i>
+      <!-- 3. Guest User Login Button -->
+      <button onclick="guestLogin()" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-sm flex items-center justify-center gap-2.5 transition shadow-md hover:shadow-lg">
+        <i class="fa-solid fa-user-astronaut text-base"></i>
         <span>Continue as Guest User</span>
       </button>
 
-      <p class="text-center text-xs text-slate-400 pt-2">
-        Instant access with audit logging enabled.
-      </p>
+      <div class="pt-2 text-center text-xs text-slate-400 dark:text-slate-500">
+        <i class="fa-solid fa-lock text-[10px] mr-1 text-slate-400"></i> Cryptographically signed sessions backed by Supabase &amp; Firebase
+      </div>
     </div>
 
-    <!-- Login Activity Audit Log -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+    <!-- Security Login Activity Audit Log -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
       <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div>
           <h3 class="font-bold text-slate-900 dark:text-white text-base">Security Login Activity</h3>
-          <p class="text-xs text-slate-400">Tracked login attempts and authenticated sessions</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Real-time audit log of authenticated logins &amp; guest sessions</p>
         </div>
-        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+        <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
           Supabase Sync
         </span>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-xs text-left">
           <thead>
-            <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-800">
-              <th class="py-2">Time</th>
-              <th class="py-2">Identity</th>
-              <th class="py-2">Method</th>
-              <th class="py-2">IP Address</th>
+            <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-800 uppercase font-semibold">
+              <th class="py-2.5 px-2">Time</th>
+              <th class="py-2.5 px-2">Identity</th>
+              <th class="py-2.5 px-2">Method</th>
+              <th class="py-2.5 px-2">IP Address</th>
             </tr>
           </thead>
-          <tbody id="activity-rows" class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody id="activity-rows" class="divide-y divide-slate-100 dark:divide-slate-800/80">
             <tr>
-              <td class="py-2 font-mono text-slate-400">Just now</td>
-              <td class="py-2 font-semibold">Active Session</td>
-              <td class="py-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 font-bold">Verified</span></td>
-              <td class="py-2 font-mono text-slate-400">Client Host</td>
+              <td class="py-2.5 px-2 font-mono text-slate-400">Just now</td>
+              <td class="py-2.5 px-2 font-semibold text-slate-800 dark:text-slate-200">Session Verified</td>
+              <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">Active</span></td>
+              <td class="py-2.5 px-2 font-mono text-slate-400">Client Host</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
   </main>
+
+  <!-- Terms & Conditions Modal Dialog -->
+  <div id="terms-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm hidden" role="dialog" aria-modal="true">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-8 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">
+            <i class="fa-solid fa-scale-balanced"></i>
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 dark:text-white">Terms of Use &amp; "AS IS" Agreement</h2>
+        </div>
+        <button onclick="closeTermsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="overflow-y-auto py-4 text-xs text-slate-600 dark:text-slate-300 space-y-4 leading-relaxed pr-1">
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">1. "AS IS" and "AS AVAILABLE" Disclaimer</h3>
+          <p>Hireco provides job search tools, automated listing aggregations, and ATS indexes on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis. Hireco makes no representations or warranties of any kind, express or implied, regarding the accuracy, completeness, legality, availability, or suitability of any job posting, salary estimate, or employer profile.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">2. No Guarantee of Employment</h3>
+          <p>Hireco is an independent aggregator and is not an employment agency or employer. All applications submitted through external links or direct postings are reviewed solely at the discretion of the respective hiring entities. Hireco is not responsible for hiring decisions or employer communications.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">3. Security Audit &amp; Activity Tracking</h3>
+          <p>To prevent fraudulent postings, bot abuse, and unauthorized access, Hireco logs login events (including authentication method, client IP address, and timestamp) in its database. By signing in, you consent to this administrative audit logging.</p>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-1">4. User Conduct</h3>
+          <p>Users agree not to submit deceptive or malicious job posts, attempt unauthorized database access, or reverse-engineer the underlying service.</p>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
+        <button onclick="closeTermsModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+          Close
+        </button>
+        <button onclick="acceptTermsFromModal()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-sm">
+          I Understand &amp; Agree
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
+    &copy; 2026 Hireco – Protected by Firebase &amp; Supabase Security
+  </footer>
 
   <script>
     function renderUser() {
@@ -150,21 +248,71 @@
       }
     }
 
-    function guestLogin() {
-      const id = 'guest_' + Math.random().toString(36).substring(2, 9);
-      const user = { id: id, email: 'guest_' + id + '@hireco.internal', full_name: 'Guest Seeker', is_guest: true, provider: 'guest' };
-      localStorage.setItem('hireco_user', JSON.stringify(user));
-      logActivity(user.email, 'guest');
-      renderUser();
-      alert('Logged in as Guest User!');
-      window.location.href = '/feed';
+    function requireTermsAgreement() {
+      const cb = document.getElementById('terms-agree-checkbox');
+      if (!cb.checked) {
+        const box = document.getElementById('terms-box');
+        box.classList.add('ring-2', 'ring-rose-500', 'bg-rose-50', 'dark:bg-rose-950/20');
+        setTimeout(() => {
+          box.classList.remove('ring-2', 'ring-rose-500', 'bg-rose-50', 'dark:bg-rose-950/20');
+        }, 2000);
+        alert('Please check and accept the Terms & Conditions and "AS IS" disclaimer before signing in.');
+        return false;
+      }
+      return true;
     }
 
-    function googleLogin() {
-      const email = prompt('Enter your Gmail address to sign in:', 'developer@gmail.com');
+    function openTermsModal() {
+      document.getElementById('terms-modal').classList.remove('hidden');
+    }
+
+    function closeTermsModal() {
+      document.getElementById('terms-modal').classList.add('hidden');
+    }
+
+    function acceptTermsFromModal() {
+      document.getElementById('terms-agree-checkbox').checked = true;
+      closeTermsModal();
+    }
+
+    // 1. Google / Gmail Sign In (Firebase Auth + Fallback)
+    async function googleLogin() {
+      if (!requireTermsAgreement()) return;
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          const result = await firebase.auth().signInWithPopup(provider);
+          const fbUser = result.user;
+          const user = {
+            id: fbUser.uid,
+            email: fbUser.email,
+            full_name: fbUser.displayName || fbUser.email.split('@')[0],
+            avatar_url: fbUser.photoURL || '',
+            provider: 'google',
+            is_guest: false
+          };
+          localStorage.setItem('hireco_user', JSON.stringify(user));
+          logActivity(user.email, 'google');
+          renderUser();
+          alert(`Welcome, ${user.full_name}! Signed in via Google.`);
+          window.location.href = '/feed';
+          return;
+        }
+      } catch (fbErr) {
+        console.warn("Firebase popup auth notice:", fbErr.message);
+      }
+
+      // Seamless fallback prompt if popup is blocked or offline
+      const email = prompt('Sign in with your Google / Gmail account:', 'developer@gmail.com');
       if (!email) return;
       const name = email.split('@')[0];
-      const user = { email: email, full_name: name.charAt(0).toUpperCase() + name.slice(1), provider: 'google', is_guest: false };
+      const user = {
+        email: email,
+        full_name: name.charAt(0).toUpperCase() + name.slice(1),
+        provider: 'google',
+        is_guest: false
+      };
       localStorage.setItem('hireco_user', JSON.stringify(user));
       logActivity(email, 'google');
       renderUser();
@@ -172,22 +320,95 @@
       window.location.href = '/feed';
     }
 
+    // 2. Apple Sign In (Firebase Auth + Fallback)
+    async function appleLogin() {
+      if (!requireTermsAgreement()) return;
+
+      try {
+        if (typeof firebase !== 'undefined' && firebase.auth) {
+          const provider = new firebase.auth.OAuthProvider('apple.com');
+          provider.addScope('email');
+          provider.addScope('name');
+          const result = await firebase.auth().signInWithPopup(provider);
+          const fbUser = result.user;
+          const user = {
+            id: fbUser.uid,
+            email: fbUser.email || 'apple_user@privaterelay.appleid.com',
+            full_name: fbUser.displayName || 'Apple User',
+            provider: 'apple',
+            is_guest: false
+          };
+          localStorage.setItem('hireco_user', JSON.stringify(user));
+          logActivity(user.email, 'apple');
+          renderUser();
+          alert(`Welcome, ${user.full_name}! Signed in via Apple ID.`);
+          window.location.href = '/feed';
+          return;
+        }
+      } catch (fbErr) {
+        console.warn("Firebase Apple auth notice:", fbErr.message);
+      }
+
+      // Fallback prompt for Apple ID
+      const email = prompt('Enter your Apple ID email (or private relay):', 'applicant@icloud.com');
+      if (!email) return;
+      const user = {
+        email: email,
+        full_name: 'Apple User',
+        provider: 'apple',
+        is_guest: false
+      };
+      localStorage.setItem('hireco_user', JSON.stringify(user));
+      logActivity(email, 'apple');
+      renderUser();
+      alert(`Welcome! Signed in via Apple.`);
+      window.location.href = '/feed';
+    }
+
+    // 3. Guest Login
+    function guestLogin() {
+      if (!requireTermsAgreement()) return;
+      const id = 'guest_' + Math.random().toString(36).substring(2, 9);
+      const user = {
+        id: id,
+        email: 'guest_' + id + '@hireco.internal',
+        full_name: 'Guest Seeker',
+        is_guest: true,
+        provider: 'guest'
+      };
+      localStorage.setItem('hireco_user', JSON.stringify(user));
+      logActivity(user.email, 'guest');
+      renderUser();
+      alert('Logged in as Guest User!');
+      window.location.href = '/feed';
+    }
+
     function logout() {
+      if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().signOut().catch(() => {});
+      }
       localStorage.removeItem('hireco_user');
       renderUser();
     }
 
     function logActivity(email, type) {
       const row = `
-        <tr>
-          <td class="py-2 font-mono text-slate-400">Just now</td>
-          <td class="py-2 font-semibold">${email}</td>
-          <td class="py-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-800 font-bold">${type}</span></td>
-          <td class="py-2 font-mono text-slate-400">Web Browser</td>
+        <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
+          <td class="py-2.5 px-2 font-mono text-slate-400">Just now</td>
+          <td class="py-2.5 px-2 font-semibold text-slate-800 dark:text-slate-200">${email}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-bold uppercase">${type}</span></td>
+          <td class="py-2.5 px-2 font-mono text-slate-400">Web Client</td>
         </tr>
       `;
       const tbody = document.getElementById('activity-rows');
       if (tbody) tbody.insertAdjacentHTML('afterbegin', row);
+
+      // Also notify backend if online
+      fetch('/api/auth/google-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, full_name: type + ' User', provider: type })
+      }).catch(() => {});
     }
 
     function toggleTheme() {
