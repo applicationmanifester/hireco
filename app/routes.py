@@ -54,6 +54,19 @@ def post_job_page(request: Request):
 @router.post("/api/post-job")
 async def api_post_job(request: Request):
     body = await request.json()
+
+    # Reject guest users from posting jobs
+    is_guest = body.get("is_guest", False)
+    user_role = (body.get("user_role") or body.get("role") or "").lower()
+    contact_email = (body.get("contact_email") or "").lower().strip()
+    user_email = (body.get("user_email") or "").lower().strip()
+
+    if is_guest or user_role == "guest" or contact_email.endswith("@hireco.internal") or user_email.endswith("@hireco.internal"):
+        return JSONResponse({
+            "success": False,
+            "message": "Job postings cannot be created as a guest user. Please sign in with a verified account."
+        }, status_code=403)
+
     title = (body.get("title") or "").strip()
     company = (body.get("company") or "").strip()
     location = (body.get("location") or "").strip()

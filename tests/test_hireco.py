@@ -248,6 +248,18 @@ def test_posted_saved_track_flow(client):
     assert r.json()["success"] is True
 
 
+def test_guest_cannot_post_job(client):
+    r = client.post("/api/post-job", json={
+        "title": "Unauthorized Role",
+        "company": "Spam Corp",
+        "location": "Remote",
+        "is_guest": True,
+        "contact_email": "guest_12345@hireco.internal"
+    })
+    assert r.status_code == 403
+    assert "guest" in r.json()["message"].lower()
+
+
 def test_alerts_crud(client):
     r = client.post("/api/alerts", json={"name": "Backend", "query": "python"})
     assert r.json()["success"] is True

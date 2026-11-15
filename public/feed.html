@@ -160,8 +160,30 @@
       <!-- CENTER: Post Composer & Feed (6 Cols) -->
       <section class="lg:col-span-6 space-y-4">
 
-        <!-- 1. POST COMPOSER (Like LinkedIn) -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+        <!-- 1. GUEST LOCK BANNER (Shown if guest or not logged in) -->
+        <div id="guest-feed-banner" class="hidden bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800/80 rounded-3xl border border-blue-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-md shadow-blue-500/20 shrink-0">
+                <i class="fa-solid fa-comments"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base flex items-center gap-2">
+                  <span>Community Discussion</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">Read Only</span>
+                </h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Guest users can browse posts. Sign in with Google or Apple to publish updates, celebrate milestones, or comment.</p>
+              </div>
+            </div>
+            <a href="/login" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/25 shrink-0 flex items-center gap-2">
+              <i class="fa-solid fa-arrow-right-to-bracket"></i>
+              <span>Sign In to Post</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 2. POST COMPOSER (Like LinkedIn - Shown only to logged in users) -->
+        <div id="composer-card" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
           <div class="flex items-start gap-3.5 mb-3">
             <div id="composer-avatar" class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0">
               U
@@ -312,6 +334,14 @@
     }
 
     function publishCommunityPost() {
+      // Guard: Guest users cannot post community updates
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (!user || user.is_guest) {
+        alert('Action Blocked: Only logged-in users with a verified account can publish community posts. Guest users cannot post.');
+        window.location.href = '/login';
+        return;
+      }
+
       const input = document.getElementById('post-input');
       const text = input.value.trim();
       if (!text) {
@@ -319,9 +349,8 @@
         return;
       }
 
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      const authorName = user ? (user.full_name || user.email.split('@')[0]) : 'Community Member';
-      const authorHeadline = user ? (user.is_guest ? 'Guest Tech Seeker' : 'Verified Member') : 'Tech Professional';
+      const authorName = user.full_name || user.email.split('@')[0];
+      const authorHeadline = 'Verified Member · Tech Professional';
       const initial = (authorName[0] || 'U').toUpperCase();
 
       const tagMeta = {
@@ -374,17 +403,28 @@
     }
 
     function addComment(postId) {
+      // Guard: Guest users cannot comment
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (!user || user.is_guest) {
+        alert('Action Blocked: Only signed-in members can reply to discussions. Guest users cannot post comments.');
+        window.location.href = '/login';
+        return;
+      }
+
       const input = document.getElementById(`comment-input-${postId}`);
       const text = input.value.trim();
       if (!text) return;
 
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      const author = user ? (user.full_name || user.email.split('@')[0]) : 'Fellow Engineer';
-      const headline = user ? 'Member' : 'Developer';
+      const author = user.full_name || user.email.split('@')[0];
+      const headline = 'Verified Member';
 
       const posts = getCommunityPosts();
       const p = posts.find(item => item.id === postId);
       if (p) {
+        p.comments.push({ author, headline, text });
+        saveCommunityPosts(posts);
+      }
+    }
         p.comments.push({ author, headline, text });
         saveCommunityPosts(posts);
       }
@@ -512,9 +552,21 @@
       }).join('');
     }
 
-    // Initialize user profile card
+    // Initialize user profile card and composer permissions
     function initUserHeader() {
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      const guestBanner = document.getElementById('guest-feed-banner');
+      const composerCard = document.getElementById('composer-card');
+
+      // Guest Restriction: Only verified logged-in users can post to the community feed
+      if (!user || user.is_guest) {
+        if (guestBanner) guestBanner.classList.remove('hidden');
+        if (composerCard) composerCard.classList.add('hidden');
+      } else {
+        if (guestBanner) guestBanner.classList.add('hidden');
+        if (composerCard) composerCard.classList.remove('hidden');
+      }
+
       if (user) {
         const displayName = user.full_name || user.email.split('@')[0];
         const initial = (displayName[0] || 'U').toUpperCase();

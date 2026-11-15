@@ -126,6 +126,14 @@
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
 
+      // Guard: Guest users cannot post jobs
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (!user || user.is_guest) {
+        showToast('Access Denied', 'Guest users cannot post jobs. Please sign in with Google or Apple.', 'error');
+        setTimeout(() => window.location.href = '/login', 1500);
+        return;
+      }
+
       const submitBtn = form.querySelector('button[type="submit"]');
       const originalText = submitBtn.innerHTML;
 
