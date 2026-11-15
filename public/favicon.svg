@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="hireco-grad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="accent-grad" x1="0" y1="0" x2="20" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#93C5FD"/>
+    </linearGradient>
+  </defs>
+  <!-- Background with smooth rounded corners -->
+  <rect width="64" height="64" rx="16" fill="url(#hireco-grad)"/>
+  
+  <!-- Subtle inner border for depth -->
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+
+  <!-- Briefcase Handle -->
+  <path d="M24 20C24 16.6863 26.6863 14 30 14H34C37.3137 14 40 16.6863 40 20V22H44V20C44 14.4772 39.5228 10 34 10H30C24.4772 10 20 14.4772 20 20V22H24V20Z" fill="white" opacity="0.95"/>
+
+  <!-- Briefcase Body -->
+  <rect x="12" y="21" width="40" height="31" rx="6" fill="white"/>
+
+  <!-- Briefcase Pocket Line -->
+  <path d="M12 32C18 35 46 35 52 32V30C46 33 18 33 12 30V32Z" fill="#DBEAFE"/>
+
+  <!-- Center Clasp / Star Motif -->
+  <rect x="28" y="29" width="8" height="7" rx="2" fill="url(#hireco-grad)"/>
+  <circle cx="32" cy="32.5" r="1.5" fill="#FBBF24"/>
+</svg>

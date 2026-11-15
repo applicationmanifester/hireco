@@ -77,11 +77,11 @@
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ sources|default(14) | int }}</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">{{ sources|length if sources is iterable and sources is not string else (sources|default(16)) }}</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ categories|default(17) | int }}</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">{{ categories|length if categories is iterable and categories is not string else (categories|default(17)) }}</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
       </div>
     </div>

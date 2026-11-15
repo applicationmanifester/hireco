@@ -41,6 +41,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
   <!-- Hireco Design System -->
   <link rel="stylesheet" href="/static/css/style.css" />
 
@@ -232,19 +237,19 @@
     <!-- Hero Stats -->
     <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">1,878</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">5,163</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">613</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">640+</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">0</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">16</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">0</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">17</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
       </div>
     </div>
@@ -5649,6 +5654,38 @@
         resultsSubtitle.textContent = `Showing results for "${currentFilters.q || 'all roles'}" ${currentFilters.category ? 'in ' + currentFilters.category : ''}`;
       }
 
+      // Update Hero Statistics
+      const statTotal = document.getElementById('stat-total-jobs');
+      const statComp = document.getElementById('stat-companies');
+      const statFeeds = document.getElementById('stat-job-feeds');
+      const statCats = document.getElementById('stat-categories');
+
+      if (statTotal && (totalJobs || total)) statTotal.textContent = (totalJobs || total).toLocaleString();
+      if (statComp) {
+        if (data.stats && data.stats.companies) {
+          statComp.textContent = data.stats.companies.toLocaleString();
+        } else if (window._cachedStaticJobs) {
+          const comps = new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size;
+          statComp.textContent = (comps || 640).toLocaleString();
+        }
+      }
+      if (statFeeds) {
+        if (data.stats && data.stats.by_source) {
+          statFeeds.textContent = Object.keys(data.stats.by_source).length || 17;
+        } else if (window._cachedStaticJobs) {
+          const feeds = new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size;
+          statFeeds.textContent = (feeds || 17).toString();
+        }
+      }
+      if (statCats) {
+        if (data.stats && data.stats.by_category) {
+          statCats.textContent = Object.keys(data.stats.by_category).length || 17;
+        } else if (window._cachedStaticJobs) {
+          const cats = new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size;
+          statCats.textContent = (cats || 17).toString();
+        }
+      }
+
       // Sort by skill match if selected
       if (currentFilters.sort === 'match' && userSkills) {
         jobs.sort((a, b) => {
@@ -6143,6 +6180,34 @@
         return;
       }
     });
+
+    // Initialize filters from URL parameters on startup (e.g. ?category=product)
+    const initParams = new URLSearchParams(window.location.search);
+    if (initParams.get('q')) currentFilters.q = initParams.get('q');
+    if (initParams.get('location')) currentFilters.location = initParams.get('location');
+    if (initParams.get('category')) currentFilters.category = initParams.get('category');
+    if (initParams.get('work_mode')) currentFilters.work_mode = initParams.get('work_mode');
+    if (initParams.get('job_type')) currentFilters.job_type = initParams.get('job_type');
+    if (initParams.get('source')) currentFilters.source = initParams.get('source');
+    if (initParams.get('sort')) currentFilters.sort = initParams.get('sort') || 'relevance';
+
+    // Synchronize inputs with URL parameters
+    if (heroQuery && currentFilters.q) heroQuery.value = currentFilters.q;
+    if (heroLocation && currentFilters.location) heroLocation.value = currentFilters.location;
+    if (filterCategory && currentFilters.category) filterCategory.value = currentFilters.category;
+    if (filterWorkMode && currentFilters.work_mode) filterWorkMode.value = currentFilters.work_mode;
+    if (filterJobType && currentFilters.job_type) filterJobType.value = currentFilters.job_type;
+    if (filterSource && currentFilters.source) filterSource.value = currentFilters.source;
+
+    // Highlight active category pill if URL specified one
+    if (currentFilters.category) {
+      document.querySelectorAll('.category-pill').forEach(p => {
+        p.classList.toggle('active', (p.dataset.cat || '').toLowerCase() === currentFilters.category.toLowerCase());
+      });
+    }
+
+    // Always fetch jobs on initial page load
+    fetchJobsLive(false);
 
     // Initial match badge calculation on page load
     refreshSkillMatchBadges();

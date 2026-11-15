@@ -343,6 +343,7 @@ def _compute_stats(jobs: list) -> dict:
     
     return {
         "total": len(jobs),
+        "companies": len(set(j.get("company") for j in jobs if j.get("company"))),
         "by_category": dict(cats),
         "by_mode": dict(modes),
         "by_type": dict(types),

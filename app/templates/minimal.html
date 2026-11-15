@@ -1,16 +1,23 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Test</title>
-</head>
-<body>
-    <h1>Total: {{ total }}</h1>
-    <ul>
-    {% for job in jobs %}
-        <li>{{ job._title }}</li>
-    {% endfor %}
+{% extends "base.html" %}
+
+{% block title %}Minimal – Hireco{% endblock %}
+
+{% block content %}
+<section class="section py-12">
+  <div class="container max-w-lg mx-auto px-4">
+    <h1 class="section-title mb-6">Total: {{ total }}</h1>
+    {% if jobs %}
+    <ul role="list" aria-label="Jobs" class="space-y-3">
+      {% for job in jobs %}
+      <li class="flex items-center justify-between p-4 bg-surface border border-border rounded-xl hover:bg-surface-hover transition-colors">
+        <span>{{ job._title }}</span>
+        <a href="/" class="btn btn-sm btn-primary">View</a>
+      </li>
+      {% endfor %}
     </ul>
-</body>
-</html>
+    {% else %}
+    <p>No jobs available.</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1088,7 +1088,7 @@ p {
 .nav-desktop {
   display: none;
   align-items: center;
-  gap: var(--space-0.5);
+  gap: 0.5rem;
 }
 
 @media (min-width: 768px) {
@@ -1098,15 +1098,22 @@ p {
 }
 
 .nav-link {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-1.5) var(--space-2.5);
-  font-size: var(--text-sm);
-  font-weight: var(--font-medium);
+  gap: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--color-text-secondary);
-  border-radius: var(--radius-md);
-  transition: all var(--transition-fast);
+  border-radius: 0.75rem;
+  transition: all 0.15s ease-in-out;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-link i {
+  font-size: 0.875rem;
+  flex-shrink: 0;
 }
 
 .nav-link:hover {
@@ -1114,19 +1121,24 @@ p {
   background: var(--color-surface-hover);
 }
 
+.dark .nav-link {
+  color: #94a3b8;
+}
+
+.dark .nav-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
 .nav-link.active {
-  color: var(--color-primary);
-  background: var(--color-primary-light);
+  color: #ffffff !important;
+  background: #2563eb !important;
+  font-weight: 600;
+  box-shadow: 0 1px 3px 0 rgba(37, 99, 235, 0.35);
 }
 
-@media (prefers-color-scheme: dark) {
-  .nav-link.active {
-    background: var(--color-blue-900);
-  }
-}
-
-.nav-link i {
-  font-size: var(--text-base);
+.nav-link.active i {
+  color: #ffffff !important;
 }
 
 .header-actions {
@@ -2530,4 +2542,212 @@ html.dark .empty-state-description {
   color: #94a3b8;
 }
 
-/***************  END OF HIRECO DESIGN SYSTEM  ***************/
+/* ============ COMPONENTS: TOAST (continued) ============ */
+.toast-container {
+  position: fixed;
+  bottom: var(--space-6);
+  right: var(--space-6);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2.5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  min-width: 280px;
+  max-width: 400px;
+  animation: slideInRight var(--transition-base) ease;
+  transition: all var(--transition-fast);
+}
+
+.toast.success {
+  background: var(--color-success-light);
+  border-color: var(--color-emerald-200);
+  color: var(--color-success);
+}
+
+.toast.error {
+  background: var(--color-danger-light);
+  border-color: var(--color-rose-200);
+  color: var(--color-danger);
+}
+
+.toast.warning {
+  background: var(--color-warning-light);
+  border-color: var(--color-amber-200);
+  color: var(--color-warning);
+}
+
+.toast.info {
+  background: var(--color-primary-light);
+  border-color: var(--color-blue-200);
+  color: var(--color-primary);
+}
+
+.toast-icon {
+  font-size: var(--text-lg);
+  flex-shrink: 0;
+}
+
+.toast-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  line-height: 1;
+}
+
+.toast-message {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+  margin-top: var(--space-0.5);
+}
+
+.toast-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border: none;
+  color: var(--color-text-tertiary);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+
+.toast-close:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text-primary);
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============ COMPONENTS: JOB CARD MODERN (enhanced) ============ */
+.job-card-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.job-card-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.job-card-meta-item i {
+  font-size: var(--text-xs);
+}
+
+.job-card-salary {
+  color: var(--color-success);
+}
+
+/* ============ ENHANCED SEARCH INPUT ============ */
+.search-box-unified .search-input-field::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* ============ SKILL TAG PRESETS ============ */
+.skill-tag-preset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* ============ ANIMATIONS ============ */
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.8);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* ============ SCROLLBAR ENHANCEMENTS ============ */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============ GLASSMORPHISM UTILITIES ============ */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.dark .glass {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ============ FOCUS VISIBLE ENHANCEMENTS ============ */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* ============ PRINT STYLES ============ */
+@media print {
+  .site-header,
+  .mobile-menu-btn,
+  .theme-toggle,
+  .toast-container,
+  .pagination,
+  .btn {
+    display: none !important;
+  }
+}
+
+/***************  END OF HIRECO DESIGN SYSTEM ***************/

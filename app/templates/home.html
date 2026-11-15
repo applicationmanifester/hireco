@@ -1,26 +1,128 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hireco | Job Scraper</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-</head>
-<body class="bg-slate-50 text-slate-900">
-    <div class="max-w-7xl mx-auto px-4 py-16">
-        <h1 class="text-4xl font-bold text-center mb-8">Hireco - Job Scraper</h1>
-        <div class="bg-white rounded-xl shadow p-8">
-            <p class="text-lg">Total jobs: {{ _total }}</p>
-            <p class="text-lg">Jobs on page: {{ _jobs | length }}</p>
-            <p class="text-lg">Query: {{ _filters_applied.query or 'none' }}</p>
-            <p class="text-lg">Location: {{ _filters_applied.location or 'none' }}</p>
-            <ul class="mt-4 space-y-2">
-            {% for job in _jobs %}
-                <li class="border-b py-2">{{ job._title }} at {{ job._company }} ({{ job._location }})</li>
-            {% endfor %}
-            </ul>
-        </div>
+{% extends "base.html" %}
+
+{% block title %}Hireco – Job Search & Aggregator{% endblock %}
+{% block description %}Search 5,000+ live verified jobs across top company career sites, ATS platforms, and job boards.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-v3 text-center" aria-labelledby="hero-title">
+  <div class="container px-4 max-w-5xl mx-auto relative z-10">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>5,000+ Active Roles Across 14+ Platforms • Sub-50ms Search</span>
     </div>
-</body>
-</html>
+
+    <h1 id="hero-title" class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
+      Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Dream Role</span>
+    </h1>
+    <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
+      Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds.
+    </p>
+
+    <form id="hero-search-form" class="search-box-unified" role="search" aria-label="Job search">
+      <div class="flex items-center flex-1 px-3">
+        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
+        <input type="search" name="q" id="hero-query" class="search-input-field w-full" placeholder="Job title, tech stack, or company name..." value="{{ query or '' }}" aria-label="Job title or keywords" />
+      </div>
+      <div class="search-divider"></div>
+      <div class="flex items-center sm:w-64 px-3">
+        <i class="fa-solid fa-location-dot text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
+        <input type="search" name="location" id="hero-location" class="search-input-field w-full" placeholder="Location (e.g. Remote, Bangalore)" value="{{ filters.location or '' }}" aria-label="Job location" />
+      </div>
+      <button type="submit" class="btn btn-primary rounded-xl px-7 py-3 text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 active:scale-95 transition shrink-0" aria-label="Search jobs">
+        <i class="fa-solid fa-magnifying-glass text-xs"></i>
+        <span>Search Jobs</span>
+      </button>
+    </form>
+
+    <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
+      <div class="hero-stat-card">
+        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ total_jobs|default(0) | int }}</span>
+        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
+      </div>
+      <div class="hero-stat-card">
+        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ companies|default(0) | int }}</span>
+        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
+      </div>
+      <div class="hero-stat-card">
+        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ sources|default(14) | int }}</span>
+        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Category Pills -->
+<section class="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 sticky top-14 z-30 shadow-xs transition-colors duration-200">
+  <div class="container py-3">
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      <button type="button" class="category-pill active" data-cat="" aria-label="All Jobs">
+        <i class="fa-solid fa-sparkles text-xs"></i>
+        <span>All Jobs</span>
+      </button>
+      <button type="button" class="category-pill" data-cat="engineering">
+        <i class="fa-solid fa-code text-xs"></i>
+        <span>Engineering</span>
+      </button>
+      <button type="button" class="category-pill" data-cat="data">
+        <i class="fa-solid fa-chart-pie text-xs"></i>
+        <span>Data & AI</span>
+      </button>
+      <button type="button" class="category-pill" data-cat="design">
+        <i class="fa-solid fa-pen-nib text-xs"></i>
+        <span>Product Design</span>
+      </button>
+      <button type="button" class="category-pill" data-mode="remote">
+        <i class="fa-solid fa-house-laptop text-xs"></i>
+        <span>Remote Only</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- Job Listings -->
+<main class="section">
+  <div class="container">
+    {% if _jobs %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" role="list" aria-label="Job listings">
+      {% for job in _jobs %}
+      <article class="job-card-modern card-elevated" role="listitem">
+        <div class="flex items-start justify-between gap-4 mb-3">
+          <div class="company-avatar" aria-hidden="true">
+            {{ job.company|default('C')[0]|upper }}
+          </div>
+          {% if job.verified %}
+          <span class="badge badge-success badge-sm" aria-label="Verified employer">Verified</span>
+          {% endif %}
+        </div>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="badge badge-{{ (job.category|default('other'))|lower|replace(' ', '-') }}" aria-label="Category">{{ job.category|default('Other') }}</span>
+          <span class="badge badge-{{ (job.work_mode|default('onsite'))|lower }}" aria-label="Work mode">{{ job.work_mode|default('Onsite') }}</span>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">
+          {{ job.title }}
+        </h3>
+        <p class="text-sm font-medium text-slate-700 dark:text-slate-200 mb-3">
+          {{ job.company }}
+        </p>
+        <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-4">
+          {% if job.location %}<i class="fa-solid fa-location-dot text-[12px]"></i> <span>{{ job.location }}</span>{% endif %}
+          {% if job.salary %}<i class="fa-solid fa-indian-rupee-sign text-[12px] ml-3"></i> <span>{{ job.salary }}</span>{% endif %}
+        </div>
+        <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary w-full text-xs py-2" aria-label="Apply for {{ job.title }} at {{ job.company }} - opens in new tab">
+          Apply Now
+        </a>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" role="status">
+      <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-briefcase"></i></div>
+      <h3 class="empty-state-title">No jobs found</h3>
+      <p class="empty-state-message">Try adjusting your search or location filters.</p>
+      <a href="/" class="btn btn-primary">Browse All Jobs</a>
+    </div>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}
