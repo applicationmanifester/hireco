@@ -280,18 +280,30 @@ def _normalize_title(title: str) -> str:
     if not title:
         return ""
     t = title.lower().strip()
-    # Remove parenthetical content and common noise
+    # Remove parenthetical / bracketed content
     t = re.sub(r"\([^)]*\)", "", t)
-    t = re.sub(r"\s+", " ", t).strip()
-    # Remove level indicators
-    t = re.sub(r"\b(i{1,3}|iv|v|sr|jr|senior|junior|lead|principal|staff)\b", "", t)
+    t = re.sub(r"\[[^\]]*\]", "", t)
+    # Remove punctuation
+    t = re.sub(r"[^a-z0-9\s]", " ", t)
+    # Remove level indicators and hiring noise
+    t = re.sub(r"\b(i{1,3}|iv|v|sr|jr|senior|junior|lead|principal|staff|hiring|urgent|immediate)\b", "", t)
     t = re.sub(r"\s+", " ", t).strip()
     return t
 
 
+def _normalize_location(loc: str) -> str:
+    if not loc:
+        return ""
+    l = loc.lower().strip()
+    if any(k in l for k in ("remote", "wfh", "anywhere", "telecommute", "virtual")):
+        return "remote"
+    l = re.sub(r"[^a-z0-9\s]", " ", l)
+    return re.sub(r"\s+", " ", l).strip()
+
+
 def _dedup_key(job: dict) -> str:
-    """Generate a dedup key from normalized title + company + location."""
-    return f"{_normalize_title(job.get('title', ''))}|{_normalize_company(job.get('company', ''))}|{job.get('location', '').lower().strip()}"
+    """Generate a dedup key from normalized title + company + canonical location."""
+    return f"{_normalize_title(job.get('title', ''))}|{_normalize_company(job.get('company', ''))}|{_normalize_location(job.get('location', ''))}"
 
 
 # ---------------------------------------------------------------------------
@@ -313,9 +325,16 @@ def _apply_sort(jobs: list, sort: str, query: str = "") -> list:
     if sort == "date":
         return sorted(jobs, key=lambda j: _parse_posted_date(j.get("posted_date", "")) or datetime.min, reverse=True)
     elif sort == "salary-high":
-        return sorted(jobs, key=lambda j: _parse_salary_number(j["salary"], "high"), reverse=True)
+        return sorted(jobs, key=lambda j: _parse_salary_number(j.get("salary", ""), "high"), reverse=True)
     elif sort == "salary-low":
-        return sorted(jobs, key=lambda j: _parse_salary_number(j["salary"], "low"), reverse=False)
+        return sorted(jobs, key=lambda j: _parse_salary_number(j.get("salary", ""), "low"), reverse=False)
+    elif sort in ("match", "fit"):
+        # Best Fit Match: blends ranking with high skill overlap and recency
+        from app.sorter import sort_jobs
+        return sort_jobs(jobs, mode="relevance", query=query)
+    elif sort == "smart":
+        from app.sorter import sort_jobs
+        return sort_jobs(jobs, mode="smart", query=query)
     elif sort == "relevance":
         # Real ranking: weighted field scores + phrase bonus + recency decay.
         # Falls back to newest-first when there is no query.

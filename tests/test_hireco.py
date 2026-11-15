@@ -196,10 +196,12 @@ def client(monkeypatch, tmp_path):
                         lambda **kwargs: {"jobs": list(canned), "total": len(canned),
                                           "pages": 1, "errors": {}})
     # Make search_stored return our canned jobs so home page and API work predictably
-    monkeypatch.setattr("app.ingest.search_stored", lambda **kwargs: [
+    canned_stored = [
         {**j, "id": j.get("id") or j.get("uid"), "posted_date": j.get("posted_date", "")}
         for j in canned
-    ])
+    ]
+    monkeypatch.setattr("app.ingest.search_stored", lambda **kwargs: canned_stored)
+    monkeypatch.setattr(main_module, "search_stored", lambda **kwargs: canned_stored)
     from fastapi.testclient import TestClient
     with TestClient(main_module.app) as c:
         yield c

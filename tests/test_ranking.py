@@ -205,3 +205,34 @@ def test_epoch_and_iso():
     assert abs(_days_since_posted(str(now_ms))) < 0.01
     iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     assert abs(_days_since_posted(iso)) < 0.01
+
+
+# ---------------------------------------------------------------------------
+# Algorithmic improvements: Typos, Modern Tech Synonyms, and Seniority
+# ---------------------------------------------------------------------------
+
+def test_typo_tolerance_fuzzy_match():
+    # User types "pyton" instead of "python" or "kubernets" instead of "kubernetes"
+    py_job = _job(title="Python Developer")
+    k8s_job = _job(title="Kubernetes Administrator")
+    assert score_job(py_job, "pyton developer") > 0.0
+    assert query_matches({"title": "Python Developer"}, "pyton")
+    assert query_matches({"title": "Kubernetes Administrator"}, "kubernets")
+
+
+def test_modern_tech_synonyms():
+    # K8s -> Kubernetes, Postgres -> PostgreSQL
+    k8s_job = _job(title="Kubernetes SRE")
+    pg_job = _job(title="PostgreSQL DBA")
+    assert query_matches({"title": "Kubernetes SRE"}, "k8s")
+    assert query_matches({"title": "PostgreSQL DBA"}, "postgres")
+    assert score_job(k8s_job, "k8s") > 0.0
+    assert score_job(pg_job, "postgres") > 0.0
+
+
+def test_seniority_stage_ranking():
+    # Seniority match should boost matching level
+    sr_job = _job(title="Senior Python Engineer")
+    jr_job = _job(title="Junior Python Engineer")
+    assert score_job(sr_job, "senior python") > score_job(jr_job, "senior python")
+    assert score_job(jr_job, "junior python") > score_job(sr_job, "junior python")

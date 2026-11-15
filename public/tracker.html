@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Application Kanban Tracker – Hireco</title>
+  <meta name="description" content="Organize and track your active tech job applications from saved to offer." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: {} } };
+  </script>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner flex items-center justify-between py-3 px-4 max-w-7xl mx-auto">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg text-slate-900 dark:text-white">Hireco</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1">Tracker</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <a href="/" class="hover:text-blue-600 dark:hover:text-white transition">Live Jobs</a>
+        <a href="/feed" class="hover:text-blue-600 dark:hover:text-white transition">Community Feed</a>
+        <a href="/companies" class="hover:text-blue-600 dark:hover:text-white transition">Companies</a>
+        <a href="/salaries" class="hover:text-blue-600 dark:hover:text-white transition">Salaries</a>
+        <a href="/tracker" class="text-blue-600 dark:text-blue-400 font-bold border-b-2 border-blue-600 pb-0.5">Tracker</a>
+        <a href="/post-job" class="hover:text-blue-600 dark:hover:text-white transition">+ Post a Job</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="/saved-jobs" class="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Saved Jobs">
+          <i class="fa-regular fa-bookmark text-base"></i>
+        </a>
+        <a href="/login" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fa-solid fa-user text-xs mr-1"></i> Sign In
+        </a>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-sun dark:hidden"></i>
+          <i class="fa-solid fa-moon hidden dark:inline"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 mb-2 border border-blue-200 dark:border-blue-800">
+          <i class="fa-solid fa-table-columns text-xs"></i> Application Pipeline
+        </div>
+        <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          Job Application Tracker
+        </h1>
+        <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">
+          Organize your interviews, offers, and submitted applications in one private workspace.
+        </p>
+      </div>
+
+      <button onclick="promptAddApp()" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition shadow-sm self-start sm:self-auto">
+        <i class="fa-solid fa-plus"></i>
+        <span>Add Application</span>
+      </button>
+    </div>
+
+    <!-- 4-Stage Kanban Board -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+      <!-- Column 1: Bookmarked -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-slate-400"></span>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">Bookmarked</span>
+          </div>
+          <span id="count-saved" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">0</span>
+        </div>
+        <div id="col-saved" class="space-y-3 flex-1 min-h-[200px]"></div>
+      </div>
+
+      <!-- Column 2: Applied -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">Applied</span>
+          </div>
+          <span id="count-applied" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">0</span>
+        </div>
+        <div id="col-applied" class="space-y-3 flex-1 min-h-[200px]"></div>
+      </div>
+
+      <!-- Column 3: Interviewing -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-amber-500"></span>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">Interviewing</span>
+          </div>
+          <span id="count-interviewing" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">0</span>
+        </div>
+        <div id="col-interviewing" class="space-y-3 flex-1 min-h-[200px]"></div>
+      </div>
+
+      <!-- Column 4: Offer Received -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+            <span class="font-bold text-xs uppercase tracking-wider text-slate-700 dark:text-slate-300">Offer</span>
+          </div>
+          <span id="count-offer" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">0</span>
+        </div>
+        <div id="col-offer" class="space-y-3 flex-1 min-h-[200px]"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
+    &copy; 2026 Hireco – Personal Career CRM &amp; Application Pipeline
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+
+    function getApps() {
+      return JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+    }
+
+    function saveApps(apps) {
+      localStorage.setItem('hireco_tracker_apps', JSON.stringify(apps));
+      renderBoard();
+    }
+
+    function promptAddApp() {
+      const title = prompt('Enter Job Title (e.g. Senior Frontend Engineer):');
+      if (!title) return;
+      const company = prompt('Enter Company Name:') || 'Direct Employer';
+      const apps = getApps();
+      apps.push({
+        id: 'app-' + Date.now(),
+        title: title,
+        company: company,
+        status: 'applied',
+        date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+      });
+      saveApps(apps);
+    }
+
+    function moveStatus(id, newStatus) {
+      const apps = getApps();
+      const target = apps.find(a => a.id === id);
+      if (target) {
+        target.status = newStatus;
+        saveApps(apps);
+      }
+    }
+
+    function deleteApp(id) {
+      const apps = getApps().filter(a => a.id !== id);
+      saveApps(apps);
+    }
+
+    function renderBoard() {
+      const apps = getApps();
+      const cols = {
+        saved: document.getElementById('col-saved'),
+        applied: document.getElementById('col-applied'),
+        interviewing: document.getElementById('col-interviewing'),
+        offer: document.getElementById('col-offer')
+      };
+
+      const counts = { saved: 0, applied: 0, interviewing: 0, offer: 0 };
+      Object.values(cols).forEach(col => col.innerHTML = '');
+
+      apps.forEach(app => {
+        const s = app.status || 'applied';
+        if (counts[s] !== undefined) counts[s]++;
+        const col = cols[s] || cols.applied;
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shadow-xs space-y-2';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-bold text-xs text-slate-900 dark:text-white leading-tight">${app.title}</h4>
+            <button onclick="deleteApp('${app.id}')" class="text-slate-400 hover:text-rose-500 text-xs"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="text-[11px] text-slate-500 font-medium">${app.company}</div>
+          <div class="flex items-center justify-between text-[10px] text-slate-400 pt-1 border-t border-slate-200/50 dark:border-slate-700/50">
+            <span>${app.date || 'Active'}</span>
+            <select onchange="moveStatus('${app.id}', this.value)" class="bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] rounded px-1.5 py-0.5 border border-slate-200 dark:border-slate-700">
+              <option value="saved" ${s === 'saved' ? 'selected' : ''}>Saved</option>
+              <option value="applied" ${s === 'applied' ? 'selected' : ''}>Applied</option>
+              <option value="interviewing" ${s === 'interviewing' ? 'selected' : ''}>Interview</option>
+              <option value="offer" ${s === 'offer' ? 'selected' : ''}>Offer</option>
+            </select>
+          </div>
+        `;
+        col.appendChild(card);
+      });
+
+      document.getElementById('count-saved').textContent = counts.saved;
+      document.getElementById('count-applied').textContent = counts.applied;
+      document.getElementById('count-interviewing').textContent = counts.interviewing;
+      document.getElementById('count-offer').textContent = counts.offer;
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // If tracker is empty, add a sample application so user sees the pipeline
+      const current = getApps();
+      if (!current.length) {
+        saveApps([
+          { id: 'sample-1', title: 'Senior Backend Engineer', company: 'TechNova', status: 'interviewing', date: '12 Nov' },
+          { id: 'sample-2', title: 'Full Stack Developer', company: 'Google Cloud Partner', status: 'applied', date: '14 Nov' }
+        ]);
+      } else {
+        renderBoard();
+      }
+    });
+  </script>
+</body>
+</html>

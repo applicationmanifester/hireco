@@ -1,128 +1,120 @@
 {% extends "base.html" %}
 
-{% block title %}Hireco – Job Search & Aggregator{% endblock %}
-{% block description %}Search 5,000+ live verified jobs across top company career sites, ATS platforms, and job boards.{% endblock %}
+{% block title %}Hireco – Find Your Next Opportunity{% endblock %}
+{% block description %}Discover live job listings from Indeed, LinkedIn, company career sites and 9+ job boards. Filter by role, work mode, location and category.{% endblock %}
 
 {% block content %}
-<!-- Hero Section -->
-<section class="hero-v3 text-center" aria-labelledby="hero-title">
-  <div class="container px-4 max-w-5xl mx-auto relative z-10">
-    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
-      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span>5,000+ Active Roles Across 14+ Platforms • Sub-50ms Search</span>
+<!-- Hero -->
+<section class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-700 p-8 sm:p-12 mb-10 text-white shadow-xl">
+  <div class="absolute -right-12 -bottom-12 w-72 h-72 bg-white/10 rounded-full blur-[100px] pointer-events-none"></div>
+  <div class="relative z-10 max-w-3xl">
+    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/20 backdrop-blur-md text-xs font-semibold uppercase tracking-wider mb-4 border border-white/20">
+      <i class="fa-solid fa-magnifying-glass text-amber-300"></i>
+      <span>Live Job Market</span>
     </div>
-
-    <h1 id="hero-title" class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
-      Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Dream Role</span>
+    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+      Find your next opportunity<br><span class="text-blue-100">in India's top tech jobs</span>
     </h1>
-    <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
-      Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds.
+    <p class="text-blue-100 text-base sm:text-lg mb-8 leading-relaxed max-w-2xl">
+      Hireco aggregates live job listings from Indeed, LinkedIn, company career sites (42+ employers) and 9 job boards — with filters by role, work mode, location and category.
     </p>
-
-    <form id="hero-search-form" class="search-box-unified" role="search" aria-label="Job search">
-      <div class="flex items-center flex-1 px-3">
-        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
-        <input type="search" name="q" id="hero-query" class="search-input-field w-full" placeholder="Job title, tech stack, or company name..." value="{{ query or '' }}" aria-label="Job title or keywords" />
-      </div>
-      <div class="search-divider"></div>
-      <div class="flex items-center sm:w-64 px-3">
-        <i class="fa-solid fa-location-dot text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
-        <input type="search" name="location" id="hero-location" class="search-input-field w-full" placeholder="Location (e.g. Remote, Bangalore)" value="{{ filters.location or '' }}" aria-label="Job location" />
-      </div>
-      <button type="submit" class="btn btn-primary rounded-xl px-7 py-3 text-sm font-semibold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/30 active:scale-95 transition shrink-0" aria-label="Search jobs">
-        <i class="fa-solid fa-magnifying-glass text-xs"></i>
-        <span>Search Jobs</span>
-      </button>
-    </form>
-
-    <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
-      <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ total_jobs|default(0) | int }}</span>
-        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
-      </div>
-      <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ companies|default(0) | int }}</span>
-        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
-      </div>
-      <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white">{{ sources|default(14) | int }}</span>
-        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
-      </div>
+    <div class="flex flex-wrap items-center gap-4">
+      <a href="/feed" class="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-white text-blue-700 font-bold text-sm hover:bg-blue-50 transition shadow-lg hover:-translate-y-0.5">
+        <i class="fa-solid fa-bolt"></i> Browse All Jobs
+      </a>
+      <a href="/companies" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-medium transition backdrop-blur-md border border-white/25">
+        <i class="fa-solid fa-building"></i> Explore Companies
+      </a>
     </div>
   </div>
 </section>
 
-<!-- Quick Category Pills -->
-<section class="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 sticky top-14 z-30 shadow-xs transition-colors duration-200">
-  <div class="container py-3">
-    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
-      <button type="button" class="category-pill active" data-cat="" aria-label="All Jobs">
-        <i class="fa-solid fa-sparkles text-xs"></i>
-        <span>All Jobs</span>
-      </button>
-      <button type="button" class="category-pill" data-cat="engineering">
-        <i class="fa-solid fa-code text-xs"></i>
-        <span>Engineering</span>
-      </button>
-      <button type="button" class="category-pill" data-cat="data">
-        <i class="fa-solid fa-chart-pie text-xs"></i>
-        <span>Data & AI</span>
-      </button>
-      <button type="button" class="category-pill" data-cat="design">
-        <i class="fa-solid fa-pen-nib text-xs"></i>
-        <span>Product Design</span>
-      </button>
-      <button type="button" class="category-pill" data-mode="remote">
-        <i class="fa-solid fa-house-laptop text-xs"></i>
-        <span>Remote Only</span>
-      </button>
+<!-- Quick Stats -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
+  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+    <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl font-bold">
+      <i class="fa-solid fa-bullhorn"></i>
+    </div>
+    <div>
+      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ _total }}</div>
+      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Jobs</div>
     </div>
   </div>
-</section>
+  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+    <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl font-bold">
+      <i class="fa-solid fa-shield-halved"></i>
+    </div>
+    <div>
+      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ _jobs | length }}</div>
+      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">On This Page</div>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+    <div class="w-12 h-12 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl font-bold">
+      <i class="fa-solid fa-laptop-house"></i>
+    </div>
+    <div>
+      <div class="text-2xl font-black text-slate-900 dark:text-white">{{ remote_count or '–' }}</div>
+      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Remote Roles</div>
+    </div>
+  </div>
+  <div class="bg-white dark:bg-slate-900/80 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center gap-4">
+    <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center text-xl font-bold">
+      <i class="fa-solid fa-database"></i>
+    </div>
+    <div>
+      <div class="text-2xl font-black text-slate-900 dark:text-white">Supabase</div>
+      <div class="text-xs font-medium text-slate-500 dark:text-slate-400">Cloud Sync</div>
+    </div>
+  </div>
+</div>
 
 <!-- Job Listings -->
-<main class="section">
-  <div class="container">
-    {% if _jobs %}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" role="list" aria-label="Job listings">
-      {% for job in _jobs %}
-      <article class="job-card-modern card-elevated" role="listitem">
-        <div class="flex items-start justify-between gap-4 mb-3">
-          <div class="company-avatar" aria-hidden="true">
-            {{ job.company|default('C')[0]|upper }}
-          </div>
-          {% if job.verified %}
-          <span class="badge badge-success badge-sm" aria-label="Verified employer">Verified</span>
-          {% endif %}
-        </div>
-        <div class="flex flex-wrap items-center gap-2 mb-3">
-          <span class="badge badge-{{ (job.category|default('other'))|lower|replace(' ', '-') }}" aria-label="Category">{{ job.category|default('Other') }}</span>
-          <span class="badge badge-{{ (job.work_mode|default('onsite'))|lower }}" aria-label="Work mode">{{ job.work_mode|default('Onsite') }}</span>
-        </div>
-        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">
-          {{ job.title }}
-        </h3>
-        <p class="text-sm font-medium text-slate-700 dark:text-slate-200 mb-3">
-          {{ job.company }}
-        </p>
-        <div class="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400 mb-4">
-          {% if job.location %}<i class="fa-solid fa-location-dot text-[12px]"></i> <span>{{ job.location }}</span>{% endif %}
-          {% if job.salary %}<i class="fa-solid fa-indian-rupee-sign text-[12px] ml-3"></i> <span>{{ job.salary }}</span>{% endif %}
-        </div>
-        <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary w-full text-xs py-2" aria-label="Apply for {{ job.title }} at {{ job.company }} - opens in new tab">
-          Apply Now
-        </a>
-      </article>
-      {% endfor %}
+<section aria-labelledby="jobs-heading" class="mb-12">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+    <div>
+      <h2 id="jobs-heading" class="section-title">Live Job Listings</h2>
+      <p class="section-subtitle">{{ _jobs | length }} positions matching your search</p>
     </div>
-    {% else %}
-    <div class="empty-state" role="status">
-      <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-briefcase"></i></div>
-      <h3 class="empty-state-title">No jobs found</h3>
-      <p class="empty-state-message">Try adjusting your search or location filters.</p>
-      <a href="/" class="btn btn-primary">Browse All Jobs</a>
-    </div>
-    {% endif %}
+    <a href="/feed" class="btn btn-secondary btn-sm"><i class="fa-solid fa-bolt mr-2"></i> Community Feed</a>
   </div>
-</main>
+
+  {% if _jobs %}
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5" role="list" aria-label="Job listings">
+    {% for job in _jobs %}
+    <article class="job-card" role="listitem" style="animation-delay: {{ loop.index * 30 }}ms">
+      <div class="job-card-body">
+        <div class="flex flex-wrap items-center gap-2 mb-3" aria-label="Job tags">
+          <span class="badge badge-outline badge-xs" aria-label="Category">{{ cat_labels.get(job.category|lower|default('other'), job.category|default('Other')) }}</span>
+          <span class="badge badge-outline badge-xs" aria-label="Work mode">{{ work_mode_labels.get(job.work_mode|lower|default('onsite'), job.work_mode|default('Onsite')) }}</span>
+        </div>
+        <h3 class="job-card-title">
+          <a href="/job/{{ job.uid }}" class="job-link">{{ job._title }}</a>
+        </h3>
+        <p class="job-card-company">{{ job._company }}</p>
+        <div class="job-card-meta">
+          {% if job._location %}<span class="job-card-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ job._location }}</span>{% endif %}
+          {% if job.salary %}<span class="job-card-meta-item job-card-salary"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i> {{ job.salary }}</span>{% endif %}
+          {% if job.posted_date %}<span class="job-card-meta-item"><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ job.posted_date }}</span>{% endif %}
+        </div>
+      </div>
+      <div class="job-card-footer">
+        <a href="/job/{{ job.uid }}" class="btn btn-primary btn-sm flex-1 text-center">View Details</a>
+        <button type="button" class="btn btn-secondary btn-sm btn-icon save-job-btn" data-job-id="{{ job.uid }}" aria-label="{% if job.saved %}Unsave{% else %}Save{% endif %} {{ job._title }}" title="{% if job.saved %}Saved{% else %}Save{% endif %} job">
+          <i class="fa-{%- if job.saved %}solid{%- else %}regular{%- endif %} fa-bookmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state" role="status">
+    <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></div>
+    <h3 class="empty-state-title">No jobs found</h3>
+    <p class="empty-state-message">Try adjusting your search filters or browse the community feed.</p>
+    <a href="/feed" class="btn btn-primary"><i class="fa-solid fa-bolt mr-2"></i> Community Feed</a>
+  </div>
+  {% endif %}
+</section>
+
 {% endblock %}

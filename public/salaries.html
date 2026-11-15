@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Salary Insights 2026 – Hireco</title>
+  <meta name="description" content="Explore real market compensation data across software engineering, data science, product design, and tech roles." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: {} } };
+  </script>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner flex items-center justify-between py-3 px-4 max-w-7xl mx-auto">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg text-slate-900 dark:text-white">Hireco</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1">Salaries</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <a href="/" class="hover:text-blue-600 dark:hover:text-white transition">Live Jobs</a>
+        <a href="/feed" class="hover:text-blue-600 dark:hover:text-white transition">Community Feed</a>
+        <a href="/companies" class="hover:text-blue-600 dark:hover:text-white transition">Companies</a>
+        <a href="/salaries" class="text-blue-600 dark:text-blue-400 font-bold border-b-2 border-blue-600 pb-0.5">Salaries</a>
+        <a href="/post-job" class="hover:text-blue-600 dark:hover:text-white transition">+ Post a Job</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="/saved-jobs" class="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Saved Jobs">
+          <i class="fa-regular fa-bookmark text-base"></i>
+        </a>
+        <a href="/login" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fa-solid fa-user text-xs mr-1"></i> Sign In
+        </a>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-sun dark:hidden"></i>
+          <i class="fa-solid fa-moon hidden dark:inline"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow py-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-6">
+      <a href="/" class="hover:text-blue-600">Home</a>
+      <i class="fa-solid fa-chevron-right text-[10px]"></i>
+      <span class="text-slate-600 dark:text-slate-300 font-medium">Compensation Benchmarks</span>
+    </div>
+
+    <!-- Hero Section -->
+    <div class="text-center max-w-3xl mx-auto mb-12">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 mb-3 border border-emerald-200 dark:border-emerald-800">
+        <i class="fa-solid fa-coins text-xs"></i> 2026 Tech Market Intelligence
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        Know Your True Market Worth
+      </h1>
+      <p class="text-slate-600 dark:text-slate-400 text-sm sm:text-base mt-2.5 leading-relaxed">
+        Aggregated from 5,000+ verified listings across tech hubs, startups, and remote ATS feeds. Compare salary bands across roles, seniority tiers, and locations.
+      </p>
+    </div>
+
+    <!-- Interactive Salary Benchmark Matrix -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+
+      <!-- Left 2 Cols: Category Breakdown Table -->
+      <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-chart-column text-blue-600"></i> Average Compensation by Domain
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Based on active compensation brackets for 2026</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+            India &amp; Global Remote
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left">
+            <thead>
+              <tr class="text-slate-400 uppercase text-[11px] font-semibold border-b border-slate-100 dark:border-slate-800">
+                <th class="py-3 px-3">Role / Category</th>
+                <th class="py-3 px-3">Entry Level</th>
+                <th class="py-3 px-3">Mid Senior</th>
+                <th class="py-3 px-3">Lead / Staff</th>
+                <th class="py-3 px-3 text-right">Browse</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center text-xs"><i class="fa-solid fa-code"></i></span>
+                  Software Engineering
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹8–14 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹16–28 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹32–55+ LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?category=engineering&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-600 flex items-center justify-center text-xs"><i class="fa-solid fa-brain"></i></span>
+                  Machine Learning &amp; AI
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹10–18 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹22–38 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹45–75+ LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?category=data&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 flex items-center justify-center text-xs"><i class="fa-solid fa-diagram-project"></i></span>
+                  Product Management
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹9–15 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹18–32 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹38–60+ LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?category=product&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-pink-50 dark:bg-pink-900/40 text-pink-600 flex items-center justify-center text-xs"><i class="fa-solid fa-palette"></i></span>
+                  Product &amp; UI/UX Design
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹6–12 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹14–24 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹28–42 LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?category=design&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 flex items-center justify-center text-xs"><i class="fa-solid fa-cloud"></i></span>
+                  DevOps, Cloud &amp; SRE
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹8–14 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹18–30 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹35–55+ LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?q=devops&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span class="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-600 flex items-center justify-center text-xs"><i class="fa-solid fa-bullhorn"></i></span>
+                  Growth &amp; Marketing
+                </td>
+                <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">₹5–10 LPA</td>
+                <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">₹12–22 LPA</td>
+                <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">₹25–40 LPA</td>
+                <td class="py-3.5 px-3 text-right">
+                  <a href="/?category=marketing&sort=salary-high" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right 1 Col: Quick Comparison & Remote Premium -->
+      <div class="space-y-6">
+        <!-- Remote vs Onsite Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
+          <h3 class="font-bold text-slate-900 dark:text-white text-base mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-laptop-code text-emerald-600"></i> Work Mode Differential
+          </h3>
+          <p class="text-xs text-slate-500 mb-4">How work setup impacts total annual earnings in 2026</p>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <div class="flex justify-between font-semibold mb-1">
+                <span>Global Remote</span>
+                <span class="text-emerald-600 font-bold">+28% Premium</span>
+              </div>
+              <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div class="bg-emerald-500 h-full rounded-full" style="width: 88%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-semibold mb-1">
+                <span>Hybrid (Hub Cities)</span>
+                <span class="text-blue-600 font-bold">Standard Tier</span>
+              </div>
+              <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div class="bg-blue-600 h-full rounded-full" style="width: 72%"></div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between font-semibold mb-1">
+                <span>100% On-site</span>
+                <span class="text-slate-500 font-bold">Base Tier</span>
+              </div>
+              <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div class="bg-slate-400 h-full rounded-full" style="width: 58%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Callout Action Card -->
+        <div class="bg-gradient-to-tr from-blue-600 to-indigo-700 text-white rounded-3xl p-6 shadow-xl">
+          <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center text-lg mb-3">
+            <i class="fa-solid fa-arrow-trend-up"></i>
+          </div>
+          <h4 class="font-extrabold text-lg mb-1">Find High-Paying Roles</h4>
+          <p class="text-xs text-blue-100 mb-4 leading-relaxed">
+            Sort live openings by verified compensation brackets and filter for the top 10% highest paying engineering roles.
+          </p>
+          <a href="/?sort=salary-high" class="block text-center py-2.5 px-4 rounded-xl bg-white text-blue-700 font-bold text-xs hover:bg-blue-50 transition shadow">
+            Explore Highest Paying Jobs
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
+    &copy; 2026 Hireco – Aggregated Market Compensation Insights
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+  </script>
+</body>
+</html>

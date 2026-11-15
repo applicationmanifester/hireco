@@ -5466,18 +5466,76 @@
       }, 3500);
     }
 
-    // Skill Match Calculation
+    // Tech Skill Aliases & Normalization Map
+    const SKILL_ALIASES = {
+      'js': ['javascript', 'js'],
+      'ts': ['typescript', 'ts'],
+      'py': ['python', 'py'],
+      'k8s': ['kubernetes', 'k8s'],
+      'postgres': ['postgresql', 'postgres'],
+      'postgresql': ['postgresql', 'postgres'],
+      'mongo': ['mongodb', 'mongo'],
+      'mongodb': ['mongodb', 'mongo'],
+      'react': ['react', 'react.js', 'reactjs'],
+      'reactjs': ['react', 'react.js', 'reactjs'],
+      'node': ['node', 'node.js', 'nodejs'],
+      'nodejs': ['node', 'node.js', 'nodejs'],
+      'vue': ['vue', 'vue.js', 'vuejs'],
+      'next': ['next', 'next.js', 'nextjs'],
+      'nextjs': ['next', 'next.js', 'nextjs'],
+      'aws': ['aws', 'amazon web services'],
+      'gcp': ['gcp', 'google cloud'],
+      'docker': ['docker', 'container', 'containers'],
+      'ci/cd': ['ci/cd', 'cicd', 'continuous integration'],
+      'ai': ['ai', 'artificial intelligence', 'machine learning'],
+      'ml': ['ml', 'machine learning', 'deep learning']
+    };
+
+    // Advanced Skill Match Calculation with Field Weights, Boundary Protection & Aliases
     function calculateMatchScore(job, skillsText) {
       if (!skillsText || !skillsText.trim()) return null;
-      const skills = skillsText.toLowerCase().split(/[\s,]+/).filter(s => s.length > 1);
-      if (!skills.length) return null;
-      const text = `${job.title || ''} ${job.company || ''} ${job.description || ''} ${job.skills || ''} ${job.category || ''}`.toLowerCase();
-      let matches = 0;
-      skills.forEach(s => {
-        if (text.includes(s)) matches++;
+      const rawTokens = skillsText.toLowerCase().split(/[\s,]+/).map(s => s.trim()).filter(s => s.length > 0);
+      if (!rawTokens.length) return null;
+
+      const title = (job.title || '').toLowerCase();
+      const skillsField = (job.skills || '').toLowerCase();
+      const desc = (job.description || '').toLowerCase();
+
+      function matchesInField(targetText, token) {
+        if (!targetText) return false;
+        const variants = SKILL_ALIASES[token] || [token];
+        return variants.some(v => {
+          if (v.length <= 2) {
+            const re = new RegExp('(^|[^a-z0-9])' + v.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '([^a-z0-9]|$)', 'i');
+            return re.test(targetText);
+          }
+          const re = new RegExp('\\b' + v.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '\\b', 'i');
+          return re.test(targetText);
+        });
+      }
+
+      let totalWeight = 0;
+      let matchedWeight = 0;
+
+      rawTokens.forEach(token => {
+        totalWeight += 3.0; // base weight per input skill
+        let tokenScore = 0;
+        if (matchesInField(title, token)) {
+          tokenScore += 3.0; // Title match
+        }
+        if (matchesInField(skillsField, token)) {
+          tokenScore += 2.5; // Explicit skill tag match
+        }
+        if (matchesInField(desc, token)) {
+          tokenScore += 1.0; // Description match
+        }
+        matchedWeight += Math.min(3.0, tokenScore);
       });
-      const score = Math.round((matches / skills.length) * 100);
-      return Math.min(100, Math.max(12, score));
+
+      if (matchedWeight <= 0) return null;
+      const ratio = matchedWeight / totalWeight;
+      const score = Math.round(ratio * 100);
+      return Math.min(100, Math.max(15, score));
     }
 
     // Update Skill Badges on Existing Cards

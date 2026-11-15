@@ -12,6 +12,34 @@
         "destination": "/login.html"
       },
       {
+        "source": "/post-job",
+        "destination": "/post-job.html"
+      },
+      {
+        "source": "/companies",
+        "destination": "/companies.html"
+      },
+      {
+        "source": "/salaries",
+        "destination": "/salaries.html"
+      },
+      {
+        "source": "/saved",
+        "destination": "/saved-jobs.html"
+      },
+      {
+        "source": "/saved-jobs",
+        "destination": "/saved-jobs.html"
+      },
+      {
+        "source": "/alerts",
+        "destination": "/alerts.html"
+      },
+      {
+        "source": "/tracker",
+        "destination": "/tracker.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

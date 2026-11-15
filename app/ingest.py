@@ -62,7 +62,7 @@ _FIELDS = ("id", "title", "company", "location", "description", "skills",
 
 _init_lock = threading.Lock()
 _write_lock = threading.Lock()
-_initialized = False
+_last_schema_path = None
 
 
 def _db_path() -> str:
@@ -78,13 +78,14 @@ def _connect() -> sqlite3.Connection:
 
 
 def _ensure_schema(conn: sqlite3.Connection) -> None:
-    global _initialized
-    if _initialized:
+    global _last_schema_path
+    current_path = _db_path()
+    if _last_schema_path == current_path:
         return
     with _init_lock:
-        if not _initialized:
+        if _last_schema_path != current_path:
             conn.executescript(_SCHEMA)
-            _initialized = True
+            _last_schema_path = current_path
 
 
 def _now_iso() -> str:

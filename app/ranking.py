@@ -46,23 +46,84 @@ _STOPWORDS = frozenset({
 # expands into alternatives that count as a match for that query token
 # (exact match only, to avoid false positives).
 _SYNONYMS: Dict[str, Tuple[str, ...]] = {
-    "js":        ("javascript",),
-    "ts":        ("typescript",),
-    "py":        ("python",),
-    "ml":        ("machine", "learning"),
-    "ai":        ("artificial", "intelligence"),
-    "ui":        ("user", "interface"),
-    "ux":        ("user", "experience"),
-    "qa":        ("quality", "assurance"),
-    "sde":       ("software", "engineer"),
-    "swe":       ("software", "engineer"),
-    "db":        ("database",),
-    "nodejs":    ("node",),
+    "js":         ("javascript",),
+    "ts":         ("typescript",),
+    "py":         ("python",),
+    "ml":         ("machine", "learning"),
+    "ai":         ("artificial", "intelligence"),
+    "ui":         ("user", "interface"),
+    "ux":         ("user", "experience"),
+    "qa":         ("quality", "assurance"),
+    "sde":        ("software", "engineer"),
+    "swe":        ("software", "engineer"),
+    "db":         ("database",),
+    "nodejs":     ("node",),
     "internship": ("intern",),
-    "backend":   ("back", "end"),
-    "frontend":  ("front", "end"),
-    "fullstack": ("full", "stack"),
+    "backend":    ("back", "end"),
+    "frontend":   ("front", "end"),
+    "fullstack":  ("full", "stack"),
+    "k8s":        ("kubernetes",),
+    "postgres":   ("postgresql",),
+    "mongo":      ("mongodb",),
+    "golang":     ("go",),
+    "reactjs":    ("react",),
+    "vuejs":      ("vue",),
+    "nextjs":     ("next",),
+    "angularjs":  ("angular",),
+    "gcp":        ("google", "cloud"),
+    "aws":        ("amazon", "web", "services"),
+    "tf":         ("terraform",),
+    "devops":     ("dev", "ops", "sre", "platform"),
+    "sre":        ("site", "reliability", "engineer"),
+    "sdet":       ("software", "development", "engineer", "test"),
+    "pm":         ("product", "manager"),
+    "tpm":        ("technical", "program", "manager"),
+    "genai":      ("generative", "ai", "llm"),
+    "nlp":        ("natural", "language", "processing"),
+    "cv":         ("computer", "vision"),
 }
+
+# Recognized seniority keywords for career-stage matching
+_SENIORITY_RANKS: Dict[str, int] = {
+    "intern":     1,
+    "internship": 1,
+    "junior":     2,
+    "jr":         2,
+    "entry":      2,
+    "associate":  2,
+    "mid":        3,
+    "senior":     4,
+    "sr":         4,
+    "lead":       5,
+    "staff":      6,
+    "principal":  7,
+    "director":   8,
+    "vp":         9,
+    "head":       8,
+}
+
+
+def _levenshtein_distance(s1: str, s2: str) -> int:
+    """Fast bounded Levenshtein distance for typo-tolerant fuzzy matching."""
+    if s1 == s2:
+        return 0
+    len1, len2 = len(s1), len(s2)
+    if abs(len1 - len2) > 2:
+        return 999
+    if len1 == 0:
+        return len2
+    if len2 == 0:
+        return len1
+    prev_row = list(range(len2 + 1))
+    for i, c1 in enumerate(s1):
+        curr_row = [i + 1] + [0] * len2
+        for j, c2 in enumerate(s2):
+            insertions = prev_row[j + 1] + 1
+            deletions = curr_row[j] + 1
+            substitutions = prev_row[j] + (c1 != c2)
+            curr_row[j + 1] = min(insertions, deletions, substitutions)
+        prev_row = curr_row
+    return prev_row[len2]
 
 
 def _light_stem(word: str) -> str:
@@ -147,17 +208,36 @@ _PHRASE_BONUSES: Tuple[Tuple[str, float], ...] = (
 _DESCRIPTION_CAP = 1500  # chars considered when scoring long descriptions
 
 
-def _unit_matches(unit: Tuple[str, Tuple[str, ...]], words: List[str]) -> bool:
+def _unit_match_details(unit: Tuple[str, Tuple[str, ...]], words: List[str]) -> Tuple[bool, float]:
+    """Check if unit matches words, returning (is_hit, quality_factor)."""
     stem, alts = unit
+    # 1. Exact stem match
     for w in words:
         if w == stem:
-            return True
-        # One-way prefix "stemming-lite": the query stem may be a prefix of a
-        # posting word ("develop" -> "developers"), never the reverse, so the
-        # word "develop" in a description cannot satisfy a "developer" query.
+            return True, 1.0
+
+    # 2. Prefix match ("develop" -> "developers")
+    for w in words:
         if len(stem) >= 5 and len(w) >= 5 and w.startswith(stem):
-            return True
-    return any(alt in words for alt in alts)
+            return True, 0.95
+
+    # 3. Synonym expansions
+    for alt in alts:
+        if alt in words:
+            return True, 0.95
+
+    # 4. Typo tolerance: Bounded Levenshtein distance <= 1 for tokens of length >= 4
+    if len(stem) >= 4:
+        for w in words:
+            if abs(len(w) - len(stem)) <= 1 and _levenshtein_distance(w, stem) <= 1:
+                return True, 0.85
+
+    return False, 0.0
+
+
+def _unit_matches(unit: Tuple[str, Tuple[str, ...]], words: List[str]) -> bool:
+    hit, _ = _unit_match_details(unit, words)
+    return hit
 
 
 # ---------------------------------------------------------------------------
@@ -253,12 +333,34 @@ def score_job(job: dict, query: str) -> float:
             continue
         field_hit = False
         for idx, unit in enumerate(units):
-            if _unit_matches(unit, words):
+            hit, quality = _unit_match_details(unit, words)
+            if hit:
                 matched_idx.add(idx)
                 field_hit = True
-                text_score += _FIELD_WEIGHTS[name]  # once per matched unit per field
+                # BM25 term frequency saturation for descriptions and skills
+                stem = unit[0]
+                tf = sum(1 for w in words if w == stem or (len(stem) >= 5 and w.startswith(stem)))
+                tf_boost = 1.0 if tf <= 1 else min(1.8, (tf * 2.2) / (tf + 1.2))
+                text_score += _FIELD_WEIGHTS[name] * quality * tf_boost
         if field_hit and use_phrase and phrase in " ".join(words):
             text_score += phrase_bonuses.get(name, 0.0)
+
+    # Career stage / Seniority level bonus or penalty
+    seniority_bonus = 0.0
+    query_seniorities = [u[0] for u in units if u[0] in _SENIORITY_RANKS]
+    if query_seniorities and matched_idx:
+        title_words = _stem_words(fields["title"])
+        job_seniorities = [w for w in title_words if w in _SENIORITY_RANKS]
+        target_rank = max(_SENIORITY_RANKS[s] for s in query_seniorities)
+        if job_seniorities:
+            job_rank = max(_SENIORITY_RANKS[s] for s in job_seniorities)
+            if job_rank == target_rank:
+                seniority_bonus = 5.0
+            elif abs(job_rank - target_rank) == 1:
+                seniority_bonus = 2.0
+            elif target_rank <= 2 and job_rank >= 5:
+                # Requested entry/intern/junior, but job is senior/staff/lead
+                seniority_bonus = -6.0
 
     coverage = len(matched_idx) / len(units)
     coverage_scale = 0.5 + 0.5 * coverage
@@ -266,7 +368,7 @@ def score_job(job: dict, query: str) -> float:
     # Recency only boosts jobs that matched at least one token, so fresh but
     # irrelevant postings can never outrank relevant ones.
     recency = _recency_boost(job) if matched_idx else 0.0
-    return text_score * coverage_scale + recency
+    return max(0.0, (text_score + seniority_bonus) * coverage_scale + recency)
 
 
 def _age_days(job: dict) -> float:

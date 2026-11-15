@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Saved Jobs & Bookmarks – Hireco</title>
+  <meta name="description" content="Manage your saved job listings, track application bookmarks, and apply directly to hiring managers on Hireco." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class', theme: { extend: {} } };
+  </script>
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="site-header" id="site-header">
+    <div class="container header-inner flex items-center justify-between py-3 px-4 max-w-7xl mx-auto">
+      <a href="/" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg text-slate-900 dark:text-white">Hireco</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1">Saved</span>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <a href="/" class="hover:text-blue-600 dark:hover:text-white transition">Live Jobs</a>
+        <a href="/feed" class="hover:text-blue-600 dark:hover:text-white transition">Community Feed</a>
+        <a href="/companies" class="hover:text-blue-600 dark:hover:text-white transition">Companies</a>
+        <a href="/salaries" class="hover:text-blue-600 dark:hover:text-white transition">Salaries</a>
+        <a href="/post-job" class="hover:text-blue-600 dark:hover:text-white transition">+ Post a Job</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <a href="/saved-jobs" class="p-2 text-blue-600 dark:text-blue-400 font-bold" title="Saved Jobs">
+          <i class="fa-solid fa-bookmark text-base"></i>
+        </a>
+        <a href="/login" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fa-solid fa-user text-xs mr-1"></i> Sign In
+        </a>
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i class="fa-solid fa-sun dark:hidden"></i>
+          <i class="fa-solid fa-moon hidden dark:inline"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-grow py-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-6">
+      <a href="/" class="hover:text-blue-600">Home</a>
+      <i class="fa-solid fa-chevron-right text-[10px]"></i>
+      <span class="text-slate-600 dark:text-slate-300 font-medium">Saved Bookmarks</span>
+    </div>
+
+    <!-- Header Banner -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+      <div>
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 mb-2 border border-blue-200 dark:border-blue-800">
+          <i class="fa-solid fa-bookmark text-xs"></i> Personal Shortlist
+        </div>
+        <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          Saved Job Positions
+        </h1>
+        <p class="text-slate-600 dark:text-slate-400 text-sm mt-1">
+          Roles you have bookmarked for review or application. Synchronized across your session.
+        </p>
+      </div>
+
+      <button onclick="clearAllSaved()" id="clear-all-btn" class="hidden px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 text-xs font-semibold transition self-start sm:self-auto">
+        <i class="fa-solid fa-trash-can mr-1.5"></i> Clear All
+      </button>
+    </div>
+
+    <!-- Saved Jobs Container -->
+    <div id="saved-jobs-container" class="space-y-4 mb-12">
+      <!-- Loading skeleton -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 animate-pulse h-32"></div>
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
+    &copy; 2026 Hireco – Personal Job Intelligence Shortlist
+  </footer>
+
+  <script>
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+
+    function getSavedJobs() {
+      return JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
+    }
+
+    function renderSaved() {
+      const jobs = getSavedJobs();
+      const container = document.getElementById('saved-jobs-container');
+      const clearBtn = document.getElementById('clear-all-btn');
+
+      if (!jobs || !jobs.length) {
+        clearBtn.classList.add('hidden');
+        container.innerHTML = `
+          <div class="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
+            <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mx-auto mb-4">
+              <i class="fa-regular fa-bookmark"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">No Saved Jobs Yet</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto mb-6">
+              When browsing roles on Hireco, click the bookmark icon on any job card to save it here for later.
+            </p>
+            <a href="/" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition shadow-sm">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <span>Explore Live Jobs</span>
+            </a>
+          </div>
+        `;
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      container.innerHTML = jobs.map((j, idx) => {
+        const initials = ((j.company && j.company.length >= 2) ? j.company.substring(0, 2) : 'CO').toUpperCase();
+        return `
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5 flex-1 min-w-0">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-50 to-indigo-100 dark:from-blue-950/70 dark:to-indigo-950/70 text-blue-700 dark:text-blue-300 font-extrabold flex items-center justify-center text-base border border-blue-200/60 dark:border-blue-800/60 shrink-0">
+                ${initials}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 truncate">${j.company || 'Direct'}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${j.source || 'Verified'}</span>
+                </div>
+                <h3 class="font-bold text-slate-900 dark:text-white text-base truncate mt-0.5">
+                  <a href="${j.url || '#'}" target="_blank" rel="noopener" class="hover:text-blue-600 transition">${j.title}</a>
+                </h3>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                  <span><i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>${j.location || 'Remote'}</span>
+                  ${j.salary ? `<span class="text-emerald-600 dark:text-emerald-400 font-semibold"><i class="fa-solid fa-indian-rupee-sign mr-0.5"></i>${j.salary}</span>` : ''}
+                  <span><i class="fa-solid fa-briefcase text-slate-400 mr-1"></i>${j.job_type || 'Full-time'}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 w-full sm:w-auto shrink-0 justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800">
+              <button onclick="removeSaved(${idx})" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 transition" title="Remove">
+                <i class="fa-solid fa-trash-can text-sm"></i>
+              </button>
+              <a href="${j.url || '#'}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
+                <span>Apply Direct</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function removeSaved(idx) {
+      const jobs = getSavedJobs();
+      jobs.splice(idx, 1);
+      localStorage.setItem('hireco_saved_jobs', JSON.stringify(jobs));
+      renderSaved();
+    }
+
+    function clearAllSaved() {
+      if (confirm('Clear all saved jobs from your shortlist?')) {
+        localStorage.removeItem('hireco_saved_jobs');
+        renderSaved();
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', renderSaved);
+  </script>
+</body>
+</html>

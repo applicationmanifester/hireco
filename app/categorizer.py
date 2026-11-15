@@ -18,12 +18,24 @@ CATEGORIES: List[str] = [
 ]
 
 _TITLE_PATTERNS: List[tuple] = [
-    (r"front[\s\-]?end|\bui\s+engineer\b|\breact\b|\bvue\b|\bangular\b|\bnext\.?js\b", "frontend", 6.0),
-    (r"back[\s\-]?end|\bdjango\b|\bflask\b|\bfastapi\b|\bspring\b|\blaravel\b|\bnode\.?js\b", "backend", 6.0),
+    (r"software\s+(engineer|developer|architect)|developer|programmer|software\s+development|application\s+developer|web\s+developer|systems?\s+engineer", "software-development", 6.5),
+    (r"front[\s\-]?end|\bui\s+engineer\b|\breact\b|\bvue\b|\bangular\b|\bnext\.?js\b", "frontend", 6.5),
+    (r"back[\s\-]?end|\bdjango\b|\bflask\b|\bfastapi\b|\bspring\b|\blaravel\b|\bnode\.?js\b|\bgolang\b|\brust\b", "backend", 6.5),
     (r"full[\s\-]?stack|fullstack|\bmern\b|\bmevn\b", "fullstack", 6.5),
-    (r"\bandroid\b|\bios\b|\bflutter\b|react native|mobile developer|\bswift\b|\bkotlin\b", "mobile", 6.0),
-    (r"devops|site reliability|\bsre\b|platform engineer|kubernetes|terraform", "devops-cloud", 6.0),
-    (r"data scientist|machine learning|deep learning|\bai\s+engineer\b|nlp engineer", "machine-learning", 6.5),
+    (r"\bandroid\b|\bios\b|\bflutter\b|react native|mobile developer|\bswift\b|\bkotlin\b", "mobile", 6.5),
+    (r"devops|site reliability|\bsre\b|platform engineer|kubernetes|terraform|cloud engineer|cloud architect", "devops-cloud", 6.5),
+    (r"\bqa\b|quality assurance|\bsdet\b|test automation|software test|test engineer", "qa-testing", 6.5),
+    (r"cybersecurity|infosec|security engineer|penetration test|soc analyst|information security", "cybersecurity", 6.5),
+    (r"data scientist|machine learning|deep learning|\bai\s+engineer\b|nlp engineer|\bml\s+engineer\b", "machine-learning", 6.5),
+    (r"data engineer|big data|etl developer|analytics engineer", "data-science", 6.5),
+    (r"data analyst|business intelligence|\bbi\s+developer\b|bi analyst|tableau developer|power bi", "data-analytics", 6.5),
+    (r"product manager|product owner|\btpm\b|technical program manager|head of product|director of product", "product-management", 6.5),
+    (r"ui[\/\s]?ux|product designer|ux designer|ui designer|visual designer|interaction designer|graphic designer", "design-ux", 6.5),
+    (r"digital marketing|seo specialist|growth marketing|marketing manager|content marketing|social media manager", "marketing", 6.5),
+    (r"sales (executive|manager|rep)|account executive|\bsdr\b|\bbdr\b|business development", "sales-bd", 6.5),
+    (r"recruiter|talent acquisition|hr executive|hr manager|people operations|human resources", "hr-recruitment", 6.5),
+    (r"financial analyst|accountant|finance manager|controller|\bfp&a\b|audit executive", "finance-accounting", 6.5),
+    (r"customer support|customer success|technical support|helpdesk|support engineer", "customer-support", 6.5),
 ]
 
 _KEYWORDS: Dict[str, List[tuple]] = {
@@ -66,7 +78,7 @@ _KEYWORDS: Dict[str, List[tuple]] = {
 }
 
 _TITLE_MATCHERS: List[tuple] = [
-    (re.compile(pattern), label, float(weight))
+    (re.compile(pattern, re.IGNORECASE), label, float(weight))
     for pattern, label, weight in _TITLE_PATTERNS
 ]
 
