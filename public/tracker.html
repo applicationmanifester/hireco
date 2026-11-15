@@ -20,6 +20,26 @@
       }
     })();
   </script>
+  <!-- 100% Zero Demo Data Guard: Instantly purges any legacy demo data from client browser cache -->
+  <script>
+    (function purgeClientDemoData() {
+      try {
+        const storedApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        if (Array.isArray(storedApps) && storedApps.length > 0) {
+          const cleanedApps = storedApps.filter(a => {
+            const id = String(a.id || '');
+            const company = String(a.company || '').toLowerCase();
+            if (id === '1' || id === '2' || id.startsWith('sample-')) return false;
+            if (company.includes('google cloud partner') || company.includes('technova') || company.includes('acme')) return false;
+            return true;
+          });
+          localStorage.setItem('hireco_tracker_apps', JSON.stringify(cleanedApps));
+        }
+      } catch (err) {
+        console.warn('Demo purge notice:', err);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

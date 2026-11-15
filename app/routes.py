@@ -14,15 +14,30 @@ from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 from urllib.parse import urlencode as _urlencode
 
-from app.main import (
-    app, templates,
-    POSTED_JOBS, SAVED_JOBS, JOB_CACHE,
-    _POSTED_JOBS_LOCK, _SAVED_JOBS_LOCK, _JOB_CACHE_LOCK,
-    _build_job_dict, _reload_user_data, _admin_auth,
-    JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS,
-    JOB_TYPE_LABELS, WORK_MODE_LABELS,
-    CAT_LABELS, CAT_ICONS, CAT_COLORS, SOURCE_LABELS,
-)
+# Import shared state lazily to avoid circular imports
+# These will be set by init_app()
+templates = None
+POSTED_JOBS = []
+SAVED_JOBS = []
+JOB_CACHE = {}
+_POSTED_JOBS_LOCK = None
+_SAVED_JOBS_LOCK = None
+_JOB_CACHE_LOCK = None
+_build_job_dict = None
+_reload_user_data = None
+_admin_auth = None
+JOB_TYPES = []
+WORK_MODES = []
+CATEGORIES = []
+SCRAPERS = {}
+LOCATIONS_SUGGESTIONS = []
+JOB_TYPE_LABELS = {}
+WORK_MODE_LABELS = {}
+CAT_LABELS = {}
+CAT_ICONS = {}
+CAT_COLORS = {}
+SOURCE_LABELS = {}
+
 try:
     from app.auth import router as auth_router
 except Exception:  # auth deps unavailable — app still serves without /api/auth
@@ -32,6 +47,39 @@ import app.alerts as alerts_module
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+
+
+def _init_shared_state(main_module):
+    """Initialize shared state from main module (called by init_app)."""
+    global templates, POSTED_JOBS, SAVED_JOBS, JOB_CACHE
+    global _POSTED_JOBS_LOCK, _SAVED_JOBS_LOCK, _JOB_CACHE_LOCK
+    global _build_job_dict, _reload_user_data, _admin_auth
+    global JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS
+    global JOB_TYPE_LABELS, WORK_MODE_LABELS, CAT_LABELS, CAT_ICONS, CAT_COLORS, SOURCE_LABELS
+    
+    templates = main_module.templates
+    if templates is not None and hasattr(templates, "env"):
+        templates.env.globals["page_url"] = page_url
+    POSTED_JOBS = main_module.POSTED_JOBS
+    SAVED_JOBS = main_module.SAVED_JOBS
+    JOB_CACHE = main_module.JOB_CACHE
+    _POSTED_JOBS_LOCK = main_module._POSTED_JOBS_LOCK
+    _SAVED_JOBS_LOCK = main_module._SAVED_JOBS_LOCK
+    _JOB_CACHE_LOCK = main_module._JOB_CACHE_LOCK
+    _build_job_dict = main_module._build_job_dict
+    _reload_user_data = main_module._reload_user_data
+    _admin_auth = main_module._admin_auth
+    JOB_TYPES = main_module.JOB_TYPES
+    WORK_MODES = main_module.WORK_MODES
+    CATEGORIES = main_module.CATEGORIES
+    SCRAPERS = main_module.SCRAPERS
+    LOCATIONS_SUGGESTIONS = main_module.LOCATIONS_SUGGESTIONS
+    JOB_TYPE_LABELS = main_module.JOB_TYPE_LABELS
+    WORK_MODE_LABELS = main_module.WORK_MODE_LABELS
+    CAT_LABELS = main_module.CAT_LABELS
+    CAT_ICONS = main_module.CAT_ICONS
+    CAT_COLORS = main_module.CAT_COLORS
+    SOURCE_LABELS = main_module.SOURCE_LABELS
 
 
 # ---------------------------------------------------------------------------
@@ -465,6 +513,10 @@ def init_app(app):
     breaking the previous circular import where routes.py imported app
     from main.py at module load time.
     """
+    # Initialize shared state from main module
+    import app.main as main_module
+    _init_shared_state(main_module)
+    
     app.include_router(auth_router)
     app.include_router(router)
 
@@ -480,6 +532,3 @@ def page_url(request: Request, page: int) -> str:
     params = [(k, v) for k, v in request.query_params.multi_items() if k != "page"]
     params.append(("page", page))
     return "?" + _urlencode(params)
-
-
-templates.env.globals["page_url"] = page_url

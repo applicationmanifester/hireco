@@ -20,6 +20,40 @@
       }
     })();
   </script>
+  <!-- 100% Zero Demo Data Guard: Instantly purges any legacy demo data from client browser cache -->
+  <script>
+    (function purgeClientDemoData() {
+      try {
+        const demoKeywords = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user', 'stackwave', 'cloudscale', 'seed round', 'ex-razorpay'];
+        const storedPosts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
+        if (Array.isArray(storedPosts) && storedPosts.length > 0) {
+          const cleaned = storedPosts.filter(p => {
+            const id = String(p.id || '');
+            const author = String(p.author || '').toLowerCase();
+            const content = String(p.content || '').toLowerCase();
+            if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
+            if (demoKeywords.some(k => author.includes(k) || content.includes(k))) return false;
+            return true;
+          });
+          localStorage.setItem('hireco_community_posts', JSON.stringify(cleaned));
+        }
+
+        const storedApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        if (Array.isArray(storedApps) && storedApps.length > 0) {
+          const cleanedApps = storedApps.filter(a => {
+            const id = String(a.id || '');
+            const company = String(a.company || '').toLowerCase();
+            if (id === '1' || id === '2' || id.startsWith('sample-')) return false;
+            if (company.includes('google cloud partner') || company.includes('technova') || company.includes('acme')) return false;
+            return true;
+          });
+          localStorage.setItem('hireco_tracker_apps', JSON.stringify(cleanedApps));
+        }
+      } catch (err) {
+        console.warn('Demo purge notice:', err);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -126,12 +160,12 @@
 
             <div class="border-t border-slate-100 dark:border-slate-800 mt-4 pt-3 space-y-2 text-xs text-left">
               <div class="flex items-center justify-between text-slate-500">
-                <span>Profile views</span>
-                <span class="font-bold text-blue-600 font-mono">142</span>
+                <span><i class="fa-solid fa-table-columns text-indigo-500 mr-1.5"></i> Tracked Applications</span>
+                <span id="stat-tracked-count" class="font-bold text-blue-600 font-mono">0</span>
               </div>
               <div class="flex items-center justify-between text-slate-500">
-                <span>Post impressions</span>
-                <span class="font-bold text-emerald-600 font-mono">1.2k</span>
+                <span><i class="fa-solid fa-bookmark text-amber-500 mr-1.5"></i> Saved Opportunities</span>
+                <span id="stat-saved-count" class="font-bold text-emerald-600 font-mono">0</span>
               </div>
             </div>
 
@@ -260,19 +294,19 @@
           <div class="space-y-3 text-xs">
             <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#SystemDesign')">
               <div class="font-bold text-slate-800 dark:text-slate-200">#SystemDesign</div>
-              <div class="text-[11px] text-slate-400">Distributed locks &amp; rate limiters &middot; 438 posts</div>
+              <div class="text-[11px] text-slate-400">Distributed locks, scaling &amp; rate limiters</div>
             </div>
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#RemoteWorkIndia')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#RemoteWorkIndia</div>
-              <div class="text-[11px] text-slate-400">Global compensation parity &middot; 812 posts</div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#RemoteWork')">
+              <div class="font-bold text-slate-800 dark:text-slate-200">#RemoteWork</div>
+              <div class="text-[11px] text-slate-400">Global compensation &amp; async engineering</div>
             </div>
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#FastAPI')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#FastAPI &amp; Python 3.13</div>
-              <div class="text-[11px] text-slate-400">Async backend performance &middot; 319 posts</div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#BackendArchitecture')">
+              <div class="font-bold text-slate-800 dark:text-slate-200">#BackendArchitecture</div>
+              <div class="text-[11px] text-slate-400">FastAPI, Go &amp; PostgreSQL optimizations</div>
             </div>
             <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition" onclick="insertHashtag('#AIEngineering')">
               <div class="font-bold text-slate-800 dark:text-slate-200">#AIEngineering</div>
-              <div class="text-[11px] text-slate-400">RAG architectures in production &middot; 590 posts</div>
+              <div class="text-[11px] text-slate-400">Production LLMs, evals &amp; agent workflows</div>
             </div>
           </div>
         </div>
@@ -323,8 +357,20 @@
       if (!stored) return [];
       try {
         const parsed = JSON.parse(stored);
-        // Purge any legacy demo/seed posts
-        const real = parsed.filter(p => !['post-1', 'post-2', 'post-3', 'post-4'].includes(p.id));
+        // 100% Zero Demo Data: Purge any legacy demo, seed, or guest test posts
+        const demoAuthors = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user'];
+        const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay', 'open to work\n\n'];
+        
+        const real = parsed.filter(p => {
+          const author = String(p.author || '').toLowerCase();
+          const content = String(p.content || '').toLowerCase();
+          const id = String(p.id || '');
+          if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
+          if (demoAuthors.some(da => author.includes(da))) return false;
+          if (demoKeywords.some(dk => content.includes(dk))) return false;
+          return true;
+        });
+
         if (real.length !== parsed.length) {
           localStorage.setItem('hireco_community_posts', JSON.stringify(real));
         }
@@ -601,6 +647,16 @@
           if (navAvatar) navAvatar.textContent = initial;
         }
       }
+
+      // Dynamic Zero Demo Data Counters
+      try {
+        const tracked = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        const saved = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
+        const trackedEl = document.getElementById('stat-tracked-count');
+        const savedEl = document.getElementById('stat-saved-count');
+        if (trackedEl) trackedEl.textContent = Array.isArray(tracked) ? tracked.length : 0;
+        if (savedEl) savedEl.textContent = Array.isArray(saved) ? saved.length : 0;
+      } catch (_) {}
     }
 
     function toggleUserDropdown() {
