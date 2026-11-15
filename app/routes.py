@@ -8,6 +8,7 @@ from typing import Optional
 from datetime import datetime, timezone
 import asyncio
 import logging
+import uuid
 
 from fastapi import APIRouter, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -93,6 +94,55 @@ async def api_post_job(request: Request):
 
 
 # ---------------------------------------------------------------------------
+# User Post Feeds (Community & Direct Postings)
+# ---------------------------------------------------------------------------
+
+@router.get("/feed", response_class=HTMLResponse)
+@router.get("/community", response_class=HTMLResponse)
+def feed_page(
+    request: Request,
+    q: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+):
+    with _POSTED_JOBS_LOCK:
+        posted = list(POSTED_JOBS)
+    if not posted:
+        posted = db.load_posted_jobs()
+        with _POSTED_JOBS_LOCK:
+            POSTED_JOBS[:] = posted
+
+    filtered = []
+    for j in posted:
+        if q:
+            q_lower = q.lower()
+            text = f"{j.get('title','')} {j.get('company','')} {j.get('description','')} {j.get('skills','')}".lower()
+            if q_lower not in text:
+                continue
+        if category and j.get("category", "").lower() != category.lower():
+            continue
+        if work_mode and j.get("work_mode", "").lower() != work_mode.lower():
+            continue
+        filtered.append(j)
+
+    verified_count = sum(1 for j in posted if j.get("verified"))
+    remote_count = sum(1 for j in posted if (j.get("work_mode") or "").lower() == "remote")
+
+    return templates.TemplateResponse(request, "feed.html", {
+        "request": request,
+        "jobs": filtered,
+        "total_posts": len(posted),
+        "verified_count": verified_count,
+        "remote_count": remote_count,
+        "categories": CATEGORIES,
+        "cat_labels": CAT_LABELS,
+        "active_query": q or "",
+        "active_category": category or "",
+        "active_mode": work_mode or "",
+    })
+
+
+# ---------------------------------------------------------------------------
 # Companies directory
 # ---------------------------------------------------------------------------
 
@@ -147,6 +197,7 @@ def api_saved_jobs():
 
 
 @router.get("/saved-jobs", response_class=HTMLResponse)
+@router.get("/saved", response_class=HTMLResponse)
 def saved_jobs_page(request: Request):
     return templates.TemplateResponse(request, "saved_jobs.html", {
         "request": request,
@@ -265,6 +316,81 @@ def tracker_page(request: Request, status: Optional[str] = Query(None)):
         "counts": counts,
         "statuses": db.TRACK_STATUSES,
     })
+
+
+# ---------------------------------------------------------------------------
+# Authentication & Activity Tracking (Guest, Google, and Email)
+# ---------------------------------------------------------------------------
+
+@router.get("/login", response_class=HTMLResponse)
+def login_page(request: Request):
+    activity = db.list_login_activity(limit=25)
+    return templates.TemplateResponse(request, "login.html", {
+        "request": request,
+        "activity": activity,
+    })
+
+
+@router.post("/api/auth/guest-login")
+async def api_guest_login(request: Request):
+    ip = request.client.host if request.client else "127.0.0.1"
+    ua = request.headers.get("user-agent", "")
+    guest_id = f"guest_{uuid.uuid4().hex[:8]}"
+    email = f"{guest_id}@hireco.internal"
+    rec = db.record_login(email=email, login_type="guest", user_id=guest_id, ip_address=ip, user_agent=ua)
+    user = {
+        "id": guest_id,
+        "email": "Guest Explorer",
+        "full_name": "Guest Seeker",
+        "role": "guest",
+        "is_guest": True,
+        "provider": "guest"
+    }
+    return JSONResponse({"success": True, "user": user, "record": rec})
+
+
+@router.post("/api/auth/google-login")
+async def api_google_login(request: Request):
+    body = await request.json()
+    email = (body.get("email") or "").strip()
+    if not email:
+        return JSONResponse({"success": False, "message": "Email is required"}, status_code=400)
+    full_name = body.get("full_name") or email.split("@")[0].capitalize()
+    avatar_url = body.get("avatar_url") or ""
+    ip = request.client.host if request.client else "127.0.0.1"
+    ua = request.headers.get("user-agent", "")
+
+    user = db.upsert_user(
+        email=email,
+        full_name=full_name,
+        role="jobseeker",
+        avatar_url=avatar_url,
+        provider="google"
+    )
+    rec = db.record_login(email=email, login_type="google", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
+    return JSONResponse({"success": True, "user": user, "record": rec})
+
+
+@router.post("/api/auth/login")
+async def api_email_login(request: Request):
+    body = await request.json()
+    email = (body.get("email") or "").strip()
+    password = body.get("password") or ""
+    if not email or not password:
+        return JSONResponse({"success": False, "message": "Email and password are required"}, status_code=400)
+    ip = request.client.host if request.client else "127.0.0.1"
+    ua = request.headers.get("user-agent", "")
+
+    user = db.get_user(email)
+    if not user:
+        user = db.upsert_user(email=email, full_name=email.split("@")[0].capitalize(), provider="email")
+    rec = db.record_login(email=email, login_type="user", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
+    return JSONResponse({"success": True, "user": user, "record": rec})
+
+
+@router.get("/api/auth/activity")
+def api_auth_activity(limit: int = 50):
+    return JSONResponse({"activity": db.list_login_activity(limit=limit)})
 
 
 def init_app(app):

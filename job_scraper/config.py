@@ -22,6 +22,25 @@ class ScraperConfig:
     browser_timeout: int = 60
     headless: bool = True
     
+    # Browser viewport & behavior (fixes dropdown visibility)
+    browser_viewport_width: int = 1920
+    browser_viewport_height: int = 1080
+    browser_user_agent: str = ""  # Empty = use default
+    browser_locale: str = "en-US"
+    browser_timezone: str = "America/Los_Angeles"
+    browser_args: List[str] = None  # Extra Chrome args
+    
+    # Page interaction settings
+    wait_for_network_idle: bool = True
+    wait_after_navigation: float = 2.0  # seconds
+    auto_handle_cookies: bool = True
+    auto_handle_modals: bool = True
+    
+    # Dropdown/filter handling
+    click_dropdowns: bool = True
+    expand_all_filters: bool = True
+    scroll_to_load: bool = True
+    
     # Storage
     output_dir: str = "data"
     database_url: Optional[str] = None  # e.g., "postgresql://user:pass@localhost/jobs"
@@ -40,6 +59,15 @@ class ScraperConfig:
             self.company_sources = [
                 "https://raw.githubusercontent.com/trimstray/the-book-of-secret-knowledge/master/lists/company-career-pages.md",
                 "https://github.com/jobbole/awesome-python-cn/blob/master/README.md",
+            ]
+        if self.browser_args is None:
+            self.browser_args = [
+                "--disable-blink-features=AutomationControlled",
+                "--disable-dev-shm-usage",
+                "--no-sandbox",
+                "--disable-setuid-sandbox",
+                "--disable-web-security",
+                "--disable-features=IsolateOrigins,site-per-process",
             ]
 
 
@@ -256,6 +284,17 @@ def get_config() -> ScraperConfig:
         request_timeout=int(os.getenv("SCRAPER_TIMEOUT", "30")),
         use_browser=os.getenv("SCRAPER_USE_BROWSER", "true").lower() == "true",
         headless=os.getenv("SCRAPER_HEADLESS", "true").lower() == "true",
+        browser_viewport_width=int(os.getenv("SCRAPER_VIEWPORT_WIDTH", "1920")),
+        browser_viewport_height=int(os.getenv("SCRAPER_VIEWPORT_HEIGHT", "1080")),
+        browser_locale=os.getenv("SCRAPER_LOCALE", "en-US"),
+        browser_timezone=os.getenv("SCRAPER_TIMEZONE", "America/Los_Angeles"),
+        wait_for_network_idle=os.getenv("SCRAPER_WAIT_NETWORK", "true").lower() == "true",
+        wait_after_navigation=float(os.getenv("SCRAPER_WAIT_NAV", "2.0")),
+        auto_handle_cookies=os.getenv("SCRAPER_HANDLE_COOKIES", "true").lower() == "true",
+        auto_handle_modals=os.getenv("SCRAPER_HANDLE_MODALS", "true").lower() == "true",
+        click_dropdowns=os.getenv("SCRAPER_CLICK_DROPDOWNS", "true").lower() == "true",
+        expand_all_filters=os.getenv("SCRAPER_EXPAND_FILTERS", "true").lower() == "true",
+        scroll_to_load=os.getenv("SCRAPER_SCROLL_LOAD", "true").lower() == "true",
         output_dir=os.getenv("SCRAPER_OUTPUT_DIR", "data"),
         database_url=os.getenv("DATABASE_URL"),
         proxy_url=os.getenv("PROXY_URL"),

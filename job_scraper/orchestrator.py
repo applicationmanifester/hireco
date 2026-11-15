@@ -245,6 +245,17 @@ class JobScraperOrchestrator:
             pass
         return ""
     
+    def _create_context(self, company: Company) -> ScraperContext:
+        """Create scraper context for testing."""
+        import asyncio
+        return ScraperContext(
+            config=self.config,
+            session=self.session,
+            company=company,
+            semaphore=asyncio.Semaphore(1),
+            stats={},
+        )
+    
     def get_stats(self) -> Dict[str, Any]:
         """Get current statistics."""
         return self.stats.to_dict()

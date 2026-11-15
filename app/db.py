@@ -19,12 +19,35 @@ import sqlite3
 import threading
 import uuid
 from datetime import datetime, timezone
+from dotenv import load_dotenv
+
+load_dotenv()
 
 logger = logging.getLogger(__name__)
 
 _DEFAULT_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hireco.db")
 DB_PATH = os.environ.get("HIRECO_DB_PATH", _DEFAULT_PATH)
 _LOCK = threading.Lock()
+
+# ---------------------------------------------------------------------------
+# Supabase Integration (PostgreSQL cloud database)
+# ---------------------------------------------------------------------------
+SUPABASE_URL = os.environ.get("SUPABASE_URL")
+SUPABASE_KEY = os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+
+_supabase_client = None
+if SUPABASE_URL and SUPABASE_KEY:
+    try:
+        from supabase import create_client, Client
+        _supabase_client: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
+        logger.info("Connected to Supabase PostgreSQL at: %s", SUPABASE_URL)
+    except Exception as e:
+        logger.warning("Could not initialize Supabase client: %s", e)
+
+
+def get_supabase_client():
+    """Return the active Supabase client instance if configured, else None."""
+    return _supabase_client
 
 
 def _utcnow() -> str:
@@ -55,12 +78,26 @@ def init_db() -> None:
 CREATE TABLE IF NOT EXISTS users (
     id               INTEGER PRIMARY KEY AUTOINCREMENT,
     email            TEXT NOT NULL UNIQUE,
-    password_hash    TEXT NOT NULL,
+    password_hash    TEXT NOT NULL DEFAULT '',
     full_name        TEXT DEFAULT '',
     role             TEXT NOT NULL DEFAULT 'jobseeker',
+    avatar_url       TEXT DEFAULT '',
+    provider         TEXT DEFAULT 'email',
     is_active        INTEGER NOT NULL DEFAULT 1,
-    created_at       TEXT NOT NULL
+    created_at       TEXT NOT NULL,
+    last_login_at    TEXT DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS login_activity (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id          TEXT DEFAULT '',
+    email            TEXT NOT NULL,
+    login_type       TEXT NOT NULL DEFAULT 'user',
+    ip_address       TEXT DEFAULT '',
+    user_agent       TEXT DEFAULT '',
+    logged_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_activity_email ON login_activity(email);
+CREATE INDEX IF NOT EXISTS idx_login_activity_time ON login_activity(logged_at);
 CREATE TABLE IF NOT EXISTS posted_jobs (
     uid              TEXT PRIMARY KEY,
     title            TEXT NOT NULL,
@@ -121,6 +158,11 @@ CREATE TABLE IF NOT EXISTS tracked_jobs (
 CREATE INDEX IF NOT EXISTS idx_tracked_status ON tracked_jobs(status);
 CREATE INDEX IF NOT EXISTS idx_saved_searches_active ON saved_searches(active);
             """)
+            for col_def in ("avatar_url TEXT DEFAULT ''", "provider TEXT DEFAULT 'email'", "last_login_at TEXT DEFAULT ''"):
+                try:
+                    conn.execute(f"ALTER TABLE users ADD COLUMN {col_def}")
+                except Exception:
+                    pass
             conn.commit()
         finally:
             conn.close()
@@ -130,6 +172,19 @@ CREATE INDEX IF NOT EXISTS idx_saved_searches_active ON saved_searches(active);
 # Posted jobs
 
 def load_posted_jobs() -> List[Dict[str, Any]]:
+    # 1. Try fetching from Supabase if configured
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("posted_jobs").select("*").order("created_at", desc=True).execute()
+            if res.data:
+                return [
+                    {k: (bool(v) if k in ("verified", "promoted") else v) for k, v in row.items()}
+                    for row in res.data
+                ]
+        except Exception as e:
+            logger.warning("Supabase load_posted_jobs error (fallback to SQLite): %s", e)
+
+    # 2. Fallback to local SQLite
     with _LOCK:
         conn = _connect()
         try:
@@ -140,6 +195,34 @@ def load_posted_jobs() -> List[Dict[str, Any]]:
 
 
 def add_posted_job(job: Dict[str, Any]) -> Dict[str, Any]:
+    # 1. Sync to Supabase if configured
+    if _supabase_client:
+        try:
+            payload = {
+                "uid": job.get("uid"),
+                "title": job.get("title", ""),
+                "company": job.get("company", ""),
+                "location": job.get("location", ""),
+                "job_type": job.get("job_type", "full-time"),
+                "work_mode": job.get("work_mode", "onsite"),
+                "category": job.get("category", "other"),
+                "salary": job.get("salary", ""),
+                "description": job.get("description", ""),
+                "url": job.get("url", "#"),
+                "source": job.get("source", "employer"),
+                "posted_date": job.get("posted_date", ""),
+                "skills": job.get("skills", ""),
+                "website": job.get("website", ""),
+                "contact_email": job.get("contact_email", ""),
+                "verified": bool(job.get("verified", False)),
+                "promoted": bool(job.get("promoted", False)),
+            }
+            _supabase_client.table("posted_jobs").upsert(payload, on_conflict="uid").execute()
+            logger.info("Synced posted job to Supabase: %s (%s)", job.get("uid"), job.get("title"))
+        except Exception as e:
+            logger.warning("Supabase add_posted_job error (fallback to SQLite): %s", e)
+
+    # 2. Always persist to local SQLite
     with _LOCK:
         conn = _connect()
         try:
@@ -351,6 +434,151 @@ def counts() -> Dict[str, int]:
                 "saved_searches": conn.execute("SELECT COUNT(*) FROM saved_searches").fetchone()[0],
                 "tracked_jobs": conn.execute("SELECT COUNT(*) FROM tracked_jobs").fetchone()[0],
                 "users": conn.execute("SELECT COUNT(*) FROM users").fetchone()[0],
+                "login_activity": conn.execute("SELECT COUNT(*) FROM login_activity").fetchone()[0],
             }
         finally:
             conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Login Activity Tracking & User Management (Supabase + SQLite Dual Sync)
+# ---------------------------------------------------------------------------
+
+def record_login(
+    email: str,
+    login_type: str = "user",
+    user_id: str = "",
+    ip_address: str = "",
+    user_agent: str = ""
+) -> Dict[str, Any]:
+    """Record a user or guest login event in Supabase and SQLite audit log."""
+    now = _utcnow()
+    record = {
+        "email": email or "guest@hireco.internal",
+        "login_type": login_type,
+        "user_id": str(user_id or ""),
+        "ip_address": ip_address or "",
+        "user_agent": (user_agent or "")[:250],
+        "logged_at": now,
+    }
+
+    # 1. Supabase Cloud Sync
+    if _supabase_client:
+        try:
+            _supabase_client.table("login_activity").insert(record).execute()
+        except Exception as e:
+            logger.warning("Supabase record_login failed: %s", e)
+
+    # 2. SQLite local fallback & persistence
+    with _LOCK:
+        conn = _connect()
+        try:
+            cur = conn.execute(
+                """INSERT INTO login_activity (user_id, email, login_type, ip_address, user_agent, logged_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (record["user_id"], record["email"], record["login_type"], record["ip_address"], record["user_agent"], record["logged_at"]),
+            )
+            conn.commit()
+            record["id"] = cur.lastrowid
+        finally:
+            conn.close()
+
+    logger.info("Recorded login event: %s (%s) from %s", record["email"], login_type, ip_address)
+    return record
+
+
+def list_login_activity(limit: int = 50) -> List[Dict[str, Any]]:
+    """Return recent user and guest login activity from Supabase (or SQLite fallback)."""
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("login_activity").select("*").order("logged_at", desc=True).limit(limit).execute()
+            if res.data:
+                return res.data
+        except Exception as e:
+            logger.warning("Supabase list_login_activity failed: %s", e)
+
+    with _LOCK:
+        conn = _connect()
+        try:
+            rows = conn.execute(
+                "SELECT * FROM login_activity ORDER BY logged_at DESC LIMIT ?", (limit,)
+            ).fetchall()
+            return [dict(r) for r in rows]
+        finally:
+            conn.close()
+
+
+def upsert_user(
+    email: str,
+    full_name: str = "",
+    password_hash: str = "",
+    role: str = "jobseeker",
+    avatar_url: str = "",
+    provider: str = "email"
+) -> Dict[str, Any]:
+    """Create or update a user profile in Supabase and SQLite."""
+    now = _utcnow()
+    user_data = {
+        "email": email,
+        "full_name": full_name,
+        "role": role,
+        "avatar_url": avatar_url,
+        "provider": provider,
+        "last_login_at": now,
+        "is_active": True,
+    }
+
+    # 1. Supabase Cloud Sync
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("users").upsert(user_data, on_conflict="email").execute()
+            if res.data:
+                user_data = res.data[0]
+        except Exception as e:
+            logger.warning("Supabase upsert_user failed: %s", e)
+
+    # 2. SQLite local sync
+    with _LOCK:
+        conn = _connect()
+        try:
+            row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
+            if row:
+                conn.execute(
+                    """UPDATE users SET full_name = ?, avatar_url = ?, provider = ?, last_login_at = ?
+                       WHERE email = ?""",
+                    (full_name, avatar_url, provider, now, email),
+                )
+                user_id = row[0]
+            else:
+                cur = conn.execute(
+                    """INSERT INTO users (email, password_hash, full_name, role, avatar_url, provider, is_active, created_at, last_login_at)
+                       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)""",
+                    (email, password_hash, full_name, role, avatar_url, provider, now, now),
+                )
+                user_id = cur.lastrowid
+            conn.commit()
+            user_data["id"] = user_id
+        finally:
+            conn.close()
+
+    return user_data
+
+
+def get_user(email: str) -> Optional[Dict[str, Any]]:
+    """Retrieve user by email from Supabase or SQLite."""
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("users").select("*").eq("email", email).limit(1).execute()
+            if res.data:
+                return res.data[0]
+        except Exception:
+            pass
+
+    with _LOCK:
+        conn = _connect()
+        try:
+            row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+            return dict(row) if row else None
+        finally:
+            conn.close()
+

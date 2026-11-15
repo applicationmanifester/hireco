@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Query, Depends
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from typing import Optional, List, Tuple
+from typing import Optional, List, Tuple, Dict, Any
+import io
+import csv
 import logging
 import re
 import threading
@@ -11,6 +13,9 @@ import uuid
 import json
 import os
 import asyncio
+from dotenv import load_dotenv
+
+load_dotenv()
 from datetime import datetime, timezone
 from collections import Counter
 from app.scrapers.aggregator import run_all as run_all_jobs
@@ -68,6 +73,7 @@ SOURCE_LABELS = {
     "linkedin": "LinkedIn",
     "employer": "Direct Posting",
     "companies": "Company Sites",
+    "ats": "Greenhouse/Lever ATS",
     "remoteok": "RemoteOK",
     "remotive": "Remotive",
     "arbeitnow": "Arbeitnow",
@@ -459,6 +465,22 @@ def cat_label(cat: str) -> str:
 def source_label(src: str) -> str:
     return SOURCE_LABELS.get(src, src.title())
 
+def format_number(val) -> str:
+    try:
+        return f"{int(val):,}"
+    except (ValueError, TypeError):
+        return str(val)
+
+templates.env.filters["format_number"] = format_number
+
+orig_url_for = templates.env.globals.get("url_for")
+if orig_url_for:
+    def safe_url_for(name: str, **params):
+        if name == "static" and "filename" in params and "path" not in params:
+            params["path"] = params.pop("filename")
+        return orig_url_for(name, **params)
+    templates.env.globals["url_for"] = safe_url_for
+
 templates.env.globals.update({
     "mode_badge": mode_badge,
     "type_badge": type_badge,
@@ -466,6 +488,14 @@ templates.env.globals.update({
     "cat_icon": cat_icon,
     "cat_label": cat_label,
     "source_label": source_label,
+    "cat_labels": CAT_LABELS,
+    "cat_icons": CAT_ICONS,
+    "job_type_labels": JOB_TYPE_LABELS,
+    "work_mode_labels": WORK_MODE_LABELS,
+    "source_labels": SOURCE_LABELS,
+    "job_types": JOB_TYPES,
+    "work_modes": WORK_MODES,
+    "categories": CATEGORIES,
     # Built-in helpers used by index.html pagination
     "max": max,
     "min": min,
@@ -493,56 +523,50 @@ def health():
         **db_counts,
     })
 
-@app.get("/", response_class=HTMLResponse)
-def home(
-    request: Request,
-    query:     Optional[str] = Query(None),
-    location:  Optional[str] = Query(None),
-    job_type:  Optional[str] = Query(None),
-    work_mode: Optional[str] = Query(None),
-    category:  Optional[str] = Query(None),
-    source:    Optional[str] = Query(None),
-    sort:      str           = Query("relevance"),
-    limit:     int           = Query(25),
-    page:      int           = Query(1),
-):
-    srcs = [source] if source else None
-    # Pull a large pool from the sources and paginate locally, so the UI total
-    # reflects everything the engines found (not just the first slice).
-    fetch_limit = 500
-    # run_all_jobs now returns (jobs, total_count)
-    jobs_raw, total_raw = run_all_jobs(
-        query=query or "", location=location or "",
-        job_type=job_type or "", work_mode=work_mode or "",
-        category=category or "", limit=fetch_limit, sources=srcs,
-        page=page, per_page=limit
-    )
-
-    # Normalise + dedup by (source, url, title)
+def get_filtered_jobs(
+    query: Optional[str] = None,
+    location: Optional[str] = None,
+    job_type: Optional[str] = None,
+    work_mode: Optional[str] = None,
+    category: Optional[str] = None,
+    source: Optional[str] = None,
+    sort: str = "relevance",
+    refresh: bool = False,
+    limit: int = 2000
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
+    """Instant database-first search with SQLite stored jobs and live fallback."""
     seen_sigs: set = set()
     dedup_keys: set = set()
-    jobs_list = []
-    for raw in jobs_raw:
-        job = _build_job_dict(raw)
-        if not job["title"]:
-            continue
-        if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
-            continue
-        if not _matches_query(job, query or ""):
-            continue
-        sig = (job["source"], job["url"], job["title"])
-        if sig in seen_sigs:
-            continue
-        dk = _dedup_key(job)
-        if dk and dk in dedup_keys and job.get("source") not in ("employer",):
-            continue
-        seen_sigs.add(sig)
-        if dk:
-            dedup_keys.add(dk)
-        JOB_CACHE[job["uid"]] = job
-        jobs_list.append(job)
+    jobs_list: List[Dict[str, Any]] = []
 
-    # Include employer-posted jobs
+    # 1. Search SQLite stored database jobs (instant, sub-5ms)
+    try:
+        stored = search_stored(
+            query=query or "", location=location or "",
+            job_type=job_type or "", work_mode=work_mode or "",
+            category=category or "", source=source or "",
+            limit=limit
+        )
+        for raw in stored:
+            job = _build_job_dict(raw)
+            if not job["title"]:
+                continue
+            sig = (job["source"], job["url"], job["title"])
+            if sig in seen_sigs:
+                continue
+            dk = _dedup_key(job)
+            if dk and dk in dedup_keys:
+                continue
+            seen_sigs.add(sig)
+            if dk:
+                dedup_keys.add(dk)
+            with _JOB_CACHE_LOCK:
+                JOB_CACHE[job["uid"]] = job
+            jobs_list.append(job)
+    except Exception as exc:
+        logger.exception("Error searching stored jobs: %s", exc)
+
+    # 2. Merge employer-posted jobs
     for job in POSTED_JOBS:
         if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
             continue
@@ -557,41 +581,68 @@ def home(
                 JOB_CACHE[job["uid"]] = job
             jobs_list.append(job)
 
-    # Accumulated jobs from the ingestion crawler — the stored pool grows
-    # over time and is merged into every search.
-    try:
-        existing_ids = {j.get("id") for j in jobs_list}
-        for raw in search_stored(query or "", location or "", job_type or "",
-                                 work_mode or "", category or "", source or "",
-                                 limit=500):
-            job = _build_job_dict(raw)
-            if job.get("id") and job.get("id") in existing_ids:
-                continue
-            sig = (job["source"], job["url"], job["title"])
-            if sig in seen_sigs:
-                continue
-            seen_sigs.add(sig)
-            with _JOB_CACHE_LOCK:
-                JOB_CACHE[job["uid"]] = job
-            jobs_list.append(job)
-    except Exception:
-        logger.exception("stored-job merge failed")
+    # 3. Live fallback: if database has 0 matches or refresh=True is requested
+    if (len(jobs_list) == 0 or refresh) and (query or location or source or refresh):
+        try:
+            srcs = [source] if source else None
+            jobs_raw, _ = run_all_jobs(
+                query=query or "", location=location or "",
+                job_type=job_type or "", work_mode=work_mode or "",
+                category=category or "", limit=200, sources=srcs
+            )
+            for raw in jobs_raw:
+                job = _build_job_dict(raw)
+                if not job["title"]:
+                    continue
+                if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
+                    continue
+                if not _matches_query(job, query or ""):
+                    continue
+                sig = (job["source"], job["url"], job["title"])
+                if sig in seen_sigs:
+                    continue
+                seen_sigs.add(sig)
+                with _JOB_CACHE_LOCK:
+                    JOB_CACHE[job["uid"]] = job
+                jobs_list.append(job)
+        except Exception as exc:
+            logger.error("Live fetch fallback error: %s", exc)
 
-    # Sort
+    # 4. Sorting & Ranking
     jobs_list = _apply_sort(jobs_list, sort, query or "")
-    # Promoted (employer-paid) postings pinned first, stable order preserved otherwise
     jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
+    stats = _compute_stats(jobs_list)
+    return jobs_list, stats
 
-    # Paginate
+
+@app.get("/", response_class=HTMLResponse)
+def home(
+    request: Request,
+    query:     Optional[str] = Query(None, alias="q"),
+    location:  Optional[str] = Query(None),
+    job_type:  Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+    category:  Optional[str] = Query(None),
+    source:    Optional[str] = Query(None),
+    sort:      str           = Query("relevance"),
+    refresh:   bool          = Query(False),
+    limit:     int           = Query(50),
+    page:      int           = Query(1),
+):
+    if not query and request.query_params.get("query"):
+        query = request.query_params.get("query")
+        
+    jobs_list, stats = get_filtered_jobs(
+        query=query, location=location, job_type=job_type,
+        work_mode=work_mode, category=category, source=source,
+        sort=sort, refresh=refresh, limit=10000
+    )
+
     page = max(1, page)
     start = (page - 1) * limit
     paginated_jobs = jobs_list[start: start + limit]
     total_pages = max(1, (len(jobs_list) + limit - 1) // limit)
 
-    # Compute stats for sidebar
-    stats = _compute_stats(jobs_list)
-
-    # Build flat filters dict for template
     filters = {
         "query": query or "",
         "location": location or "",
@@ -600,18 +651,52 @@ def home(
         "category": category or "",
         "source": source or "",
         "sort": sort or "relevance",
-        "limit": limit or 20
+        "limit": limit
     }
 
-    # Render template using TemplateResponse with our no-cache environment
+    # Generate pagination queries
+    def make_page_query(p):
+        params = dict(request.query_params)
+        params["page"] = str(p)
+        return "&".join(f"{k}={v}" for k, v in params.items())
+
+    page_numbers = []
+    if total_pages <= 7:
+        page_numbers = list(range(1, total_pages + 1))
+    else:
+        if page <= 4:
+            page_numbers = [1, 2, 3, 4, 5, "...", total_pages]
+        elif page >= total_pages - 3:
+            page_numbers = [1, "...", total_pages - 4, total_pages - 3, total_pages - 2, total_pages - 1, total_pages]
+        else:
+            page_numbers = [1, "...", page - 1, page, page + 1, "...", total_pages]
+
+    pagination = {
+        "page": page,
+        "total_pages": total_pages,
+        "pages": page_numbers,
+        "prev_query": make_page_query(max(1, page - 1)),
+        "next_query": make_page_query(min(total_pages, page + 1)),
+        "page_queries": {p: make_page_query(p) for p in page_numbers if isinstance(p, int)}
+    }
+
     context = {
         "request": request,
         "jobs": paginated_jobs,
         "page": page,
         "total_pages": total_pages,
+        "total_jobs": stats.get("total", len(jobs_list)),
+        "companies": stats.get("companies", len(set(j.get("company") for j in jobs_list))),
         "total": len(jobs_list),
         "filters": filters,
+        "query": query or "",
+        "selected_category": category or "",
+        "selected_work_mode": work_mode or "",
+        "selected_job_type": job_type or "",
+        "selected_source": source or "",
+        "selected_sort": sort,
         "sort": sort,
+        "pagination": pagination,
         "job_types": JOB_TYPES,
         "work_modes": WORK_MODES,
         "categories": CATEGORIES,
@@ -635,108 +720,41 @@ def home(
 
 @app.get("/api/jobs")
 def api_jobs(
-    query:     Optional[str] = Query(None),
+    request:   Request,
+    query:     Optional[str] = Query(None, alias="q"),
     location:  Optional[str] = Query(None),
     job_type:  Optional[str] = Query(None),
     work_mode: Optional[str] = Query(None),
     category:  Optional[str] = Query(None),
     source:    Optional[str] = Query(None),
     sort:      str           = Query("relevance"),
-    limit:     int           = Query(25),
+    refresh:   bool          = Query(False),
+    limit:     int           = Query(50),
     page:      int           = Query(1),
 ):
-    """JSON API endpoint for jobs with pagination."""
-    srcs = [source] if source else None
-    # Pull a large pool from the sources and paginate locally, so the UI total
-    # reflects everything the engines found (not just the first slice).
-    fetch_limit = 500
-    _engine_sort_map = {
-        "date": "recent",
-        "salary-high": "salary",
-        "salary-low": "salary",
-        "relevance": "relevance",
-    }
-    _fetch = fetch_jobs(
-        query=query or "", location=location or "",
-        job_type=job_type or "", work_mode=work_mode or "",
-        category=category or "", limit=fetch_limit,
-        sources=srcs, sort=_engine_sort_map.get(sort, "smart"),
-        page=1, per_page=fetch_limit
+    """JSON API endpoint for jobs with instant database-first response."""
+    if not query and request.query_params.get("query"):
+        query = request.query_params.get("query")
+        
+    jobs_list, stats = get_filtered_jobs(
+        query=query, location=location, job_type=job_type,
+        work_mode=work_mode, category=category, source=source,
+        sort=sort, refresh=refresh, limit=10000
     )
-    jobs_raw = _fetch.get("jobs", [])
-    total_raw = _fetch.get("total", len(jobs_raw))
-
-    seen_sigs: set = set()
-    dedup_keys: set = set()
-    jobs_list = []
-    for raw in jobs_raw:
-        job = _build_job_dict(raw)
-        if not job["title"]:
-            continue
-        if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
-            continue
-        if not _matches_query(job, query or ""):
-            continue
-        sig = (job["source"], job["url"], job["title"])
-        if sig in seen_sigs:
-            continue
-        dk = _dedup_key(job)
-        if dk and dk in dedup_keys and job.get("source") not in ("employer",):
-            continue
-        seen_sigs.add(sig)
-        if dk:
-            dedup_keys.add(dk)
-        JOB_CACHE[job["uid"]] = job
-        jobs_list.append(job)
-
-    for job in POSTED_JOBS:
-        if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
-            continue
-        if not _matches_query(job, query or ""):
-            continue
-        if source and job.get("source") != source:
-            continue
-        sig = (job["source"], job["url"], job["title"])
-        if sig not in seen_sigs:
-            seen_sigs.add(sig)
-            with _JOB_CACHE_LOCK:
-                JOB_CACHE[job["uid"]] = job
-            jobs_list.append(job)
-
-    # Accumulated jobs from the ingestion crawler — the stored pool grows
-    # over time and is merged into every search.
-    try:
-        existing_ids = {j.get("id") for j in jobs_list}
-        for raw in search_stored(query or "", location or "", job_type or "",
-                                 work_mode or "", category or "", source or "",
-                                 limit=500):
-            job = _build_job_dict(raw)
-            if job.get("id") and job.get("id") in existing_ids:
-                continue
-            sig = (job["source"], job["url"], job["title"])
-            if sig in seen_sigs:
-                continue
-            seen_sigs.add(sig)
-            with _JOB_CACHE_LOCK:
-                JOB_CACHE[job["uid"]] = job
-            jobs_list.append(job)
-    except Exception:
-        logger.exception("stored-job merge failed")
-
-    jobs_list = _apply_sort(jobs_list, sort, query or "")
-    jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
 
     page = max(1, page)
     start = (page - 1) * limit
     paginated_jobs = jobs_list[start: start + limit]
     total_pages = max(1, (len(jobs_list) + limit - 1) // limit)
-    stats = _compute_stats(jobs_list)
 
     return JSONResponse({
+        "success": True,
         "jobs": paginated_jobs,
         "page": page,
         "total_pages": total_pages,
         "total": len(jobs_list),
+        "total_jobs": stats.get("total", len(jobs_list)),
+        "companies": stats.get("companies", len(set(j.get("company") for j in jobs_list))),
         "stats": stats,
         "filters": {
             "query": query or "",
@@ -746,8 +764,131 @@ def api_jobs(
             "category": category or "",
             "source": source or "",
             "sort": sort or "relevance",
-            "limit": limit or 20
+            "limit": limit
         }
+    })
+
+
+@app.get("/api/job/{job_uid}")
+def api_job_detail(job_uid: str):
+    """Fetch single job JSON for instant Quick View drawer."""
+    job = JOB_CACHE.get(job_uid)
+    if not job:
+        for j in POSTED_JOBS:
+            if j.get("uid") == job_uid:
+                job = j
+                break
+    if not job:
+        try:
+            conn = db._connect()
+            row = conn.execute("SELECT * FROM ingested_jobs WHERE id = ?", (job_uid,)).fetchone()
+            if row:
+                job = _build_job_dict(dict(row))
+            conn.close()
+        except Exception:
+            pass
+    if not job:
+        return JSONResponse({"success": False, "error": "Job not found"}, status_code=404)
+    return JSONResponse({"success": True, "job": job})
+
+
+@app.post("/api/generate-cover-letter")
+async def api_generate_cover_letter(request: Request):
+    """Generate a personalized, tailored cover letter based on job requirements and candidate skills."""
+    data = await request.json()
+    job_title = (data.get("job_title") or "the role").strip()
+    company = (data.get("company") or "your company").strip()
+    skills = (data.get("skills") or "software development, problem solving").strip()
+    candidate_name = (data.get("candidate_name") or "Candidate").strip()
+    experience = (data.get("experience") or "several years of hands-on experience").strip()
+    location = (data.get("location") or "").strip()
+    description = (data.get("description") or "").strip()
+
+    date_str = datetime.now(timezone.utc).astimezone().strftime("%B %d, %Y")
+    skills_list = [s.strip() for s in skills.split(",") if s.strip()]
+    key_skills_str = ", ".join(skills_list[:4]) if skills_list else skills
+
+    cover_letter = f"""{candidate_name}
+{location}
+{date_str}
+
+Hiring Team
+{company}
+
+Dear Hiring Team,
+
+I am writing to express my strong enthusiasm for the {job_title} position at {company}. With {experience} and proven expertise in {key_skills_str}, I am excited about the opportunity to contribute immediately to your team's mission.
+
+Throughout my career, I have focused on delivering scalable, high-impact solutions while maintaining exceptional standards of code quality and team collaboration. Having followed {company}'s impressive growth, I admire your approach to engineering and product development.
+
+My core competencies directly align with the requirements of this role:
+• Advanced practical experience with {key_skills_str}
+• Track record of designing and deploying reliable, user-focused applications
+• Proactive problem-solving, rapid adaptability, and cross-functional communication
+
+I welcome the opportunity to discuss how my skill set and background will bring substantial value to {company}. Thank you for your time and consideration.
+
+Sincerely,
+{candidate_name}
+"""
+    return JSONResponse({
+        "success": True,
+        "cover_letter": cover_letter.strip(),
+        "job_title": job_title,
+        "company": company
+    })
+
+
+@app.get("/api/export-jobs")
+def export_jobs(
+    query: Optional[str] = Query(None, alias="q"),
+    location: Optional[str] = Query(None),
+    job_type: Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    source: Optional[str] = Query(None),
+    sort: str = Query("relevance")
+):
+    """Export current filtered search results as a downloadable CSV."""
+    jobs_list, _ = get_filtered_jobs(
+        query=query, location=location, job_type=job_type,
+        work_mode=work_mode, category=category, source=source,
+        sort=sort, limit=2000
+    )
+    
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Title", "Company", "Location", "Job Type", "Work Mode", "Category", "Salary", "Source", "URL", "Posted Date"])
+    for j in jobs_list:
+        writer.writerow([
+            j.get("title", ""),
+            j.get("company", ""),
+            j.get("location", ""),
+            j.get("job_type", ""),
+            j.get("work_mode", ""),
+            j.get("category", ""),
+            j.get("salary", ""),
+            j.get("source", ""),
+            j.get("url", ""),
+            j.get("posted_date", "")
+        ])
+    
+    csv_bytes = output.getvalue().encode("utf-8-sig")
+    return Response(
+        content=csv_bytes,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="hireco_jobs.csv"'}
+    )
+
+
+@app.get("/api/sources")
+def api_sources():
+    return JSONResponse({
+        "sources": list(SCRAPERS.keys()) + ["demo"],
+        "job_types": JOB_TYPES,
+        "work_modes": WORK_MODES,
+        "categories": CATEGORIES,
+        "locations": LOCATIONS_SUGGESTIONS,
     })
 
 

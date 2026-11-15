@@ -1,76 +1,47 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>{{ company.name }} – Jobs at {{ company.name }} | Hireco</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-    body { font-family: 'Inter', sans-serif; }
-    .job-card { animation: fadeInUp 0.35s ease both; }
-    @keyframes fadeInUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+{% extends "base.html" %}
 
-<!-- Header -->
-<header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="flex items-center justify-between h-16">
-      <a href="/" class="flex items-center gap-2 font-extrabold text-xl text-blue-600 tracking-tight">
-        <i class="fa-solid fa-briefcase text-blue-500"></i> Hireco
-      </a>
-      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
-        <a href="/" class="hover:text-blue-600">Live Jobs</a>
-        <a href="/salaries" class="hover:text-blue-600">Salaries</a>
-        <a href="/post-job" class="bg-gradient-to-r from-blue-600 to-blue-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Post a Job</a>
-      </nav>
-    </div>
-  </div>
-</header>
+{% block title %}{{ company.name }} – Jobs at {{ company.name }} | Hireco{% endblock %}
 
+{% block description %}Explore {{ company.total_jobs }} open positions at {{ company.name }}. {{ company.industry or 'Technology' }} company with {{ company.size or '100-500' }} employees.{% endblock %}
+
+{% block content %}
 <!-- Company Header -->
-<section class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white py-16 px-4">
-  <div class="max-w-7xl mx-auto">
+<section class="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white py-16 px-4" aria-labelledby="company-name">
+  <div class="container">
     <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
       <div>
-        <div class="flex items-center gap-3 mb-4">
-          <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur">
+        <div class="flex items-center gap-4 mb-4">
+          <div class="w-16 h-16 rounded-2xl bg-white/20 flex items-center justify-center backdrop-blur flex-shrink-0">
             <span class="text-4xl">{{ company.logo or '🏢' }}</span>
           </div>
           <div>
-            <h1 class="text-3xl md:text-4xl font-extrabold">{{ company.name }}</h1>
-            <p class="text-blue-100">{{ company.industry or 'Technology' }} • {{ company.size or '100-500' }} employees</p>
+            <h1 id="company-name" class="text-3xl md:text-4xl font-extrabold">{{ company.name }}</h1>
+            <p class="text-blue-100">{{ company.industry or 'Technology' }} · {{ company.size or '100-500' }} employees</p>
           </div>
         </div>
-        <p class="text-blue-100 max-w-2xl">{{ company.total_jobs }} open position{{ 's' if company.total_jobs != 1 else '' }} • Explore opportunities at {{ company.name }}</p>
+        <p class="text-blue-100 max-w-2xl">{{ company.total_jobs }} open position{{ 's' if company.total_jobs != 1 else '' }} · Explore opportunities at {{ company.name }}</p>
       </div>
-      <a href="/" class="bg-white/10 hover:bg-white/20 text-white font-semibold px-6 py-3 rounded-lg border border-white/20 transition-all backdrop-blur">
-        <i class="fa-solid fa-arrow-left mr-2"></i>Back to Jobs
-      </a>
+      <a href="/" class="btn btn-ghost" style="border-color: rgba(255,255,255,0.3); color: white;"><i class="fa-solid fa-arrow-left mr-2" aria-hidden="true"></i>Back to Jobs</a>
     </div>
   </div>
 </section>
 
 <!-- Stats Bar -->
-<div class="max-w-7xl mx-auto px-4 -mt-6 mb-8">
+<div class="container -mt-6 mb-10">
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="card card-elevated p-5">
       <p class="text-2xl font-bold text-slate-900">{{ stats.total }}</p>
       <p class="text-sm text-slate-500">Total Jobs</p>
     </div>
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="card card-elevated p-5">
       <p class="text-2xl font-bold text-blue-600">{{ stats.by_category | length }}</p>
       <p class="text-sm text-slate-500">Categories</p>
     </div>
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="card card-elevated p-5">
       <p class="text-2xl font-bold text-emerald-600">{{ stats.by_mode.remote or 0 }}</p>
       <p class="text-sm text-slate-500">Remote Jobs</p>
     </div>
-    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+    <div class="card card-elevated p-5">
       <p class="text-2xl font-bold text-amber-600">{{ stats.avg_salary }} LPA</p>
       <p class="text-sm text-slate-500">Avg Salary (est.)</p>
     </div>
@@ -78,57 +49,41 @@
 </div>
 
 <!-- Jobs List -->
-<main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
-  {% if jobs %}
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    {% for job in jobs %}
-    <div class="job-card group bg-white rounded-xl border border-slate-200 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:border-blue-200 overflow-hidden"
-         style="animation-delay: {{ loop.index0 * 40 }}ms"
-         onclick="window.open('{{ job.url }}', '_blank', 'noopener')">
-      <div class="p-5">
-        <div class="flex flex-wrap items-center gap-1.5 mb-3">
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium {{ job.cat_badge }}">
-            <i class="fa-solid {{ job.cat_icon }} text-xs"></i>
-            {{ cat_label(job.category) }}
-          </span>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium {{ job.mode_badge }}">
-            {% if job.work_mode == 'remote' %}<i class="fa-solid fa-laptop text-xs"></i>
-            {% elif job.work_mode == 'onsite' %}<i class="fa-solid fa-building text-xs"></i>
-            {% else %}<i class="fa-solid fa-code-branch text-xs"></i>{% endif %}
-            {{ work_mode_labels.get(job.work_mode, job.work_mode.title()) }}
-          </span>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium {{ job.type_badge }}">
-            {{ job_type_labels.get(job.job_type, job.job_type.title()) }}
-          </span>
+<main class="section pb-16">
+  <div class="container">
+    {% if jobs %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" role="list" aria-label="Jobs at {{ company.name }}">
+      {% for job in jobs %}
+      <article class="job-card" role="listitem" data-job-id="{{ job.uid }}" style="animation-delay: {{ loop.index0 * 40 }}ms">
+        <div class="job-card-header">
+          <div class="job-card-badges">
+            <span class="badge badge-{{ job.category|lower|replace(' ', '-')|default('other') }}"><i class="fa-solid {{ cat_icons.get(job.category|lower, 'fa-briefcase') }}" aria-hidden="true"></i> {{ cat_labels.get(job.category, job.category) }}</span>
+            <span class="badge badge-{{ job.work_mode|lower }}">{% if job.work_mode == 'remote' %}<i class="fa-solid fa-laptop" aria-hidden="true"></i>{% elif job.work_mode == 'onsite' %}<i class="fa-solid fa-building" aria-hidden="true"></i>{% else %}<i class="fa-solid fa-code-branch" aria-hidden="true"></i>{% endif %} {{ work_mode_labels.get(job.work_mode, job.work_mode) }}</span>
+            <span class="badge badge-{{ job.job_type|lower|replace(' ', '-') }}">{{ job_type_labels.get(job.job_type, job.job_type) }}</span>
+          </div>
         </div>
-        <h2 class="text-lg font-bold text-slate-900 leading-snug mb-1 group-hover:text-blue-700 transition-colors">{{ job.title }}</h2>
-        <div class="flex items-center gap-1.5 text-sm text-slate-500 mb-2">
-          {% if job.location %}<span><i class="fa-solid fa-location-dot text-xs mr-0.5"></i>{{ job.location }}</span>{% endif %}
-          {% if job.salary %}<span class="text-sm font-medium text-blue-600 ml-2">{{ job.salary }}</span>{% endif %}
+        <div class="card-body">
+          <h3 class="job-card-title"><a href="{{ job.url }}" target="_blank" rel="noopener" class="job-link">{{ job.title }}</a></h3>
+          <p class="job-card-company">{{ company.name }}</p>
+          <div class="job-card-meta">
+            {% if job.location %}<span class="job-card-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ job.location }}</span>{% endif %}
+            {% if job.salary %}<span class="job-card-meta-item job-card-salary"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i> {{ job.salary }}</span>{% endif %}
+          </div>
         </div>
-        {% if job.description %}
-        <p class="text-sm text-slate-600 line-clamp-3">{{ job.description[:200] }}{% if job.description|length > 200 %}...{% endif %}</p>
-        {% endif %}
-      </div>
+        <div class="job-card-footer">
+          <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm"><i class="fa-solid fa-external-link-alt" aria-hidden="true"></i> View Details</a>
+        </div>
+      </article>
+      {% endfor %}
     </div>
-    {% endfor %}
+    {% else %}
+    <div class="empty-state" role="status">
+      <div class="empty-state-icon"><i class="fa-solid fa-briefcase"></i></div>
+      <h3 class="empty-state-title">No open positions</h3>
+      <p class="empty-state-message">This company doesn't have any open positions at the moment.</p>
+      <a href="/companies" class="btn btn-primary">Browse Other Companies</a>
+    </div>
+    {% endif %}
   </div>
-  {% else %}
-  <div class="text-center py-16">
-    <i class="fa-solid fa-briefcase text-6xl text-slate-300 mb-4"></i>
-    <h2 class="text-xl font-semibold text-slate-700 mb-2">No open positions</h2>
-    <p class="text-slate-500">{{ company.name }} doesn't have any open positions at the moment.</p>
-    <a href="/" class="mt-4 inline-block bg-gradient-to-r from-blue-600 to-blue-500 text-white px-6 py-3 rounded-lg font-semibold">Browse all jobs</a>
-  </div>
-  {% endif %}
 </main>
-
-<!-- Footer -->
-<footer class="bg-slate-900 text-slate-400 py-10 px-4">
-  <div class="max-w-7xl mx-auto text-center text-sm">
-    <p>2024 Hireco. All rights reserved.</p>
-    <p class="mt-1">Built with love for job seekers across India</p>
-  </div>
-</footer>
-</body>
-</html>
+{% endblock %}

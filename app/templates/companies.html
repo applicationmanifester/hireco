@@ -1,37 +1,66 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Companies – Hireco</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>body{font-family:'Inter',sans-serif;}</style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
-<header class="bg-white border-b border-slate-200 shadow-sm">
-  <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-    <a href="/" class="flex items-center gap-2 font-extrabold text-xl text-blue-600"><i class="fa-solid fa-briefcase"></i> Hireco</a>
-    <a href="/" class="text-sm text-slate-600 hover:text-blue-600">← Back to jobs</a>
-  </div>
-</header>
-<main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
-  <h1 class="text-2xl font-bold mb-2">Companies</h1>
-  <p class="text-slate-500 mb-6">{{ companies|length }} companies · {{ total_jobs }} jobs</p>
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-    {% for name, jobs in companies %}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-      <h2 class="font-bold text-slate-900">{{ name }}</h2>
-      <p class="text-sm text-slate-500 mt-1">{{ jobs|length }} open role{{ 's' if jobs|length != 1 else '' }}</p>
-      <ul class="mt-3 space-y-1">
-        {% for j in jobs[:3] %}
-        <li class="text-sm text-blue-600 truncate">{{ j.title }}</li>
-        {% endfor %}
-      </ul>
+{% extends "base.html" %}
+
+{% block title %}Companies – Hireco{% endblock %}
+
+{% block description %}Browse companies hiring on Hireco. Explore open positions at top employers across India.{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
+      <div>
+        <h1 class="section-title">Companies</h1>
+        <p class="section-subtitle">{{ companies|length }} companies · {{ total_jobs }} open positions</p>
+      </div>
+      <a href="/" class="btn btn-secondary"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to Jobs</a>
     </div>
-    {% endfor %}
+
+    <!-- Companies Grid -->
+    {% if companies %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" role="list" aria-label="Companies">
+      {% for name, jobs in companies %}
+      <article class="card card-elevated" role="listitem">
+        <div class="card-body">
+          <div class="flex items-start justify-between gap-4 mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-950/70 flex items-center justify-center flex-shrink-0">
+                <i class="fa-solid fa-building text-blue-600 dark:text-blue-400 text-xl" aria-hidden="true"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-slate-900 dark:text-white text-truncate" style="max-width: 180px;">{{ name }}</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400">{{ jobs|length }} open role{{ 's' if jobs|length != 1 else '' }}</p>
+              </div>
+            </div>
+          </div>
+          <ul class="space-y-1.5" aria-label="Recent openings">
+            {% for j in jobs[:3] %}
+            <li>
+              <a href="{{ j.url }}" target="_blank" rel="noopener" class="text-sm text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 font-medium text-truncate block" aria-label="{{ j.title }} at {{ name }} - opens in new tab">{{ j.title }}</a>
+            </li>
+            {% endfor %}
+            {% if jobs|length > 3 %}
+            <li>
+              <a href="/?company={{ name | urlencode }}" class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 font-medium">+ {{ jobs|length - 3 }} more role{{ 's' if jobs|length - 3 != 1 else '' }}</a>
+            </li>
+            {% endif %}
+          </ul>
+        </div>
+        <div class="card-footer">
+          <a href="/?company={{ name | urlencode }}" class="btn btn-primary btn-sm">View All Jobs</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state" role="status">
+      <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-building"></i></div>
+      <h3 class="empty-state-title">No companies found</h3>
+      <p class="empty-state-message">There are no companies with open positions at the moment.</p>
+      <a href="/" class="btn btn-primary">Browse All Jobs</a>
+    </div>
+    {% endif %}
   </div>
-</main>
-</body>
-</html>
+</section>
+{% endblock %}

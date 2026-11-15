@@ -47,3 +47,7 @@ Thumbs.db
 *.sqlite3
 
 # Local SQLite database\nhireco.db*\n
+
+# Firebase
+.firebase/
+

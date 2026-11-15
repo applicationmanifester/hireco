@@ -31,7 +31,7 @@ BOARD_CACHE_TTL = int(os.environ.get("BOARD_CACHE_TTL", "1800"))  # seconds
 _BOARD_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 
-PER_SOURCE = int(os.environ.get("PER_SOURCE", "60"))  # jobs fetched per board per search
+PER_SOURCE = int(os.environ.get("PER_SOURCE", "100"))  # jobs fetched per board per search
 _STRIP_TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 
@@ -315,36 +315,56 @@ class WeWorkRemotelyScraper(_BoardBase):
 
         def fetch():
             from bs4 import BeautifulSoup
-            resp = self.session.get("https://weworkremotely.com/remote-jobs.rss", timeout=25)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.content, "xml")
             jobs = []
-            for item in soup.find_all("item"):
-                raw_title = (item.find("title").get_text() if item.find("title") else "").strip()
-                if ": " in raw_title:
-                    company, title = raw_title.split(": ", 1)
-                else:
-                    company, title = "", raw_title
-                tags = [t.get_text() for t in item.find_all("category")]
-                skills = item.find("skills").get_text(" ") if item.find("skills") else ""
-                region = (item.find("country").get_text() if item.find("country") else "").strip()
-                if not region:
-                    region = (item.find("region").get_text() if item.find("region") else "").strip()
-                bits = [title, company, region, " ".join(tags), skills]
-                if tokens and not _matches_query(bits, tokens):
+            seen_links = set()
+            feeds = ["https://weworkremotely.com/remote-jobs.rss"] + [
+                f"https://weworkremotely.com/categories/{slug}.rss" for slug in (
+                    "remote-programming-jobs", "remote-devops-sysadmin-jobs",
+                    "remote-design-jobs", "remote-customer-support-jobs",
+                    "remote-sales-marketing-jobs", "remote-business-mgmt-jobs",
+                    "remote-finance-legal-jobs", "remote-all-other-jobs",
+                )]
+            for feed_url in feeds:
+                try:
+                    resp = self.session.get(feed_url, timeout=25)
+                    resp.raise_for_status()
+                except Exception as e:
+                    logger.warning("WWR feed %s failed: %s", feed_url, e)
                     continue
-                link = item.find("link")
-                jobs.append(self._job(
-                    title=title,
-                    company=company or "Unknown",
-                    location=region or "Remote",
-                    url=link.get_text().strip() if link else "",
-                    posted_date=_parse_rfc822(item.find("pubDate").get_text() if item.find("pubDate") else ""),
-                    description=item.find("description").get_text() if item.find("description") else "",
-                    job_type=_norm_board_type(item.find("type").get_text() if item.find("type") else ""),
-                    work_mode="remote",
-                    extra_text=f"{' '.join(tags)} {skills}",
-                ))
+                soup = BeautifulSoup(resp.content, "xml")
+                for item in soup.find_all("item"):
+                    raw_title = (item.find("title").get_text() if item.find("title") else "").strip()
+                    if ": " in raw_title:
+                        company, title = raw_title.split(": ", 1)
+                    else:
+                        company, title = "", raw_title
+                    link = item.find("link")
+                    link_url = link.get_text().strip() if link else ""
+                    if link_url and link_url in seen_links:
+                        continue
+                    if link_url:
+                        seen_links.add(link_url)
+                    tags = [t.get_text() for t in item.find_all("category")]
+                    skills = item.find("skills").get_text(" ") if item.find("skills") else ""
+                    region = (item.find("country").get_text() if item.find("country") else "").strip()
+                    if not region:
+                        region = (item.find("region").get_text() if item.find("region") else "").strip()
+                    bits = [title, company, region, " ".join(tags), skills]
+                    if tokens and not _matches_query(bits, tokens):
+                        continue
+                    jobs.append(self._job(
+                        title=title,
+                        company=company or "Unknown",
+                        location=region or "Remote",
+                        url=link_url,
+                        posted_date=_parse_rfc822(item.find("pubDate").get_text() if item.find("pubDate") else ""),
+                        description=item.find("description").get_text() if item.find("description") else "",
+                        job_type=_norm_board_type(item.find("type").get_text() if item.find("type") else ""),
+                        work_mode="remote",
+                        extra_text=f"{' '.join(tags)} {skills}",
+                    ))
+                    if len(jobs) >= cap:
+                        break
                 if len(jobs) >= cap:
                     break
             return jobs
@@ -604,47 +624,54 @@ class EuroJobsScraper(_BoardBase):
             from bs4 import BeautifulSoup
             from urllib.parse import quote_plus as _quote_plus
             search_q = query.strip() if query.strip() else "python"
-            resp = self.session.get(f"https://eurojobs.com/search?q={_quote_plus(search_q)}", timeout=20)
-            resp.raise_for_status()
-            soup = BeautifulSoup(resp.text, "lxml")
             jobs = []
-            for article in soup.select("article"):
-                title_el = article.find("a", href=True)
-                if not title_el:
-                    continue
-                title = title_el.get_text(strip=True)
-                if not title or len(title) < 4:
-                    continue
-                url = title_el.get("href", "")
-                if url and not url.startswith("http"):
-                    url = f"https://eurojobs.com{url}"
-                # Parse company from text
-                text = article.get_text(" | ", strip=True)
-                company = "Unknown"
-                location_text = ""
-                # Try to extract company and location from text patterns
-                for part in text.split("|"):
-                    part = part.strip()
-                    if part.lower().startswith("company:"):
-                        company = part.split(":", 1)[-1].strip()
-                    elif part.lower().startswith("location:"):
-                        location_text = part.split(":", 1)[-1].strip()
-                bits = [title, company, location_text]
-                if tokens and not _matches_query(bits, tokens):
-                    continue
-                jobs.append(self._job(
-                    title=title,
-                    company=company,
-                    location=location_text or "Europe",
-                    url=url,
-                    posted_date="",
-                    description=text[:300],
-                    job_type="full-time",
-                    work_mode="onsite",
-                    extra_text="",
-                ))
-                if len(jobs) >= cap:
+            page = 1
+            max_pages = 3  # fetch up to 3 pages for more coverage
+            while len(jobs) < cap and page <= max_pages:
+                url = f"https://eurojobs.com/jobs?q={_quote_plus(search_q)}&page={page}"
+                resp = self.session.get(url, timeout=20)
+                resp.raise_for_status()
+                soup = BeautifulSoup(resp.text, "lxml")
+                articles = soup.select("article")
+                if not articles:
                     break
+                for article in articles:
+                    title_el = article.find("a", href=True)
+                    if not title_el:
+                        continue
+                    title = title_el.get_text(strip=True)
+                    if not title or len(title) < 4:
+                        continue
+                    url_job = title_el.get("href", "")
+                    if url_job and not url_job.startswith("http"):
+                        url_job = f"https://eurojobs.com{url_job}"
+                    # Parse company from text
+                    text = article.get_text(" | ", strip=True)
+                    company = "Unknown"
+                    location_text = ""
+                    for part in text.split("|"):
+                        part = part.strip()
+                        if part.lower().startswith("company:"):
+                            company = part.split(":", 1)[-1].strip()
+                        elif part.lower().startswith("location:"):
+                            location_text = part.split(":", 1)[-1].strip()
+                    bits = [title, company, location_text]
+                    if tokens and not _matches_query(bits, tokens):
+                        continue
+                    jobs.append(self._job(
+                        title=title,
+                        company=company,
+                        location=location_text or "Europe",
+                        url=url_job,
+                        posted_date="",
+                        description=text[:300],
+                        job_type="full-time",
+                        work_mode="onsite",
+                        extra_text="",
+                    ))
+                    if len(jobs) >= cap:
+                        break
+                page += 1
             return jobs
 
         return self._search_cached(query, limit, fetch)

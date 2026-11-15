@@ -1,0 +1,274 @@
+version: '3.8'
+
+# Development override - extends base docker-compose.yml
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.override.yml up
+
+services:
+  # ============================================================================
+  # API Server (Development)
+  # ============================================================================
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: job-intelligence-api-dev
+    environment:
+      - JOB_INTELLIGENCE__ENVIRONMENT=development
+      - JOB_INTELLIGENCE__DEBUG=true
+      - JOB_INTELLIGENCE__DATABASE__HOST=db
+      - JOB_INTELLIGENCE__DATABASE__PASSWORD=postgres
+      - JOB_INTELLIGENCE__REDIS__HOST=redis
+      - JOB_INTELLIGENCE__KAFKA__BOOTSTRAP_SERVERS=kafka:9092
+      - JOB_INTELLIGENCE__STORAGE__ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - JOB_INTELLIGENCE__STORAGE__QDRANT_HOST=qdrant
+      - JOB_INTELLIGENCE__STORAGE__QDRANT_PORT=6333
+      - JOB_INTELLIGENCE__API__RELOAD=true
+      - JOB_INTELLIGENCE__API__WORKERS=1
+      - PYTHONUNBUFFERED=1
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./job_intelligence:/app/job_intelligence:ro
+      - ./tests:/app/tests:ro
+      - ./schema.sql:/app/schema.sql:ro
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    command: ["job-intelligence", "serve", "--reload", "--host", "0.0.0.0", "--port", "8000"]
+    stdin_open: true
+    tty: true
+
+  # ============================================================================
+  # Worker (Development - Single Instance)
+  # ============================================================================
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: job-intelligence-worker-dev
+    environment:
+      - JOB_INTELLIGENCE__ENVIRONMENT=development
+      - JOB_INTELLIGENCE__DEBUG=true
+      - JOB_INTELLIGENCE__DATABASE__HOST=db
+      - JOB_INTELLIGENCE__DATABASE__PASSWORD=postgres
+      - JOB_INTELLIGENCE__REDIS__HOST=redis
+      - JOB_INTELLIGENCE__KAFKA__BOOTSTRAP_SERVERS=kafka:9092
+      - JOB_INTELLIGENCE__SCRAPING__MAX_CONCURRENT_COMPANIES=3
+      - JOB_INTELLIGENCE__SCRAPING__MAX_CONCURRENT_PAGES_PER_COMPANY=2
+      - JOB_INTELLIGENCE__BROWSER__ENABLED=true
+      - JOB_INTELLIGENCE__BROWSER__HEADLESS=true
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./job_intelligence:/app/job_intelligence:ro
+      - ./data:/app/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    command: ["job-intelligence", "scrape", "--mode", "incremental"]
+    deploy:
+      replicas: 1
+    stdin_open: true
+    tty: true
+
+  # ============================================================================
+  # Scheduler (Development)
+  # ============================================================================
+  scheduler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    container_name: job-intelligence-scheduler-dev
+    environment:
+      - JOB_INTELLIGENCE__ENVIRONMENT=development
+      - JOB_INTELLIGENCE__DEBUG=true
+      - JOB_INTELLIGENCE__DATABASE__HOST=db
+      - JOB_INTELLIGENCE__DATABASE__PASSWORD=postgres
+      - JOB_INTELLIGENCE__REDIS__HOST=redis
+      - JOB_INTELLIGENCE__KAFKA__BOOTSTRAP_SERVERS=kafka:9092
+      - JOB_INTELLIGENCE__SCHEDULER__ENABLED=false
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./job_intelligence:/app/job_intelligence:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["sleep", "infinity"]
+
+  # ============================================================================
+  # Database with Sample Data
+  # ============================================================================
+  db:
+    environment:
+      - POSTGRES_DB=job_intelligence
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./sample-data.sql:/docker-entrypoint-initdb.d/sample-data.sql:ro
+
+  # ============================================================================
+  # Redis with Persistence
+  # ============================================================================
+  redis:
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+
+  # ============================================================================
+  # Kafka (Simplified for Dev)
+  # ============================================================================
+  kafka:
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+      - KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1
+      - KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1
+      - KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1
+      - KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
+      - KAFKA_LOG_RETENTION_HOURS=24
+      - KAFKA_LOG_SEGMENT_BYTES=1073741824
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    depends_on:
+      - zookeeper
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      - ZOOKEEPER_CLIENT_PORT=2181
+      - ZOOKEEPER_TICK_TIME=2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+      - zookeeper_log:/var/lib/zookeeper/log
+
+  # ============================================================================
+  # Elasticsearch (Dev - Single Node)
+  # ============================================================================
+  elasticsearch:
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+
+  # ============================================================================
+  # Qdrant (Dev)
+  # ============================================================================
+  qdrant:
+    volumes:
+      - qdrant_data:/qdrant/storage
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+
+  # ============================================================================
+  # OpenTelemetry Collector (Dev)
+  # ============================================================================
+  otel-collector:
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otel-collector-config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8888:8888"
+      - "55679:55679"
+    depends_on:
+      - jaeger
+
+  # ============================================================================
+  # Jaeger (Dev)
+  # ============================================================================
+  jaeger:
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      - SPAN_STORAGE_TYPE=badger
+      - BADGER_EPHEMERAL=true
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+      - "14250:14250"
+    volumes:
+      - jaeger_data:/badger
+
+  # ============================================================================
+  # Prometheus (Dev)
+  # ============================================================================
+  prometheus:
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=7d'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+
+  # ============================================================================
+  # Grafana (Dev)
+  # ============================================================================
+  grafana:
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+      - ./grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./grafana-dashboards:/etc/grafana/provisioning/dashboards/dashboards:ro
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+      - jaeger
+
+  # ============================================================================
+  # MinIO (Dev)
+  # ============================================================================
+  minio:
+    command: server /data --console-address ":9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    volumes:
+      - minio_data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+volumes:
+  postgres_data:
+  redis_data:
+  kafka_data:
+  zookeeper_data:
+  zookeeper_log:
+  elasticsearch_data:
+  qdrant_data:
+  prometheus_data:
+  grafana_data:
+  jaeger_data:
+  minio_data:

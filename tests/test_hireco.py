@@ -24,6 +24,13 @@ import app.scrapers.aggregator as aggregator  # noqa: E402
 def fresh_db(monkeypatch, tmp_path):
     db_file = tmp_path / f"test_{uuid.uuid4().hex[:8]}.db"
     monkeypatch.setattr(db, "DB_PATH", str(db_file))
+    # Force SQLite fallback by clearing Supabase env vars
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("SUPABASE_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_ANON_KEY", raising=False)
+    monkeypatch.delenv("SUPABASE_SERVICE_ROLE_KEY", raising=False)
+    # Also clear any cached client on the module where it's defined
+    monkeypatch.setattr(db, "_supabase_client", None)
     db.init_db()
     return db_file
 
@@ -171,6 +178,12 @@ def test_run_alert_offline(monkeypatch, tmp_path):
 # API smoke tests (scrapers stubbed; TestClient runs lifespan with tmp DB)
 # ---------------------------------------------------------------------------
 
+# Disable background ingest loop globally for all tests
+@pytest.fixture(autouse=True)
+def disable_ingest(monkeypatch):
+    monkeypatch.setattr("app.ingest.start_ingest_loop", lambda: None)
+    monkeypatch.setattr("app.ingest.ingest_once", lambda: {"ok": True, "fetched": 0, "new_stored": 0})
+
 @pytest.fixture()
 def client(monkeypatch, tmp_path):
     fresh_db(monkeypatch, tmp_path)
@@ -182,6 +195,11 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(main_module, "fetch_jobs",
                         lambda **kwargs: {"jobs": list(canned), "total": len(canned),
                                           "pages": 1, "errors": {}})
+    # Make search_stored return our canned jobs so home page and API work predictably
+    monkeypatch.setattr("app.ingest.search_stored", lambda **kwargs: [
+        {**j, "id": j.get("id") or j.get("uid"), "posted_date": j.get("posted_date", "")}
+        for j in canned
+    ])
     from fastapi.testclient import TestClient
     with TestClient(main_module.app) as c:
         yield c

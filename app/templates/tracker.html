@@ -1,123 +1,190 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Application Tracker – Hireco</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-    body { font-family: 'Inter', sans-serif; }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+{% extends "base.html" %}
 
-<!-- Header -->
-<header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
-  <div class="max-w-3xl mx-auto px-4">
-    <div class="flex items-center justify-between h-16 gap-4">
-      <a href="/" class="flex items-center gap-2 font-extrabold text-xl text-blue-600 tracking-tight">
-        <i class="fa-solid fa-briefcase text-blue-500"></i> Hireco
-      </a>
-      <a href="/alerts" class="text-sm font-medium text-slate-600 hover:text-blue-600 flex items-center gap-1.5">
-        <i class="fa-solid fa-bell"></i> Alerts
-      </a>
+{% block title %}Application Tracker – Hireco{% endblock %}
+
+{% block description %}Track your job applications on Hireco. Manage every role you've applied to in one place.{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container max-w-3xl">
+    <!-- Header -->
+    <div class="mb-8">
+      <h1 class="section-title flex items-center gap-3">
+        <i class="fa-solid fa-clipboard-check text-blue-500" aria-hidden="true"></i>
+        Application Tracker
+      </h1>
+      <p class="section-subtitle">Every role you tracked, in one place. Update statuses as things move.</p>
     </div>
-  </div>
-</header>
 
-{% set status_meta = {
-  'all':       {'label': 'All',       'icon': 'fa-list',        'cls': 'bg-slate-800 text-white'},
-  'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'cls': 'bg-blue-100 text-blue-800'},
-  'interview': {'label': 'Interview', 'icon': 'fa-comments',    'cls': 'bg-amber-100 text-amber-800'},
-  'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'cls': 'bg-emerald-100 text-emerald-800'},
-  'rejected':  {'label': 'Rejected',  'icon': 'fa-xmark',       'cls': 'bg-red-100 text-red-800'},
-  'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'cls': 'bg-slate-200 text-slate-600'},
-} %}
+    {% set status_meta = {
+      'all':       {'label': 'All',       'icon': 'fa-list',        'cls': 'bg-slate-800 text-white'},
+      'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'cls': 'bg-blue-100 text-blue-800'},
+      'interview': {'label': 'Interview', 'icon': 'fa-comments',    'cls': 'bg-amber-100 text-amber-800'},
+      'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'cls': 'bg-emerald-100 text-emerald-800'},
+      'rejected':  {'label': 'Rejected',  'icon': 'fa-xmark',       'cls': 'bg-rose-100 text-rose-800'},
+      'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'cls': 'bg-slate-100 text-slate-600'},
+    } %}
 
-<main class="flex-1 max-w-3xl mx-auto w-full px-4 py-10">
-  <div class="mb-6">
-    <h1 class="text-3xl font-extrabold text-slate-900 flex items-center gap-3"><i class="fa-solid fa-clipboard-check text-blue-500"></i> Application Tracker</h1>
-    <p class="text-slate-500 mt-1">Every role you tracked, in one place. Update statuses as things move.</p>
-  </div>
-
-  <!-- Status tabs -->
-  <div class="flex flex-wrap gap-2 mb-6">
-    <a href="/tracker"
-       class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-colors
-              {{ 'bg-slate-800 text-white border-slate-800' if not active_status else 'bg-white text-slate-600 border-slate-200 hover:border-slate-300' }}">
-      <i class="fa-solid {{ status_meta['all']['icon'] }}"></i> All
-      <span class="text-xs opacity-75">{{ counts.values() | sum }}</span>
-    </a>
-    {% for s in statuses %}
-    <a href="/tracker?status={{ s }}"
-       class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold border transition-colors
-              {{ 'border-blue-600 ring-2 ring-blue-200 ' + status_meta[s]['cls'] if active_status == s else 'bg-white text-slate-600 border-slate-200 hover:border-slate-300' }}">
-      <i class="fa-solid {{ status_meta[s]['icon'] }}"></i> {{ status_meta[s]['label'] }}
-      <span class="text-xs opacity-75">{{ counts.get(s, 0) }}</span>
-    </a>
-    {% endfor %}
-  </div>
-
-  <!-- Tracked list -->
-  <div id="tracked-list" class="space-y-3">
-    {% for job in jobs %}
-    <div class="tracked-card bg-white rounded-xl border border-slate-200 p-4 flex flex-wrap items-center gap-3"
-         data-id="{{ job.id }}">
-      <div class="flex-1 min-w-0">
-        <a href="{{ job.url }}" target="_blank" rel="noopener"
-           class="font-semibold text-slate-900 hover:text-blue-600 line-clamp-1">{{ job.title }}</a>
-        <p class="text-sm text-slate-600">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
-        <p class="text-xs text-slate-400 mt-1">Tracked {{ job.created_at | replace('T', ' ') | slice(0, 16) }}{% if job.source %} · via {{ job.source }}{% endif %}</p>
-        {% if job.note %}<p class="text-xs text-slate-600 mt-1 italic">“{{ job.note }}”</p>{% endif %}
-      </div>
-
-      <select class="status-select border border-slate-200 rounded-lg px-3 py-2 text-sm bg-slate-50" data-id="{{ job.id }}">
-        {% for s in statuses %}
-        <option value="{{ s }}" {{ 'selected' if job.status == s }}>{{ status_meta[s]['label'] }}</option>
-        {% endfor %}
-      </select>
-
-      <button class="remove-btn p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-              data-id="{{ job.id }}" title="Remove from tracker">
-        <i class="fa-solid fa-trash-can"></i>
+    <!-- Status Tabs -->
+    <div class="tabs" role="tablist" aria-label="Application status filters">
+      <button role="tab" aria-selected="{{ not active_status }}" class="tab {{ 'active' if not active_status else '' }}" data-status="all">
+        <i class="fa-solid {{ status_meta['all']['icon'] }}" aria-hidden="true"></i> {{ status_meta['all']['label'] }}
+        <span class="tab-count">{{ counts.values() | sum }}</span>
       </button>
+      {% for s in statuses %}
+      <button role="tab" aria-selected="{{ active_status == s }}" class="tab {{ 'active' if active_status == s else '' }}" data-status="{{ s }}">
+        <i class="fa-solid {{ status_meta[s]['icon'] }}" aria-hidden="true"></i> {{ status_meta[s]['label'] }}
+        <span class="tab-count">{{ counts.get(s, 0) }}</span>
+      </button>
+      {% endfor %}
     </div>
-    {% else %}
-    <div class="text-center py-16">
-      <i class="fa-solid fa-clipboard-check text-5xl text-slate-200 mb-4"></i>
-      <p class="text-slate-500 font-medium">Nothing tracked yet</p>
-      <p class="text-slate-400 text-sm mt-1">Hit “Track” on any job to follow its progress here.</p>
-      <a href="/" class="inline-block mt-4 px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700">Browse jobs</a>
+
+    <!-- Tracked List -->
+    <div id="tracked-list" class="space-y-3" role="list" aria-label="Tracked applications">
+      {% if jobs %}
+      {% for job in jobs %}
+      <article class="tracked-card card" role="listitem" data-id="{{ job.id }}">
+        <div class="card-body p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div class="flex-1 min-w-0">
+              <a href="{{ job.url }}" target="_blank" rel="noopener" class="font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 text-truncate block" aria-label="{{ job.title }} at {{ job.company or 'Unknown company' }} - opens in new tab">{{ job.title }}</a>
+              <p class="text-sm text-slate-600 dark:text-slate-400">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tracked {{ job.created_at | replace('T', ' ') | slice(0, 16) }}{% if job.source %} · via {{ job.source }}{% endif %}</p>
+              {% if job.note %}<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 italic">“{{ job.note }}”</p>{% endif %}
+            </div>
+
+            <div class="flex items-center gap-3 flex-shrink-0">
+              <select class="status-select form-select" data-id="{{ job.id }}" aria-label="Application status for {{ job.title }}">
+                {% for s in statuses %}
+                <option value="{{ s }}" {{ 'selected' if job.status == s }}>{{ status_meta[s]['label'] }}</option>
+                {% endfor %}
+              </select>
+
+              <button class="btn btn-ghost btn-sm btn-icon remove-btn" data-id="{{ job.id }}" aria-label="Remove {{ job.title }} from tracker" title="Remove from tracker">
+                <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+      {% else %}
+      <!-- Empty State -->
+      <div class="empty-state" role="status">
+        <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
+        <h3 class="empty-state-title">Nothing tracked yet</h3>
+        <p class="empty-state-message">Hit “Track” on any job to follow its progress here.</p>
+        <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
+      </div>
+      {% endif %}
     </div>
-    {% endfor %}
   </div>
-</main>
+</section>
+{% endblock %}
 
-<footer class="bg-slate-900 text-slate-400 py-6 px-4">
-  <div class="max-w-3xl mx-auto text-center text-sm">Hireco · application tracker</div>
-</footer>
-
+{% block extra_scripts %}
 <script>
-document.getElementById('tracked-list').addEventListener('change', async (e) => {
-  const sel = e.target.closest('.status-select');
-  if (!sel) return;
-  await fetch(`/api/tracked/${sel.dataset.id}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: sel.value }),
-  });
-  window.location.reload();
-});
-document.getElementById('tracked-list').addEventListener('click', async (e) => {
-  const btn = e.target.closest('.remove-btn');
-  if (!btn) return;
-  btn.disabled = true;
-  await fetch(`/api/tracked/${btn.dataset.id}`, { method: 'DELETE' });
-  btn.closest('.tracked-card').remove();
-});
+  // Application Tracker Page Functionality
+  (function() {
+    'use strict';
+
+    const trackedList = document.getElementById('tracked-list');
+    const tabs = document.querySelectorAll('.tab[data-status]');
+
+    // Status change
+    trackedList?.addEventListener('change', async (e) => {
+      const select = e.target.closest('.status-select');
+      if (!select) return;
+
+      const jobId = select.dataset.id;
+      const newStatus = select.value;
+
+      try {
+        const res = await fetch('/api/update-tracker-status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: jobId, status: newStatus })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          showToast('Updated', `Status changed to ${newStatus}`, 'success');
+        } else {
+          showToast('Error', data.message || 'Failed to update status', 'error');
+          select.value = select.dataset.previous || '';
+        }
+      } catch (err) {
+        showToast('Error', 'Failed to update status', 'error');
+        select.value = select.dataset.previous || '';
+      }
+    });
+
+    // Store previous value on focus
+    trackedList?.addEventListener('focus', (e) => {
+      const select = e.target.closest('.status-select');
+      if (select) select.dataset.previous = select.value;
+    }, true);
+
+    // Remove job
+    trackedList?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.remove-btn');
+      if (!btn) return;
+
+      const jobId = btn.dataset.id;
+      const card = btn.closest('.tracked-card');
+
+      if (!confirm('Remove this job from your tracker?')) return;
+
+      try {
+        const res = await fetch('/api/remove-tracked-job', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: jobId })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          card.style.animation = 'fadeInUp 0.2s ease reverse';
+          setTimeout(() => {
+            card.remove();
+            checkEmptyState();
+          }, 200);
+          showToast('Removed', 'Job removed from tracker', 'success');
+        } else {
+          showToast('Error', data.message || 'Failed to remove job', 'error');
+        }
+      } catch (err) {
+        showToast('Error', 'Failed to remove job', 'error');
+      }
+    });
+
+    // Tab filtering
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const status = tab.dataset.status;
+        const url = new URL(window.location.href);
+        if (status === 'all') {
+          url.searchParams.delete('status');
+        } else {
+          url.searchParams.set('status', status);
+        }
+        window.location.href = url.toString();
+      });
+    });
+
+    function checkEmptyState() {
+      const cards = trackedList?.querySelectorAll('.tracked-card');
+      if (cards && cards.length === 0) {
+        trackedList.innerHTML = `
+          <div class="empty-state" role="status">
+            <div class="empty-state-icon"><i class="fa-solid fa-clipboard-check"></i></div>
+            <h3 class="empty-state-title">Nothing tracked yet</h3>
+            <p class="empty-state-message">Hit “Track” on any job to follow its progress here.</p>
+            <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
+          </div>
+        `;
+      }
+    }
+  })();
 </script>
-</body>
-</html>
+{% endblock %}

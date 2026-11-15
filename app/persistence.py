@@ -133,43 +133,17 @@ _MIGRATIONS= [(1,_MIGRATION_1)]
 # Database core
 # ---------------------------------------------------------------------------
 class Database:
-   """Thread-safe SQLite persistence facade for Hireco."""
+    """Thread-safe SQLite persistence facade for Hireco."""
 
-   def __init__(self ,db_path:str=DEFAULT_DB_PATH)->None:
-       self.db_path=db_path
-       self._local=threading.local()
-       self._memory_lock=threading.RLock()
-       self._memory_conn=None          #type:Optional[sqlite3.Connection]
-       self._init_lock=threading.Lock()
-       self._migrated=False
+    def __init__(self ,db_path:str=DEFAULT_DB_PATH)->None:
+        self.db_path=db_path
+        self._local=threading.local()
+        self._memory_lock=threading.RLock()
+        self._memory_conn=None          #type:Optional[sqlite3.Connection]
+        self._init_lock=threading.Lock()
+        self._migrated=False
 
-   #-- connection management ------------------------------------------
-   def _new_connection(self)->sqlite3.Connection:
-       if self.db_path!=':​memory:':
-           parent=os.path.dirname(os.path.abspath(self.db_path))
-           os.makedirs(parent ,exist_ok=True)
-       conn=sqlite3.connect(self.db_path ,timeout=_BUSY_TIMEOUT_MS/1000.0 ,check_same_thread=False)
-       conn.row_factory=sqlite3.Row
-       conn.execute("PRAGMA foreign_keys=ON")
-       if self.db_path==':​memory:' :
-           conn.execute("PRAGMA journal_mode=MEMORY")
-       else:
-           conn.execute("PRAGMA journal_mode=WAL")
-           conn.execute("PRAGMA synchronous=NORMAL")
-       conn.execute("PRAGMA busy_timeout=%d"%_BUSY_TIMEOUT_MS)
-       return conn
-
-   def _conn(self)->sqlite3.Connection:
-       if self.db_path==':​memory:' :
-           with self._memory_lock:
-               if self._memory_conn is None:
-                   self._memory_conn=self._new_connection()
-               return self._memory_conn
-       conn=getattr(self._local ,'conn' ,None)
-       if conn is None:
-           conn=self._new_connection()
-           self._local.conn=conn
-       return conn
+    #-- connection management ------------------------------------------
 
     # ------------------------------------------------------------------
     # Connection & lifecycle (canonical definitions)
@@ -368,7 +342,6 @@ class Database:
             where.append("(title LIKE ? ESCAPE '\\' OR company LIKE ?"
                          " ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
             params += [like, like]
-``
     # ------------------------------------------------------------------
     # search_postings -- canonical override of the truncated draft above
     # ------------------------------------------------------------------

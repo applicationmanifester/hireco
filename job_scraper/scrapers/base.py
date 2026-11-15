@@ -251,52 +251,6 @@ class HTMLScraper(BaseScraper):
         return ""
 
 
-class BrowserScraper(BaseScraper):
-    """Base class for scrapers that need browser automation."""
-    
-    def __init__(self, config: ScraperConfig):
-        super().__init__(config)
-        self.browser = None
-    
-    async def setup(self, session: aiohttp.ClientSession):
-        await super().setup(session)
-        if self.config.use_browser:
-            await self._init_browser()
-    
-    @abstractmethod
-    async def _init_browser(self):
-        """Initialize browser (Playwright, Selenium, etc.)."""
-        pass
-    
-    @abstractmethod
-    async def _scrape_with_browser(self, context: ScraperContext) -> AsyncGenerator[Job, None]:
-        """Scrape using browser automation."""
-        pass
-    
-    async def discover_jobs(self, context: ScraperContext) -> AsyncGenerator[Job, None]:
-        if self.config.use_browser and self.browser:
-            async for job in self._scrape_with_browser(context):
-                yield job
-        else:
-            # Fallback to HTTP scraping
-            async for job in self._scrape_http_fallback(context):
-                yield job
-    
-    async def _scrape_http_fallback(self, context: ScraperContext) -> AsyncGenerator[Job, None]:
-        """HTTP fallback when browser not available."""
-        pass
-    
-    async def teardown(self):
-        if self.browser:
-            await self._close_browser()
-        await super().teardown()
-    
-    @abstractmethod
-    async def _close_browser(self):
-        """Close browser."""
-        pass
-
-
 def detect_ats_platform(url: str, html: str = "") -> JobSource:
     """Detect ATS platform from URL or HTML content."""
     url_lower = url.lower()
@@ -331,28 +285,3 @@ def detect_ats_platform(url: str, html: str = "") -> JobSource:
         return JobSource.PHENOM
     
     return JobSource.UNKNOWN
-
-
-def get_scraper_for_company(company: Company, config: ScraperConfig) -> BaseScraper:
-    """Factory function to get the appropriate scraper for a company."""
-    from .greenhouse import GreenhouseScraper
-    from .lever import LeverScraper
-    from .workday import WorkdayScraper
-    from .generic import GenericScraper
-    
-    scrapers = {
-        JobSource.GREENHOUSE: GreenhouseScraper(config),
-        JobSource.LEVER: LeverScraper(config),
-        JobSource.WORKDAY: WorkdayScraper(config),
-        JobSource.ICIMs: GenericScraper(config),
-        JobSource.SMARTRECRUITERS: GenericScraper(config),
-        JobSource.BAMBOOHR: GenericScraper(config),
-        JobSource.JOBVITE: GenericScraper(config),
-        JobSource.TALEO: GenericScraper(config),
-        JobSource.EIGHTFOLD: GenericScraper(config),
-        JobSource.PHENOM: GenericScraper(config),
-        JobSource.CUSTOM: GenericScraper(config),
-        JobSource.UNKNOWN: GenericScraper(config),
-    }
-    
-    return scrapers.get(company.ats_platform, GenericScraper(config))

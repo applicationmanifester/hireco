@@ -445,7 +445,7 @@ class JobFetchEngine:
         page = max(1, int(page or 1))
         per_page = max(1, int(per_page or 20))
         needed = page * per_page * 2 + 20
-        raw_limit = min(200, max(30, int(limit or needed), needed))
+        raw_limit = min(800, max(30, int(limit or needed), needed))
 
         cache_key = TTLCache.make_key(
             query=query or '', location=location or '',

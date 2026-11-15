@@ -122,6 +122,6 @@ class JobspressoScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            return _rss_jobs(self, "https://jobspresso.co/feed/", tokens, cap)
+            return _rss_jobs(self, "https://jobspresso.co/jobs/feed/", tokens, cap)
 
         return self._search_cached(query, limit, fetch)

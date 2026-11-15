@@ -25,6 +25,7 @@ dependencies = [
     "aiohttp>=3.9.0",
     "beautifulsoup4>=4.12.0",
     "lxml>=4.9.0",
+    "playwright>=1.40.0",
     "pydantic>=2.5.0",
     "python-dateutil>=2.8.0",
     "click>=8.1.0",
@@ -35,7 +36,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-browser = ["playwright>=1.40.0"]
 database = ["asyncpg>=0.29.0", "sqlalchemy>=2.0.0", "redis>=5.0.0"]
 dev = [
     "pytest>=7.4.0",

@@ -1,0 +1,86 @@
+# Git
+.git/
+.github/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+.mypy_cache/
+.ruff_cache/
+.tox/
+.venv/
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Documentation
+*.md
+!README.md
+
+# Tests
+tests/
+*.test.*
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Build
+build/
+dist/
+*.egg-info/
+
+# Data
+data/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Playwright browsers (installed at runtime)
+playwright/.local-browsers/
+
+# Documentation
+docs/
+site/
+
+# Local config
+.env
+.env.local
+.env.production
+
+# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+
+# Kubernetes
+kubeconfig
+
+# Logs
+logs/
+*.log
+
+# Temp
+tmp/
+temp/
+*.tmp
+*.temp

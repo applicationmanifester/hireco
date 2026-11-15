@@ -1,0 +1,15 @@
+services:
+  hireco:
+    build: .
+    container_name: hireco-app
+    ports:
+      - "8000:8000"
+    environment:
+      - HIRECO_DB_PATH=/app/data/hireco.db
+      - INGEST_INTERVAL=300
+    volumes:
+      - hireco_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  hireco_data:

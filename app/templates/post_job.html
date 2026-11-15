@@ -1,205 +1,187 @@
-<!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Post a Job – Hireco</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-    body { font-family: 'Inter', sans-serif; }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+{% extends "base.html" %}
 
-<!-- Header -->
-<header class="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm">
-  <div class="max-w-2xl mx-auto px-4">
-    <div class="flex items-center justify-between h-16">
-      <a href="/" class="flex items-center gap-2 font-extrabold text-xl text-blue-600 tracking-tight">
-        <i class="fa-solid fa-briefcase text-blue-500"></i> Hireco
-      </a>
-    </div>
-  </div>
-</header>
+{% block title %}Post a Job – Hireco{% endblock %}
 
-<!-- Post Job Form -->
-<main class="flex-1 max-w-2xl mx-auto w-full px-4 py-10">
-  <div class="mb-8">
-    <h1 class="text-3xl font-extrabold text-slate-900">Post a Job</h1>
-    <p class="text-slate-500 mt-1">Fill in the details below to post a job listing. It will appear in search results immediately.</p>
-  </div>
+{% block description %}Post a job listing on Hireco. Reach thousands of candidates across India.{% endblock %}
 
-  <form id="post-form" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-5">
-    <!-- Title -->
-    <div>
-      <label for="title" class="block text-sm font-medium text-slate-700 mb-1">Job Title <span class="text-red-500">*</span></label>
-      <input type="text" id="title" name="title" required
-        placeholder="e.g. Senior Software Engineer"
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50" />
+{% block content %}
+<section class="section">
+  <div class="container max-w-2xl">
+    <!-- Header -->
+    <div class="mb-10">
+      <h1 class="section-title">Post a Job</h1>
+      <p class="section-subtitle">Fill in the details below to post a job listing. It will appear in search results immediately.</p>
     </div>
 
-    <!-- Company -->
-    <div>
-      <label for="company" class="block text-sm font-medium text-slate-700 mb-1">Company Name <span class="text-red-500">*</span></label>
-      <input type="text" id="company" name="company" required
-        placeholder="e.g. TechNova India"
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50" />
-    </div>
-
-    <!-- Location -->
-    <div>
-      <label for="location" class="block text-sm font-medium text-slate-700 mb-1">Location <span class="text-red-500">*</span></label>
-      <input type="text" id="location" name="location" required
-        placeholder="e.g. Bangalore, Remote, Mumbai (Hybrid)"
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50" />
-    </div>
-
-    <!-- Job Type & Work Mode -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label for="job_type" class="block text-sm font-medium text-slate-700 mb-1">Job Type</label>
-        <select id="job_type" name="job_type"
-          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 appearance-none">
-          {% for jt in job_types %}
-          <option value="{{ jt }}">{{ job_type_labels.get(jt, jt.title()) }}</option>
-          {% endfor %}
-        </select>
+    <form id="post-form" class="card card-elevated" aria-labelledby="post-form-heading">
+      <div class="card-header">
+        <h2 id="post-form-heading" class="text-lg font-bold text-slate-900">Job Details</h2>
       </div>
-      <div>
-        <label for="work_mode" class="block text-sm font-medium text-slate-700 mb-1">Work Mode</label>
-        <select id="work_mode" name="work_mode"
-          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 appearance-none">
-          {% for wm in work_modes %}
-          <option value="{{ wm }}">{{ work_mode_labels.get(wm, wm.title()) }}</option>
-          {% endfor %}
-        </select>
+      <div class="card-body space-y-6">
+        <!-- Title -->
+        <div class="form-group">
+          <label for="title" class="form-label">Job Title <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="title" name="title" required placeholder="e.g. Senior Software Engineer" class="form-input" aria-describedby="title-hint" />
+          <p id="title-hint" class="form-hint">Be specific about the role and seniority</p>
+        </div>
+
+        <!-- Company -->
+        <div class="form-group">
+          <label for="company" class="form-label">Company Name <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="company" name="company" required placeholder="e.g. TechNova India" class="form-input" aria-describedby="company-hint" />
+          <p id="company-hint" class="form-hint">Your company name as it should appear</p>
+        </div>
+
+        <!-- Location -->
+        <div class="form-group">
+          <label for="location" class="form-label">Location <span class="required" aria-hidden="true">*</span></label>
+          <input type="text" id="location" name="location" required placeholder="e.g. Bangalore, Remote, Mumbai (Hybrid)" class="form-input" aria-describedby="location-hint" />
+          <p id="location-hint" class="form-hint">City, state, or 'Remote' for distributed roles</p>
+        </div>
+
+        <!-- Job Type & Work Mode -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="form-group">
+            <label for="job_type" class="form-label">Job Type</label>
+            <select id="job_type" name="job_type" class="form-select">
+              {% for jt in job_types %}
+              <option value="{{ jt }}">{{ job_type_labels.get(jt, jt.title()) }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="work_mode" class="form-label">Work Mode</label>
+            <select id="work_mode" name="work_mode" class="form-select">
+              {% for wm in work_modes %}
+              <option value="{{ wm }}">{{ work_mode_labels.get(wm, wm.title()) }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="form-group">
+          <label for="category" class="form-label">Category</label>
+          <select id="category" name="category" class="form-select">
+            {% for c in categories %}
+            <option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Salary -->
+        <div class="form-group">
+          <label for="salary" class="form-label">Salary Range (optional)</label>
+          <input type="text" id="salary" name="salary" placeholder="e.g. ₹8–15 LPA or ₹20–30K/month" class="form-input" aria-describedby="salary-hint" />
+          <p id="salary-hint" class="form-hint">Include currency and period (LPA, per month, etc.)</p>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label for="description" class="form-label">Description <span class="required" aria-hidden="true">*</span></label>
+          <textarea id="description" name="description" required class="form-textarea" rows="8" placeholder="Describe the role, responsibilities, requirements, and benefits..." aria-describedby="description-hint"></textarea>
+          <p id="description-hint" class="form-hint">Use bullet points for readability. Markdown is supported.</p>
+        </div>
+
+        <!-- Company Contact & Verification -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="form-group">
+            <label for="contact_email" class="form-label">Contact email</label>
+            <input type="email" id="contact_email" name="contact_email" placeholder="you@company.com" class="form-input" aria-describedby="contact-email-hint" />
+            <p id="contact-email-hint" class="form-hint">For candidate inquiries</p>
+          </div>
+          <div class="form-group">
+            <label for="website" class="form-label">Company website</label>
+            <input type="url" id="website" name="website" placeholder="https://company.com" class="form-input" aria-describedby="website-hint" />
+            <p id="website-hint" class="form-hint">Your company's public website</p>
+          </div>
+        </div>
+
+        <!-- Application URL -->
+        <div class="form-group">
+          <label for="url" class="form-label">Application URL <span class="required" aria-hidden="true">*</span></label>
+          <input type="url" id="url" name="url" required placeholder="https://company.com/careers/apply/123" class="form-input" aria-describedby="url-hint" />
+          <p id="url-hint" class="form-hint">Direct link to apply (must start with http:// or https://)</p>
+        </div>
+
+        <!-- Submit -->
+        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <a href="/" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Post Job</button>
+        </div>
       </div>
-    </div>
-
-    <!-- Category -->
-    <div>
-      <label for="category" class="block text-sm font-medium text-slate-700 mb-1">Category</label>
-      <select id="category" name="category"
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 appearance-none">
-        {% for c in categories %}
-        <option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>
-        {% endfor %}
-      </select>
-    </div>
-
-    <!-- Salary -->
-    <div>
-      <label for="salary" class="block text-sm font-medium text-slate-700 mb-1">Salary Range (optional)</label>
-      <input type="text" id="salary" name="salary"
-        placeholder="e.g. ₹8–15 LPA or ₹20–30K/month"
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50" />
-    </div>
-
-    <!-- Company contact & verification -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div>
-        <label for="contact_email" class="block text-sm font-medium text-slate-700 mb-1">Contact email</label>
-        <input type="email" id="contact_email" name="contact_email"
-          placeholder="you@company.com"
-          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
-      <div>
-        <label for="website" class="block text-sm font-medium text-slate-700 mb-1">Company website</label>
-        <input type="url" id="website" name="website"
-          placeholder="https://yourcompany.com"
-          class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-      </div>
-    </div>
-    <p class="text-xs text-slate-500 -mt-3">Optional — jobs from employers we verify get a <i class="fa-solid fa-shield-check text-emerald-500"></i> badge, and promoted listings appear first in search. We review submissions within 24h.</p>
-
-    <!-- Application URL -->
-    <div>
-      <label for="url" class="block text-sm font-medium text-slate-700 mb-1">Application URL (optional)</label>
-      <input type="url" id="url" name="url"
-        placeholder="https://yourcompany.com/careers/..."
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50" />
-    </div>
-
-    <!-- Description -->
-    <div>
-      <label for="description" class="block text-sm font-medium text-slate-700 mb-1">Job Description</label>
-      <textarea id="description" name="description" rows="6"
-        placeholder="Describe the role, responsibilities, requirements, and benefits..."
-        class="w-full border border-slate-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-50 resize-y min-h-[120px]"></textarea>
-    </div>
-
-    <!-- Submit -->
-    <button type="submit"
-      class="w-full bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-700 hover:to-blue-600 text-white font-semibold py-3.5 rounded-lg transition-all shadow-sm flex items-center justify-center gap-2">
-      <i class="fa-solid fa-paper-plane"></i> Post Job
-    </button>
-
-    <p id="msg" class="text-sm text-center min-h-[20px]"></p>
-  </form>
-
-  <!-- Tips -->
-  <div class="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-xl">
-    <h3 class="font-semibold text-blue-800 mb-2 flex items-center gap-2"><i class="fa-solid fa-lightbulb"></i> Tips for Better Listings</h3>
-    <ul class="text-sm text-blue-700 space-y-1">
-      <li><i class="fa-solid fa-check text-xs mr-2"></i> Use clear, specific job titles (e.g., "Backend Engineer - Python" vs "Engineer")</li>
-      <li><i class="fa-solid fa-check text-xs mr-2"></i> Include salary range to attract 3x more candidates</li>
-      <li><i class="fa-solid fa-check text-xs mr-2"></i> List required skills, experience level, and nice-to-haves</li>
-      <li><i class="fa-solid fa-check text-xs mr-2"></i> Mention benefits: remote policy, learning budget, health insurance, etc.</li>
-    </ul>
+    </form>
   </div>
-</main>
+</section>
+{% endblock %}
 
-<!-- Footer -->
-<footer class="bg-slate-900 text-slate-400 py-10 px-4">
-  <div class="max-w-2xl mx-auto text-center text-sm">
-    <p>2024 Hireco. All rights reserved.</p>
-    <p class="mt-1">Built with love for job seekers across India</p>
-  </div>
-</footer>
-
+{% block extra_scripts %}
 <script>
-  document.getElementById('post-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const data = Object.fromEntries(new FormData(form).entries());
-    
-    const submitBtn = form.querySelector('button[type="submit"]');
-    const originalHtml = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-2"></i> Posting...';
-    submitBtn.disabled = true;
-    
-    const msg = document.getElementById('msg');
-    msg.textContent = '';
-    msg.className = 'text-sm text-center min-h-[20px]';
-    
-    try {
-      const res = await fetch('/api/post-job', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data)
-      });
-      const json = await res.json();
+  // Post Job Form Functionality
+  (function() {
+    'use strict';
+
+    const form = document.getElementById('post-form');
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      const originalText = submitBtn.innerHTML;
+
+      // Validate required fields
+      const requiredFields = ['title', 'company', 'location', 'description', 'url'];
+      let isValid = true;
       
-      if (json.success) {
-        msg.textContent = 'Job posted successfully! Redirecting...';
-        msg.className = 'text-sm text-center text-green-600';
-        setTimeout(() => window.location.href = '/', 1200);
-      } else {
-        msg.textContent = json.message || 'Failed to post job';
-        msg.className = 'text-sm text-center text-red-600';
-        submitBtn.innerHTML = originalHtml;
-        submitBtn.disabled = false;
+      requiredFields.forEach(field => {
+        const input = form.querySelector(`[name="${field}"]`);
+        if (!input.value.trim()) {
+          input.classList.add('error');
+          isValid = false;
+        } else {
+          input.classList.remove('error');
+        }
+      });
+
+      if (!isValid) {
+        showToast('Validation Error', 'Please fill in all required fields', 'error');
+        return;
       }
-    } catch (err) {
-      msg.textContent = 'Network error. Please try again.';
-      msg.className = 'text-sm text-center text-red-600';
-      submitBtn.innerHTML = originalHtml;
-      submitBtn.disabled = false;
-    }
-  });
+
+      const formData = new FormData(form);
+      const data = Object.fromEntries(formData);
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Posting...';
+
+      try {
+        const res = await fetch('/api/post-job', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          showToast('Success', 'Job posted successfully!', 'success');
+          setTimeout(() => window.location.href = '/', 1500);
+        } else {
+          showToast('Error', result.message || 'Failed to post job', 'error');
+        }
+      } catch (err) {
+        showToast('Error', 'Failed to post job', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+      }
+    });
+
+    // Clear error on input
+    form?.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(input => {
+      input.addEventListener('input', () => {
+        input.classList.remove('error');
+      });
+    });
+  })();
 </script>
-</body>
-</html>
+{% endblock %}

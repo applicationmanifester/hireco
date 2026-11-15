@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Hireco – Find Your Next Opportunity{% endblock %}</title>
+  <meta name="description" content="{% block description %}Hireco aggregates live job listings from Indeed, LinkedIn, company career sites (42+ employers) and 9 job boards — with filters by role, work mode, location and category.{% endblock %}" />
+
+  <!-- Tailwind Play CDN configured for class-based dark mode -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {}
+      }
+    };
+  </script>
+  <!-- Immediate Theme Initializer to prevent flashing -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.classList.remove('light');
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.classList.add('light');
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Hireco Design System -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  {% block extra_head %}{% endblock %}
+</head>
+
+<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col page transition-colors duration-200" data-theme="light">
+
+  <!-- Skip to main content (keyboard users) -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[60] focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:font-semibold focus:outline-none">Skip to main content</a>
+
+  <!-- ═══════════════════════════════════════
+       STICKY HEADER
+  ════════════════════════════════════════ -->
+  <header class="site-header" id="site-header" role="banner">
+    <div class="container header-inner">
+
+      <!-- Logo -->
+      <a href="/" class="brand" aria-label="Hireco Home">
+        <div class="brand-mark" aria-hidden="true">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Hireco</span>
+          <span class="brand-tag">Job Search</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="nav-desktop" aria-label="Main navigation">
+        <a href="/" class="nav-link {% if request.path == '/' %}active{% endif %}" aria-current="{% if request.path == '/' %}page{% endif %}">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span>Live Jobs</span>
+        </a>
+        <a href="/feed" class="nav-link {% if request.path == '/feed' %}active{% endif %}" aria-current="{% if request.path == '/feed' %}page{% endif %}">
+          <i class="fa-solid fa-bolt text-amber-500" aria-hidden="true"></i>
+          <span>Community Feed</span>
+        </a>
+        <a href="/companies" class="nav-link {% if request.path == '/companies' %}active{% endif %}" aria-current="{% if request.path == '/companies' %}page{% endif %}">
+          <i class="fa-solid fa-building" aria-hidden="true"></i>
+          <span>Companies</span>
+        </a>
+        <a href="/salaries" class="nav-link {% if request.path == '/salaries' %}active{% endif %}" aria-current="{% if request.path == '/salaries' %}page{% endif %}">
+          <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>
+          <span>Salaries</span>
+        </a>
+        <a href="/post-job" class="nav-link {% if request.path == '/post-job' %}active{% endif %}" aria-current="{% if request.path == '/post-job' %}page{% endif %}">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>Post a Job</span>
+        </a>
+      </nav>
+
+      <!-- Header Actions -->
+      <div class="header-actions flex items-center gap-2">
+        <a href="/saved-jobs" class="p-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-flex" title="Saved Jobs" aria-label="Saved Jobs">
+          <i class="fa-regular fa-bookmark text-sm"></i>
+        </a>
+        <a href="/tracker" class="p-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-flex" title="Application Tracker" aria-label="Application Tracker">
+          <i class="fa-solid fa-clipboard-check text-sm"></i>
+        </a>
+
+        <!-- Sign In Button (shown when not logged in) -->
+        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fa-solid fa-user text-[11px]"></i>
+          <span>Sign In</span>
+        </a>
+
+        <!-- User Profile Dropdown (shown when logged in) -->
+        <div id="nav-user-dropdown" class="relative hidden">
+          <button onclick="toggleUserDropdown()" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <div id="nav-user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm">
+              U
+            </div>
+            <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+          </button>
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
+            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+              <div id="dropdown-user-name" class="font-bold text-slate-900 dark:text-white truncate">User</div>
+              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@hireco.internal</div>
+            </div>
+            <a href="/feed" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-bolt text-amber-500"></i> Community Feed
+            </a>
+            <a href="/saved-jobs" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-bookmark text-blue-500"></i> Saved Jobs
+            </a>
+            <a href="/tracker" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Application Tracker
+            </a>
+            <a href="/login" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-shield-halved text-purple-500"></i> Login Activity Log
+            </a>
+            <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
+            <button onclick="logoutGlobal()" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left">
+              <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
+            </button>
+          </div>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+          <i class="fa-solid fa-sun" id="theme-icon-light" aria-hidden="true"></i>
+          <i class="fa-solid fa-moon" id="theme-icon-dark" aria-hidden="true" style="display: none;"></i>
+        </button>
+
+        <!-- Mobile Menu Button -->
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Menu (hidden by default) -->
+    <div class="mobile-menu" id="mobile-menu" role="navigation" aria-label="Mobile navigation">
+      <a href="/" class="mobile-menu-link {% if request.path == '/' %}active{% endif %}">
+        <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        <span>Live Jobs</span>
+      </a>
+      <a href="/feed" class="mobile-menu-link {% if request.path == '/feed' %}active{% endif %}">
+        <i class="fa-solid fa-bolt text-amber-500" aria-hidden="true"></i>
+        <span>Community Feed</span>
+      </a>
+      <a href="/companies" class="mobile-menu-link {% if request.path == '/companies' %}active{% endif %}">
+        <i class="fa-solid fa-building" aria-hidden="true"></i>
+        <span>Companies</span>
+      </a>
+      <a href="/salaries" class="mobile-menu-link {% if request.path == '/salaries' %}active{% endif %}">
+        <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>
+        <span>Salaries</span>
+      </a>
+      <a href="/post-job" class="mobile-menu-link {% if request.path == '/post-job' %}active{% endif %}">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>Post a Job</span>
+      </a>
+      <a href="/login" class="mobile-menu-link {% if request.path == '/login' %}active{% endif %}">
+        <i class="fa-solid fa-user-shield text-blue-500" aria-hidden="true"></i>
+        <span>Account & Login Portal</span>
+      </a>
+      <div class="mobile-menu-divider" aria-hidden="true"></div>
+      <a href="/saved-jobs" class="mobile-menu-link {% if request.path == '/saved-jobs' %}active{% endif %}">
+        <i class="fa-solid fa-bookmark" aria-hidden="true"></i>
+        <span>Saved Jobs</span>
+      </a>
+      <a href="/tracker" class="mobile-menu-link {% if request.path == '/tracker' %}active{% endif %}">
+        <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+        <span>Application Tracker</span>
+      </a>
+      <a href="/alerts" class="mobile-menu-link {% if request.path == '/alerts' %}active{% endif %}">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+        <span>Job Alerts</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════ -->
+  <main id="main-content" class="page-main" role="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ═══════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════ -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="flex items-center gap-2 footer-brand-name">
+            <i class="fa-solid fa-briefcase text-blue-500"></i> Hireco
+          </div>
+          <p class="footer-brand-tagline">Your intelligent job search companion. Aggregating opportunities from 50+ sources across India.</p>
+        </div>
+        <nav aria-label="Product">
+          <h3 class="footer-heading">Product</h3>
+          <ul class="footer-links">
+            <li><a href="/" class="footer-link">Live Jobs</a></li>
+            <li><a href="/companies" class="footer-link">Companies</a></li>
+            <li><a href="/salaries" class="footer-link">Salary Insights</a></li>
+            <li><a href="/post-job" class="footer-link">Post a Job</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Resources">
+          <h3 class="footer-heading">Resources</h3>
+          <ul class="footer-links">
+            <li><a href="/saved-jobs" class="footer-link">Saved Jobs</a></li>
+            <li><a href="/tracker" class="footer-link">Application Tracker</a></li>
+            <li><a href="/alerts" class="footer-link">Job Alerts</a></li>
+            <li><a href="#" class="footer-link">Help Center</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Legal">
+          <h3 class="footer-heading">Legal</h3>
+          <ul class="footer-links">
+            <li><a href="#" class="footer-link">Privacy Policy</a></li>
+            <li><a href="#" class="footer-link">Terms of Service</a></li>
+            <li><a href="#" class="footer-link">Cookie Policy</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p class="footer-copyright">&copy; 2024 Hireco. All rights reserved.</p>
+        <div class="footer-social">
+          <a href="#" class="footer-social-link" aria-label="Twitter"><i class="fa-brands fa-x-twitter" aria-hidden="true"></i></a>
+          <a href="#" class="footer-social-link" aria-label="LinkedIn"><i class="fa-brands fa-linkedin" aria-hidden="true"></i></a>
+          <a href="#" class="footer-social-link" aria-label="GitHub"><i class="fa-brands fa-github" aria-hidden="true"></i></a>
+          <a href="#" class="footer-social-link" aria-label="Email"><i class="fa-solid fa-envelope" aria-hidden="true"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Global JavaScript -->
+  <script>
+    // Theme Management
+    (function() {
+      const toggle = document.getElementById('theme-toggle');
+      const iconLight = document.getElementById('theme-icon-light');
+      const iconDark = document.getElementById('theme-icon-dark');
+      const html = document.documentElement;
+
+      function applyTheme(theme) {
+        const isDark = (theme === 'dark');
+        html.classList.toggle('dark', isDark);
+        html.classList.toggle('light', !isDark);
+        html.setAttribute('data-theme', theme);
+        if (document.body) {
+          document.body.classList.toggle('dark', isDark);
+          document.body.classList.toggle('light', !isDark);
+          document.body.setAttribute('data-theme', theme);
+        }
+        if (iconLight && iconDark) {
+          iconLight.style.display = isDark ? 'none' : 'block';
+          iconDark.style.display = isDark ? 'block' : 'none';
+        }
+        localStorage.setItem('theme', theme);
+      }
+
+      // Initialize from localStorage or system preference
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        applyTheme(savedTheme);
+      } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        applyTheme('dark');
+      } else {
+        applyTheme('light');
+      }
+
+      toggle.addEventListener('click', () => {
+        const isCurrentlyDark = html.classList.contains('dark') || html.getAttribute('data-theme') === 'dark';
+        applyTheme(isCurrentlyDark ? 'light' : 'dark');
+      });
+
+      // Listen for system theme changes if user hasn't explicitly chosen
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+        if (!localStorage.getItem('theme')) {
+          applyTheme(e.matches ? 'dark' : 'light');
+        }
+      });
+    })();
+
+    // Mobile Menu Toggle
+    (function() {
+      const btn = document.getElementById('mobile-menu-btn');
+      const menu = document.getElementById('mobile-menu');
+      let isOpen = false;
+
+      btn.addEventListener('click', () => {
+        isOpen = !isOpen;
+        menu.classList.toggle('open', isOpen);
+        btn.setAttribute('aria-expanded', isOpen);
+        btn.innerHTML = isOpen ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i>' : '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+      });
+
+      // Close on link click
+      menu.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', () => {
+          isOpen = false;
+          menu.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+          btn.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+        });
+      });
+
+      // Close on outside click
+      document.addEventListener('click', (e) => {
+        if (isOpen && !menu.contains(e.target) && !btn.contains(e.target)) {
+          isOpen = false;
+          menu.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+          btn.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+        }
+      });
+    })();
+
+    // Header scroll effect
+    (function() {
+      const header = document.getElementById('site-header');
+      let lastScroll = 0;
+      window.addEventListener('scroll', () => {
+        const currentScroll = window.pageYOffset;
+        if (currentScroll > 20) {
+          header.classList.add('scrolled');
+        } else {
+          header.classList.remove('scrolled');
+        }
+        lastScroll = currentScroll;
+      }, { passive: true });
+    })();
+
+    // Toast Notification System
+    window.showToast = function(title, message, type = 'info', duration = 5000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.setAttribute('role', 'alert');
+      toast.setAttribute('aria-live', 'polite');
+
+      const icons = {
+        success: 'fa-circle-check text-emerald-500',
+        error: 'fa-circle-xmark text-rose-500',
+        warning: 'fa-triangle-exclamation text-amber-500',
+        info: 'fa-circle-info text-blue-500'
+      };
+
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} toast-icon" aria-hidden="true"></i>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+        <button class="toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      `;
+
+      toast.querySelector('.toast-close').addEventListener('click', () => {
+        toast.style.animation = 'slideInRight 0.2s ease reverse';
+        setTimeout(() => toast.remove(), 200);
+      });
+
+      container.appendChild(toast);
+
+      if (duration > 0) {
+        setTimeout(() => {
+          if (toast.parentNode) {
+            toast.style.animation = 'slideInRight 0.2s ease reverse';
+            setTimeout(() => toast.remove(), 200);
+          }
+        }, duration);
+      }
+    };
+
+    // User Session State Management across all pages
+    (function initUserSession() {
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      const signinBtn = document.getElementById('nav-signin-btn');
+      const userDropdown = document.getElementById('nav-user-dropdown');
+      const navAvatar = document.getElementById('nav-user-avatar');
+      const nameElem = document.getElementById('dropdown-user-name');
+      const emailElem = document.getElementById('dropdown-user-email');
+
+      if (user && signinBtn && userDropdown) {
+        signinBtn.classList.add('hidden');
+        userDropdown.classList.remove('hidden');
+        const displayName = user.full_name || (user.is_guest ? 'Guest Seeker' : 'User');
+        const displayEmail = user.email || 'guest@hireco.internal';
+        if (nameElem) nameElem.textContent = displayName;
+        if (emailElem) emailElem.textContent = displayEmail;
+        if (navAvatar) {
+          navAvatar.textContent = (displayName[0] || 'U').toUpperCase();
+          if (user.is_guest) {
+            navAvatar.className = 'w-7 h-7 rounded-lg bg-emerald-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm';
+          }
+        }
+      }
+    })();
+
+    window.toggleUserDropdown = function() {
+      const menu = document.getElementById('user-dropdown-menu');
+      if (menu) menu.classList.toggle('hidden');
+    };
+
+    window.logoutGlobal = function() {
+      localStorage.removeItem('hireco_user');
+      window.location.reload();
+    };
+
+    document.addEventListener('click', (e) => {
+      const dropdown = document.getElementById('nav-user-dropdown');
+      const menu = document.getElementById('user-dropdown-menu');
+      if (dropdown && menu && !dropdown.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+  </script>
+
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

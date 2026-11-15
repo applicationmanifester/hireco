@@ -31,7 +31,7 @@ except Exception:  # pragma: no cover
 
 logger = logging.getLogger(__name__)
 
-INGEST_INTERVAL = int(__import__("os").environ.get("INGEST_INTERVAL", "900"))
+INGEST_INTERVAL = int(__import__("os").environ.get("INGEST_INTERVAL", "300"))
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ingested_jobs (
