@@ -211,6 +211,11 @@
               <td class="py-3 px-3 text-slate-500 max-w-xs truncate" title="{{ act.user_agent }}">{{ act.user_agent or 'Standard Web Client' }}</td>
             </tr>
             {% endfor %}
+            {% else %}
+            <tr>
+              <td colspan="5" class="py-8 text-center text-slate-400 text-xs italic">No login activity recorded yet. Sign in above to generate an audit log entry.</td>
+            </tr>
+            {% endif %}
           </tbody>
         </table>
       </div>
@@ -454,8 +459,8 @@ async function loadActivity() {
   try {
     const res = await fetch('/api/auth/activity');
     const data = await res.json();
+    const tbody = document.getElementById('activity-tbody');
     if (data.activity && data.activity.length > 0) {
-      const tbody = document.getElementById('activity-tbody');
       tbody.innerHTML = data.activity.map(act => {
         let badge = '';
         if (act.login_type === 'google') {
@@ -477,6 +482,8 @@ async function loadActivity() {
           </tr>
         `;
       }).join('');
+    } else if (tbody) {
+      tbody.innerHTML = '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs italic">No login activity recorded yet. Sign in above to generate an audit log entry.</td></tr>';
     }
   } catch (err) {
     console.error('Error loading activity:', err);

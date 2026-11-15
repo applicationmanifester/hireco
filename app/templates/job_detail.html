@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
 {% block title %}{{ job.title }} at {{ job.company }} – Hireco{% endblock %}
-
 {% block description %}{{ job.title }} position at {{ job.company }} in {{ job.location }}. {{ job.description[:160] }}...{% endblock %}
 
 {% block content %}
@@ -37,8 +36,8 @@
                   {{ job_type_labels.get(job.job_type, job.job_type) }}
                 </span>
               </div>
-              <h1 id="job-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mb-2">{{ job.title }}</h1>
-              <p class="text-lg font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-2 flex-wrap">
+              <h1 id="job-title" class="text-2xl sm:text-3xl font-extrabold" style="color: var(--color-text-primary); margin-bottom: var(--space-2);">{{ job.title }}</h1>
+              <p class="text-lg font-semibold flex items-center gap-2 flex-wrap" style="color: var(--color-text-secondary);">
                 {{ job.company }}
                 {% if job.verified %}
                 <span class="badge badge-success" aria-label="Verified employer"><i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verified</span>
@@ -51,30 +50,30 @@
             <div class="flex items-center gap-3 shrink-0">
               {% if job.salary %}
               <div class="text-right sm:text-left" aria-label="Estimated salary">
-                <p class="text-sm text-slate-500 dark:text-slate-400">Estimated Salary</p>
-                <p class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ job.salary }}</p>
+                <p class="text-sm" style="color: var(--color-text-tertiary);">Estimated Salary</p>
+                <p class="text-2xl font-bold" style="color: var(--color-primary);">{{ job.salary }}</p>
               </div>
               {% endif %}
             </div>
           </div>
 
           <!-- Meta Info -->
-          <div class="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-4 text-sm" style="color: var(--color-text-secondary);">
             {% if job.location %}
             <span class="flex items-center gap-1.5" aria-label="Location: {{ job.location }}">
-              <i class="fa-solid fa-location-dot text-slate-400" aria-hidden="true"></i>
+              <i class="fa-solid fa-location-dot" style="color: var(--color-text-tertiary);" aria-hidden="true"></i>
               <span>{{ job.location }}</span>
             </span>
             {% endif %}
             {% if job.posted_date %}
             <span class="flex items-center gap-1.5" aria-label="Posted: {{ job.posted_date }}">
-              <i class="fa-regular fa-clock text-slate-400" aria-hidden="true"></i>
+              <i class="fa-regular fa-clock" style="color: var(--color-text-tertiary);" aria-hidden="true"></i>
               <span>Posted {{ job.posted_date }}</span>
             </span>
             {% endif %}
             {% if job.source %}
             <span class="flex items-center gap-1.5" aria-label="Source: {{ source_labels.get(job.source, job.source) }}">
-              <i class="fa-solid fa-database text-slate-400" aria-hidden="true"></i>
+              <i class="fa-solid fa-database" style="color: var(--color-text-tertiary);" aria-hidden="true"></i>
               <span>Via {{ source_labels.get(job.source, job.source) }}</span>
             </span>
             {% endif %}
@@ -82,7 +81,7 @@
         </header>
 
         <!-- Action Bar -->
-        <div class="px-6 sm:px-8 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 flex flex-wrap items-center justify-between gap-3">
+        <div class="px-6 sm:px-8 py-4 border-t flex flex-wrap items-center justify-between gap-3" style="border-color: var(--color-border); background: var(--color-background-secondary);">
           <div class="flex items-center gap-2">
             <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary" aria-label="Apply on {{ source_labels.get(job.source, job.source) }} - opens in new tab">
               <i class="fa-solid fa-external-link-alt" aria-hidden="true"></i> Apply on {{ source_labels.get(job.source, job.source) }}
@@ -104,82 +103,46 @@
 
         <!-- Description -->
         <div class="card-body">
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-4">About this Role</h2>
-          <div class="prose prose-slate max-w-none text-slate-600 dark:text-slate-300" style="line-height: 1.7;">
+          <h2 class="text-xl font-bold mb-4" style="color: var(--color-text-primary);">About This Role</h2>
+          <div class="prose" style="color: var(--color-text-secondary); line-height: 1.8;">
             {% if job.description %}
-              {{ job.description | safe }}
+            {{ job.description | safe }}
             {% else %}
-              <p class="text-slate-500 dark:text-slate-400">No description provided.</p>
+            <p>No description provided.</p>
             {% endif %}
           </div>
-
-          {% if job.requirements %}
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">Requirements</h3>
-          <div class="prose prose-slate max-w-none text-slate-600 dark:text-slate-300" style="line-height: 1.7;">
-            {{ job.requirements | safe }}
-          </div>
-          {% endif %}
-
-          {% if job.benefits %}
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white mt-8 mb-3">Benefits</h3>
-          <div class="prose prose-slate max-w-none text-slate-600 dark:text-slate-300" style="line-height: 1.7;">
-            {{ job.benefits | safe }}
-          </div>
-          {% endif %}
         </div>
+
+        <!-- Skills / Tags -->
+        {% if job.skills %}
+        <div class="card-body border-t" style="border-color: var(--color-border);">
+          <h3 class="text-lg font-semibold mb-3" style="color: var(--color-text-primary);">Required Skills</h3>
+          <div class="flex flex-wrap gap-2">
+            {% for skill in job.skills.split(',') %}
+            <span class="badge badge-neutral">{{ skill.strip() }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
 
         <!-- Footer Meta -->
-        <footer class="card-footer" style="justify-content: space-between;">
-          <div class="flex items-center gap-4 text-sm text-slate-500">
-            {% if job.source %}
-            <span class="flex items-center gap-1.5" aria-label="Source: {{ source_labels.get(job.source, job.source) }}">
-              <i class="fa-solid fa-database" aria-hidden="true"></i>
-              <span>Source: {{ source_labels.get(job.source, job.source) }}</span>
-            </span>
-            {% endif %}
-            {% if job.posted_date %}
-            <span class="flex items-center gap-1.5" aria-label="Posted: {{ job.posted_date }}">
-              <i class="fa-regular fa-clock" aria-hidden="true"></i>
-              <span>Posted {{ job.posted_date }}</span>
-            </span>
-            {% endif %}
+        <div class="card-footer">
+          <div class="flex flex-wrap items-center gap-4 text-sm" style="color: var(--color-text-tertiary);">
+            <span><strong>Job ID:</strong> {{ job.uid[:8] }}</span>
+            <span><strong>Source:</strong> {{ source_labels.get(job.source, job.source) }}</span>
+            {% if job.posted_date %}<span><strong>Posted:</strong> {{ job.posted_date }}</span>{% endif %}
           </div>
-          <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm" aria-label="Apply now - opens in new tab">
-            <i class="fa-solid fa-external-link-alt" aria-hidden="true"></i> Apply Now
-          </a>
-        </footer>
+        </div>
       </article>
 
-      <!-- Related Jobs (optional) -->
-      {% if related_jobs %}
-      <section class="mt-10" aria-labelledby="related-heading">
-        <h2 id="related-heading" class="section-title">Similar Jobs</h2>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4" role="list">
-          {% for rjob in related_jobs[:6] %}
-          <article class="job-card" role="listitem" data-job-id="{{ rjob.uid }}">
-            <div class="job-card-header">
-              <div class="job-card-badges">
-                <span class="badge badge-{{ rjob.category|lower|replace(' ', '-')|default('other') }}"><i class="fa-solid {{ cat_icons.get(rjob.category|lower, 'fa-briefcase') }}" aria-hidden="true"></i> {{ cat_labels.get(rjob.category, rjob.category) }}</span>
-                <span class="badge badge-{{ rjob.work_mode|lower }}">{% if rjob.work_mode == 'remote' %}<i class="fa-solid fa-laptop" aria-hidden="true"></i>{% elif rjob.work_mode == 'onsite' %}<i class="fa-solid fa-building" aria-hidden="true"></i>{% else %}<i class="fa-solid fa-code-branch" aria-hidden="true"></i>{% endif %} {{ work_mode_labels.get(rjob.work_mode, rjob.work_mode) }}</span>
-                <span class="badge badge-{{ rjob.job_type|lower|replace(' ', '-') }}">{{ job_type_labels.get(rjob.job_type, rjob.job_type) }}</span>
-              </div>
-            </div>
-            <div class="card-body">
-              <h3 class="job-card-title"><a href="/job/{{ rjob.uid }}" class="job-link">{{ rjob.title }}</a></h3>
-              <p class="job-card-company">{{ rjob.company }}</p>
-              <div class="job-card-meta">
-                {% if rjob.location %}<span class="job-card-meta-item"><i class="fa-solid fa-location-dot" aria-hidden="true"></i> {{ rjob.location }}</span>{% endif %}
-                {% if rjob.salary %}<span class="job-card-meta-item job-card-salary"><i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i> {{ rjob.salary }}</span>{% endif %}
-              </div>
-            </div>
-            <div class="job-card-footer">
-              <a href="/job/{{ rjob.uid }}" class="btn btn-secondary btn-sm">View Details</a>
-            </div>
-          </article>
-          {% endfor %}
+      <!-- Related Jobs (placeholder) -->
+      <section class="section" aria-labelledby="related-heading">
+        <div class="flex items-center justify-between mb-6">
+          <h2 id="related-heading" class="section-title">Similar Opportunities</h2>
+          <a href="/?category={{ job.category }}" class="btn btn-ghost btn-sm">View All</a>
         </div>
+        <p class="text-center" style="color: var(--color-text-tertiary); padding: var(--space-8);">Related jobs feature coming soon.</p>
       </section>
-      {% endif %}
     </div>
   </div>
 </main>
@@ -191,88 +154,78 @@
   (function() {
     'use strict';
 
-    const jobId = '{{ job.uid }}';
-    const saveBtn = document.querySelector('.save-job-btn');
-    const trackBtn = document.querySelector('.track-job-btn');
-    const shareBtn = document.querySelector('.share-job-btn');
-
-    async function toggleSaveJob() {
-      if (!saveBtn) return;
-      const icon = saveBtn.querySelector('i');
-      const span = saveBtn.querySelector('span');
-      const isSaved = icon.classList.contains('fa-solid');
-
-      try {
-        const res = await fetch(isSaved ? '/api/unsave-job' : '/api/save-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ job_id: jobId })
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          icon.classList.toggle('fa-regular', !isSaved);
-          icon.classList.toggle('fa-solid', isSaved);
-          span.textContent = isSaved ? 'Save' : 'Saved';
-          saveBtn.setAttribute('aria-label', isSaved ? 'Save job' : 'Unsave job');
-          showToast(isSaved ? 'Job removed' : 'Job saved', data.message || '', isSaved ? 'info' : 'success');
-        } else {
-          showToast('Error', data.message || 'Failed to save job', 'error');
+    // Save/Unsave job
+    document.addEventListener('click', async (e) => {
+      const saveBtn = e.target.closest('.save-job-btn');
+      if (saveBtn) {
+        const jobId = saveBtn.dataset.jobId;
+        const isSaved = saveBtn.querySelector('i').classList.contains('fa-solid');
+        
+        try {
+          const res = await fetch('/api/save-job', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ job_id: jobId, save: !isSaved })
+          });
+          const data = await res.json();
+          
+          if (data.success) {
+            const icon = saveBtn.querySelector('i');
+            const text = saveBtn.querySelector('span');
+            icon.classList.toggle('fa-solid', !isSaved);
+            icon.classList.toggle('fa-regular', isSaved);
+            if (text) text.textContent = !isSaved ? 'Saved' : 'Save';
+            saveBtn.setAttribute('aria-label', (!isSaved ? 'Unsave' : 'Save') + ' job');
+            saveBtn.title = !isSaved ? 'Unsave job' : 'Save job';
+            Hireco.showToast(!isSaved ? 'Saved' : 'Removed', !isSaved ? 'Job added to saved' : 'Job removed from saved', 'success');
+          } else if (data.error === 'unauthorized') {
+            Hireco.showToast('Sign In Required', 'Please sign in to save jobs', 'warning');
+            setTimeout(() => window.location.href = '/login', 1500);
+          }
+        } catch (err) {
+          Hireco.showToast('Error', 'Failed to update saved job', 'error');
         }
-      } catch (err) {
-        showToast('Error', 'Failed to save job', 'error');
       }
-    }
 
-    async function toggleTrackJob() {
-      try {
-        const res = await fetch('/api/track-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ job_id: jobId })
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          showToast('Tracking', 'Job added to your application tracker', 'success');
-          setTimeout(() => window.location.href = '/tracker', 1500);
-        } else {
-          showToast('Error', data.message || 'Failed to track job', 'error');
+      // Track job
+      const trackBtn = e.target.closest('.track-job-btn');
+      if (trackBtn) {
+        const jobId = trackBtn.dataset.jobId;
+        try {
+          const res = await fetch('/api/track-job', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ job_id: jobId })
+          });
+          const data = await res.json();
+          if (data.success) {
+            Hireco.showToast('Tracking', 'Job added to your application tracker', 'success');
+          } else if (data.error === 'unauthorized') {
+            Hireco.showToast('Sign In Required', 'Please sign in to track jobs', 'warning');
+            setTimeout(() => window.location.href = '/login', 1500);
+          }
+        } catch (err) {
+          Hireco.showToast('Error', 'Failed to track job', 'error');
         }
-      } catch (err) {
-        showToast('Error', 'Failed to track job', 'error');
       }
-    }
 
-    async function shareJob() {
-      const title = document.getElementById('job-title')?.textContent || 'Job';
-      const company = document.querySelector('.card-header p')?.textContent?.split('\n')[0] || '';
-      const url = window.location.href;
-
-      const shareData = {
-        title: `${title} at ${company}`,
-        text: `Check out this job: ${title} at ${company}`,
-        url: url
-      };
-
-      try {
+      // Share job
+      const shareBtn = e.target.closest('.share-job-btn');
+      if (shareBtn) {
+        const jobId = shareBtn.dataset.jobId;
+        const url = window.location.href;
+        const title = document.getElementById('job-title')?.textContent || 'Job Opportunity';
+        
         if (navigator.share) {
-          await navigator.share(shareData);
-          showToast('Shared', 'Job shared successfully', 'success');
+          try {
+            await navigator.share({ title, url });
+          } catch (err) {}
         } else {
           await navigator.clipboard.writeText(url);
-          showToast('Copied', 'Job link copied to clipboard', 'success');
-        }
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          showToast('Error', 'Failed to share job', 'error');
+          Hireco.showToast('Copied', 'Link copied to clipboard', 'success');
         }
       }
-    }
-
-    saveBtn?.addEventListener('click', toggleSaveJob);
-    trackBtn?.addEventListener('click', toggleTrackJob);
-    shareBtn?.addEventListener('click', shareJob);
+    });
   })();
 </script>
 {% endblock %}

@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
 {% block title %}Application Tracker – Hireco{% endblock %}
-
 {% block description %}Track your job applications on Hireco. Manage every role you've applied to in one place.{% endblock %}
 
 {% block content %}
@@ -10,19 +9,19 @@
     <!-- Header -->
     <div class="mb-8">
       <h1 class="section-title flex items-center gap-3">
-        <i class="fa-solid fa-clipboard-check text-blue-500" aria-hidden="true"></i>
+        <i class="fa-solid fa-clipboard-check" style="color: var(--color-primary);" aria-hidden="true"></i>
         Application Tracker
       </h1>
       <p class="section-subtitle">Every role you tracked, in one place. Update statuses as things move.</p>
     </div>
 
     {% set status_meta = {
-      'all':       {'label': 'All',       'icon': 'fa-list',        'cls': 'bg-slate-800 text-white'},
-      'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'cls': 'bg-blue-100 text-blue-800'},
-      'interview': {'label': 'Interview', 'icon': 'fa-comments',    'cls': 'bg-amber-100 text-amber-800'},
-      'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'cls': 'bg-emerald-100 text-emerald-800'},
-      'rejected':  {'label': 'Rejected',  'icon': 'fa-xmark',       'cls': 'bg-rose-100 text-rose-800'},
-      'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'cls': 'bg-slate-100 text-slate-600'},
+      'all':       {'label': 'All',       'icon': 'fa-list',        'cls': 'badge-outline'},
+      'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'cls': 'badge-primary'},
+      'interview': {'label': 'Interview', 'icon': 'fa-comments',    'cls': 'badge-warning'},
+      'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'cls': 'badge-success'},
+      'rejected':  {'label': 'Rejected',  'icon': 'fa-xmark',       'cls': 'badge-danger'},
+      'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'cls': 'badge-neutral'},
     } %}
 
     <!-- Status Tabs -->
@@ -43,14 +42,14 @@
     <div id="tracked-list" class="space-y-3" role="list" aria-label="Tracked applications">
       {% if jobs %}
       {% for job in jobs %}
-      <article class="tracked-card card" role="listitem" data-id="{{ job.id }}">
+      <article class="tracked-card card" role="listitem" data-id="{{ job.id }}" data-status="{{ job.status }}">
         <div class="card-body p-4">
           <div class="flex flex-col sm:flex-row sm:items-center gap-4">
             <div class="flex-1 min-w-0">
-              <a href="{{ job.url }}" target="_blank" rel="noopener" class="font-semibold text-slate-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 text-truncate block" aria-label="{{ job.title }} at {{ job.company or 'Unknown company' }} - opens in new tab">{{ job.title }}</a>
-              <p class="text-sm text-slate-600 dark:text-slate-400">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
-              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tracked {{ job.created_at | replace('T', ' ') | slice(0, 16) }}{% if job.source %} · via {{ job.source }}{% endif %}</p>
-              {% if job.note %}<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 italic">“{{ job.note }}”</p>{% endif %}
+              <a href="{{ job.url }}" target="_blank" rel="noopener" class="font-semibold text-truncate block" style="color: var(--color-text-primary);" aria-label="{{ job.title }} at {{ job.company or 'Unknown company' }} - opens in new tab">{{ job.title }}</a>
+              <p class="text-sm" style="color: var(--color-text-secondary);">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+              <p class="text-xs" style="color: var(--color-text-tertiary); margin-top: var(--space-1);">Tracked {{ job.created_at | replace('T', ' ') | slice(0, 16) }}{% if job.source %} · via {{ job.source }}{% endif %}</p>
+              {% if job.note %}<p class="text-xs italic" style="color: var(--color-text-secondary); margin-top: var(--space-1);">&ldquo;{{ job.note }}&rdquo;</p>{% endif %}
             </div>
 
             <div class="flex items-center gap-3 flex-shrink-0">
@@ -73,7 +72,7 @@
       <div class="empty-state" role="status">
         <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
         <h3 class="empty-state-title">Nothing tracked yet</h3>
-        <p class="empty-state-message">Hit “Track” on any job to follow its progress here.</p>
+        <p class="empty-state-message">Hit &ldquo;Track&rdquo; on any job to follow its progress here.</p>
         <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
       </div>
       {% endif %}
@@ -90,6 +89,23 @@
 
     const trackedList = document.getElementById('tracked-list');
     const tabs = document.querySelectorAll('.tab[data-status]');
+
+    // Tab filtering
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const filter = tab.dataset.status;
+        const cards = trackedList?.querySelectorAll('.tracked-card');
+        cards?.forEach(card => {
+          if (filter === 'all' || card.dataset.status === filter) {
+            card.style.display = '';
+          } else {
+            card.style.display = 'none';
+          }
+        });
+      });
+    });
 
     // Status change
     trackedList?.addEventListener('change', async (e) => {
@@ -108,35 +124,33 @@
         const data = await res.json();
 
         if (data.success) {
-          showToast('Updated', `Status changed to ${newStatus}`, 'success');
+          const card = select.closest('.tracked-card');
+          if (card) card.dataset.status = newStatus;
+          Hireco.showToast('Updated', `Status changed to ${newStatus}`, 'success');
+        } else if (data.error === 'unauthorized') {
+          Hireco.showToast('Sign In Required', 'Please sign in to track applications', 'warning');
+          setTimeout(() => window.location.href = '/login', 1500);
         } else {
-          showToast('Error', data.message || 'Failed to update status', 'error');
-          select.value = select.dataset.previous || '';
+          Hireco.showToast('Error', data.message || 'Failed to update status', 'error');
+          select.value = select.querySelector('option[selected]')?.value || '';
         }
       } catch (err) {
-        showToast('Error', 'Failed to update status', 'error');
-        select.value = select.dataset.previous || '';
+        Hireco.showToast('Error', 'Failed to update status', 'error');
       }
     });
 
-    // Store previous value on focus
-    trackedList?.addEventListener('focus', (e) => {
-      const select = e.target.closest('.status-select');
-      if (select) select.dataset.previous = select.value;
-    }, true);
-
-    // Remove job
+    // Remove from tracker
     trackedList?.addEventListener('click', async (e) => {
-      const btn = e.target.closest('.remove-btn');
-      if (!btn) return;
+      const removeBtn = e.target.closest('.remove-btn');
+      if (!removeBtn) return;
 
-      const jobId = btn.dataset.id;
-      const card = btn.closest('.tracked-card');
+      const jobId = removeBtn.dataset.id;
+      const card = removeBtn.closest('.tracked-card');
 
-      if (!confirm('Remove this job from your tracker?')) return;
+      if (!confirm('Remove this application from your tracker?')) return;
 
       try {
-        const res = await fetch('/api/remove-tracked-job', {
+        const res = await fetch('/api/remove-from-tracker', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ id: jobId })
@@ -144,47 +158,29 @@
         const data = await res.json();
 
         if (data.success) {
-          card.style.animation = 'fadeInUp 0.2s ease reverse';
-          setTimeout(() => {
-            card.remove();
-            checkEmptyState();
-          }, 200);
-          showToast('Removed', 'Job removed from tracker', 'success');
-        } else {
-          showToast('Error', data.message || 'Failed to remove job', 'error');
+          card?.remove();
+          Hireco.showToast('Removed', 'Application removed from tracker', 'success');
+          
+          // Check if list is now empty
+          const remaining = trackedList?.querySelectorAll('.tracked-card:not([style*="display: none"])');
+          if (!remaining || remaining.length === 0) {
+            trackedList.innerHTML = `
+              <div class="empty-state" role="status">
+                <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
+                <h3 class="empty-state-title">Nothing tracked yet</h3>
+                <p class="empty-state-message">Hit &ldquo;Track&rdquo; on any job to follow its progress here.</p>
+                <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
+              </div>
+            `;
+          }
+        } else if (data.error === 'unauthorized') {
+          Hireco.showToast('Sign In Required', 'Please sign in to manage tracker', 'warning');
+          setTimeout(() => window.location.href = '/login', 1500);
         }
       } catch (err) {
-        showToast('Error', 'Failed to remove job', 'error');
+        Hireco.showToast('Error', 'Failed to remove application', 'error');
       }
     });
-
-    // Tab filtering
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        const status = tab.dataset.status;
-        const url = new URL(window.location.href);
-        if (status === 'all') {
-          url.searchParams.delete('status');
-        } else {
-          url.searchParams.set('status', status);
-        }
-        window.location.href = url.toString();
-      });
-    });
-
-    function checkEmptyState() {
-      const cards = trackedList?.querySelectorAll('.tracked-card');
-      if (cards && cards.length === 0) {
-        trackedList.innerHTML = `
-          <div class="empty-state" role="status">
-            <div class="empty-state-icon"><i class="fa-solid fa-clipboard-check"></i></div>
-            <h3 class="empty-state-title">Nothing tracked yet</h3>
-            <p class="empty-state-message">Hit “Track” on any job to follow its progress here.</p>
-            <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
-          </div>
-        `;
-      }
-    }
   })();
 </script>
 {% endblock %}

@@ -290,83 +290,20 @@
       input.focus();
     }
 
-    // Default Seed Community Posts (LinkedIn style)
-    const SEED_POSTS = [
-      {
-        id: 'post-1',
-        author: 'Arjun Mehta',
-        headline: 'Co-Founder & CTO @ StackWave &middot; Ex-Razorpay',
-        avatar: 'A',
-        avatarBg: 'from-blue-600 to-indigo-600',
-        tag: 'Hiring',
-        tagLabel: '📢 We Are Hiring',
-        tagColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-        time: '45m ago',
-        content: `We just closed our Seed round from top angels and are looking for 2 Founding Backend Engineers (Python / FastAPI + Go + PostgreSQL).\n\nWhat you'll work on:\n• Low-latency financial event processing (>25k req/sec)\n• Zero-downtime ledger pipelines on GCP\n• Full ownership of core infrastructure\n\n100% Remote across India (₹28L–₹40L + equity). Drop a comment or connect with me directly on Hireco! #Hiring #FastAPI #Golang #RemoteWorkIndia`,
-        likes: 34,
-        liked: false,
-        comments: [
-          { author: 'Vikram Joshi', headline: 'Senior Backend Engineer', text: 'Sounds exciting Arjun! Just submitted my profile via Hireco.' }
-        ]
-      },
-      {
-        id: 'post-2',
-        author: 'Priya Sharma',
-        headline: 'Staff SRE @ CloudScale &middot; CNCF Ambassador',
-        avatar: 'P',
-        avatarBg: 'from-purple-600 to-pink-600',
-        tag: 'CareerMilestone',
-        tagLabel: '🎉 Milestone',
-        tagColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800',
-        time: '3h ago',
-        content: `Excited to share that after 4 years of architecting Kubernetes clusters at scale, I've accepted a Staff SRE position leading distributed reliability across Southeast Asia!\n\nThe single biggest lesson from this interview cycle: Hiring managers in 2026 value post-mortem clarity and real failure-mode troubleshooting (DNS storms, cascading timeouts, TCP connection pools) far more than LeetCode trivia.\n\nKeep building production-grade architectures. #CareerMilestone #DevOps #Kubernetes #SystemDesign`,
-        likes: 89,
-        liked: true,
-        comments: [
-          { author: 'Ananya Roy', headline: 'DevOps Engineer', text: 'Huge congratulations Priya! Thoroughly well deserved.' }
-        ]
-      },
-      {
-        id: 'post-3',
-        author: 'Rohan Gupta',
-        headline: 'Full Stack Developer (React / Next.js / TypeScript) &middot; 4 YOE',
-        avatar: 'R',
-        avatarBg: 'from-amber-600 to-orange-600',
-        tag: 'OpenToWork',
-        tagLabel: '💼 #OpenToWork',
-        tagColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-        time: '5h ago',
-        content: `Hey Hireco community! I am officially looking for my next full-time role as a Senior Frontend / Full-Stack Engineer.\n\nMy recent stack:\n• React 19, Next.js 15 (App Router), Tailwind CSS v4\n• State orchestration via Zustand & TanStack Query\n• High-performance interactive UI dashboards with WebGL / Canvas\n\nLooking for remote or Bangalore/Pune opportunities. Portfolio and live projects linked in my Hireco profile! Any leads or shares are deeply appreciated. #OpenToWork #Frontend #React #TypeScript`,
-        likes: 52,
-        liked: false,
-        comments: []
-      },
-      {
-        id: 'post-4',
-        author: 'Neha Deshmukh',
-        headline: 'Head of Talent @ FinPulse',
-        avatar: 'N',
-        avatarBg: 'from-teal-600 to-emerald-600',
-        tag: 'TechInsight',
-        tagLabel: '💡 Tech Insight',
-        tagColor: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-        time: '8h ago',
-        content: `A quick tip for tech candidates on Hireco:\n\nWhen you use the AI cover letter generator or apply direct, always customize the first 2 sentences with the actual problem the company is trying to solve. When recruiters review 200+ applications, those who clearly explain *how their skills reduce database bottlenecks or improve sprint velocity* get shortlisted within 10 minutes.\n\nGood luck to everyone interviewing this week! #CareerAdvice #TechHiring #InterviewTips`,
-        likes: 76,
-        liked: false,
-        comments: [
-          { author: 'Kartik Nair', headline: 'Product Manager', text: '100% agree Neha. Contextual alignment is everything.' }
-        ]
-      }
-    ];
-
     function getCommunityPosts() {
       const stored = localStorage.getItem('hireco_community_posts');
-      if (!stored) {
-        localStorage.setItem('hireco_community_posts', JSON.stringify(SEED_POSTS));
-        return SEED_POSTS;
+      if (!stored) return [];
+      try {
+        const parsed = JSON.parse(stored);
+        // Purge any legacy demo/seed posts
+        const real = parsed.filter(p => !['post-1', 'post-2', 'post-3', 'post-4'].includes(p.id));
+        if (real.length !== parsed.length) {
+          localStorage.setItem('hireco_community_posts', JSON.stringify(real));
+        }
+        return real;
+      } catch (e) {
+        return [];
       }
-      return JSON.parse(stored);
     }
 
     function saveCommunityPosts(posts) {
@@ -470,6 +407,21 @@
 
       if (currentFeedFilter !== 'all') {
         posts = posts.filter(p => p.tag === currentFeedFilter);
+      }
+
+      if (!posts || posts.length === 0) {
+        stream.innerHTML = `
+          <div class="text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-xs">
+            <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mx-auto mb-3 border border-blue-100 dark:border-blue-900">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base">No community posts yet</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
+              Be the first to share a technical update, career milestone, hiring announcement, or engineering insight with the community using the composer above.
+            </p>
+          </div>
+        `;
+        return;
       }
 
       stream.innerHTML = posts.map(p => {

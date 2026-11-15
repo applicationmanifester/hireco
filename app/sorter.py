@@ -17,6 +17,7 @@ from datetime import timezone
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import Optional
 
 RELEVANCE_WEIGHT = 0.45
 RECENCY_WEIGHT = 0.30
@@ -40,6 +41,24 @@ SOURCE_QUALITY = {
     "pythonorg": 0.68,
 }
 DEFAULT_SOURCE_QUALITY = 0.70
+
+# Optional persistence handle for dynamic source quality.
+_PERSISTENCE = None
+
+
+def set_persistence(persistence: Any) -> None:
+    global _PERSISTENCE
+    _PERSISTENCE = persistence
+
+
+def _get_source_quality_from_db(source: str) -> Optional[float]:
+    if _PERSISTENCE is None:
+        return None
+    try:
+        prof = _PERSISTENCE.get_source_quality(source)
+        return float(prof.get("quality", DEFAULT_SOURCE_QUALITY))
+    except Exception:
+        return None
 
 _DATE_FIELDS = (
     "posted_at", "posted_date", "published_at",

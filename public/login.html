@@ -170,11 +170,8 @@
             </tr>
           </thead>
           <tbody id="activity-rows" class="divide-y divide-slate-100 dark:divide-slate-800/80">
-            <tr>
-              <td class="py-2.5 px-2 font-mono text-slate-400">Just now</td>
-              <td class="py-2.5 px-2 font-semibold text-slate-800 dark:text-slate-200">Session Verified</td>
-              <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 font-bold">Active</span></td>
-              <td class="py-2.5 px-2 font-mono text-slate-400">Client Host</td>
+            <tr id="no-activity-row">
+              <td colspan="4" class="py-6 text-center text-slate-400 text-xs italic">No login activity recorded yet. Sign in above to generate an audit log entry.</td>
             </tr>
           </tbody>
         </table>
@@ -391,17 +388,31 @@
       renderUser();
     }
 
-    function logActivity(email, type) {
-      const row = `
+    function loadActivityLogs() {
+      const logs = JSON.parse(localStorage.getItem('hireco_activity_log') || '[]');
+      const tbody = document.getElementById('activity-rows');
+      if (!tbody) return;
+      if (logs.length === 0) {
+        tbody.innerHTML = '<tr id="no-activity-row"><td colspan="4" class="py-6 text-center text-slate-400 text-xs italic">No login activity recorded yet. Sign in above to generate an audit log entry.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = logs.map(l => `
         <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition">
-          <td class="py-2.5 px-2 font-mono text-slate-400">Just now</td>
-          <td class="py-2.5 px-2 font-semibold text-slate-800 dark:text-slate-200">${email}</td>
-          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-bold uppercase">${type}</span></td>
+          <td class="py-2.5 px-2 font-mono text-slate-400">${l.time || 'Recent'}</td>
+          <td class="py-2.5 px-2 font-semibold text-slate-800 dark:text-slate-200">${l.email}</td>
+          <td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-bold uppercase">${l.type}</span></td>
           <td class="py-2.5 px-2 font-mono text-slate-400">Web Client</td>
         </tr>
-      `;
-      const tbody = document.getElementById('activity-rows');
-      if (tbody) tbody.insertAdjacentHTML('afterbegin', row);
+      `).join('');
+    }
+
+    function logActivity(email, type) {
+      const logs = JSON.parse(localStorage.getItem('hireco_activity_log') || '[]');
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      logs.unshift({ email, type, time: timeStr });
+      if (logs.length > 20) logs.pop();
+      localStorage.setItem('hireco_activity_log', JSON.stringify(logs));
+      loadActivityLogs();
 
       // Also notify backend if online
       fetch('/api/auth/google-login', {
@@ -417,6 +428,7 @@
     }
 
     renderUser();
+    loadActivityLogs();
   </script>
 </body>
 </html>

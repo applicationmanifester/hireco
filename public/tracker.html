@@ -198,12 +198,22 @@
       };
 
       const counts = { saved: 0, applied: 0, interviewing: 0, offer: 0 };
-      Object.values(cols).forEach(col => col.innerHTML = '');
+      Object.entries(cols).forEach(([stage, col]) => {
+        col.innerHTML = '';
+        if (counts[stage] === 0) {
+          col.innerHTML = '<div class="text-center py-10 px-3 text-slate-400 dark:text-slate-500 text-xs italic border border-dashed border-slate-200 dark:border-slate-800 rounded-2xl">No applications</div>';
+        }
+      });
 
       apps.forEach(app => {
         const s = app.status || 'applied';
         if (counts[s] !== undefined) counts[s]++;
         const col = cols[s] || cols.applied;
+
+        // If it was showing the empty placeholder, clear it
+        if (col.querySelector('.border-dashed')) {
+          col.innerHTML = '';
+        }
 
         const card = document.createElement('div');
         card.className = 'p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 shadow-xs space-y-2';
@@ -233,16 +243,13 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      // If tracker is empty, add a sample application so user sees the pipeline
+      // Purge any legacy sample/demo applications from localStorage
       const current = getApps();
-      if (!current.length) {
-        saveApps([
-          { id: 'sample-1', title: 'Senior Backend Engineer', company: 'TechNova', status: 'interviewing', date: '12 Nov' },
-          { id: 'sample-2', title: 'Full Stack Developer', company: 'Google Cloud Partner', status: 'applied', date: '14 Nov' }
-        ]);
-      } else {
-        renderBoard();
+      const realApps = current.filter(a => !String(a.id).startsWith('sample-'));
+      if (realApps.length !== current.length) {
+        saveApps(realApps);
       }
+      renderBoard();
     });
   </script>
 </body>

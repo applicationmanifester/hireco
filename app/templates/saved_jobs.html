@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
 {% block title %}Saved Jobs – Hireco{% endblock %}
-
 {% block description %}Your saved job opportunities on Hireco. Bookmark and manage your favorite listings.{% endblock %}
 
 {% block content %}
@@ -11,19 +10,19 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-10">
       <div>
         <h1 class="section-title flex items-center gap-3">
-          <i class="fa-solid fa-bookmark text-blue-500" aria-hidden="true"></i>
+          <i class="fa-solid fa-bookmark" style="color: var(--color-primary);" aria-hidden="true"></i>
           Saved Jobs
         </h1>
         <p class="section-subtitle">Your bookmarked opportunities</p>
       </div>
-      <a href="/" class="btn btn-secondary"><i class="fa-solid fa-plus text-xs" aria-hidden="true"></i> Search More Jobs</a>
+      <a href="/" class="btn btn-secondary"><i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i> Search More Jobs</a>
     </div>
 
     <!-- Saved Jobs Container -->
     <div id="saved-jobs-container" role="list" aria-label="Saved jobs">
       <div class="flex-center py-16">
-        <div class="animate-spin rounded-full h-8 w-8 border-2 border-blue-500 border-t-transparent"></div>
-        <p class="text-slate-500 ml-3">Loading saved jobs...</p>
+        <div class="animate-spin rounded-full h-8 w-8 border-2" style="border-color: var(--color-primary); border-top-color: transparent;"></div>
+        <p class="text-slate-500 ml-3" style="color: var(--color-text-secondary);">Loading saved jobs...</p>
       </div>
     </div>
   </div>
@@ -37,6 +36,50 @@
     'use strict';
 
     const container = document.getElementById('saved-jobs-container');
+
+    function getCatIcon(cat) {
+      const icons = {
+        engineering: 'fa-code', design: 'fa-palette', data: 'fa-database',
+        marketing: 'fa-bullhorn', sales: 'fa-handshake', hr: 'fa-users',
+        operations: 'fa-cogs', 'customer-support': 'fa-headset', product: 'fa-lightbulb',
+        finance: 'fa-calculator', healthcare: 'fa-heart-pulse', legal: 'fa-gavel',
+        education: 'fa-graduation-cap', logistics: 'fa-truck', manufacturing: 'fa-industry',
+        consulting: 'fa-briefcase', other: 'fa-briefcase'
+      };
+      return icons[(cat || 'other').toLowerCase().replace(' ', '-')] || 'fa-briefcase';
+    }
+
+    function catLabel(cat) {
+      const labels = {
+        engineering: 'Engineering', design: 'Design', data: 'Data Science',
+        marketing: 'Marketing', sales: 'Sales', hr: 'Human Resources',
+        operations: 'Operations', 'customer-support': 'Customer Support',
+        product: 'Product', finance: 'Finance', healthcare: 'Healthcare',
+        legal: 'Legal', education: 'Education', logistics: 'Logistics',
+        manufacturing: 'Manufacturing', consulting: 'Consulting', other: 'Other'
+      };
+      return labels[(cat || 'other').toLowerCase().replace(' ', '-')] || cat || 'Other';
+    }
+
+    function workModeLabel(mode) {
+      const labels = { remote: 'Remote', hybrid: 'Hybrid', onsite: 'Onsite' };
+      return labels[(mode || 'onsite').toLowerCase()] || mode || 'Onsite';
+    }
+
+    function getModeIcon(mode) {
+      const icons = { remote: 'fa-laptop', hybrid: 'fa-code-branch', onsite: 'fa-building' };
+      return icons[(mode || 'onsite').toLowerCase()] || 'fa-building';
+    }
+
+    function jobTypeLabel(type) {
+      const labels = { 'full-time': 'Full-time', 'part-time': 'Part-time', contract: 'Contract', internship: 'Internship' };
+      return labels[(type || 'full-time').toLowerCase().replace(' ', '-')] || type || 'Full-time';
+    }
+
+    function sourceLabel(source) {
+      const labels = { indeed: 'Indeed', linkedin: 'LinkedIn', employer: 'Direct', company: 'Company Site', aggregator: 'Job Board' };
+      return labels[(source || '').toLowerCase()] || source || 'Unknown';
+    }
 
     async function loadSavedJobs() {
       try {
@@ -61,7 +104,7 @@
                   ${catLabel(job.category)}
                 </span>
                 <span class="badge badge-${job.work_mode?.toLowerCase() || 'onsite'}">
-                  ${getModeIcon(job.work_mode)} ${workModeLabel(job.work_mode)}
+                  <i class="fa-solid ${getModeIcon(job.work_mode)}" aria-hidden="true"></i> ${workModeLabel(job.work_mode)}
                 </span>
                 <span class="badge badge-${job.job_type?.toLowerCase().replace(' ', '-') || 'full-time'}">
                   ${jobTypeLabel(job.job_type)}
@@ -126,125 +169,74 @@
     function renderSignedOut() {
       container.innerHTML = `
         <div class="empty-state" role="status">
-          <div class="empty-state-icon"><i class="fa-solid fa-user-lock"></i></div>
+          <div class="empty-state-icon"><i class="fa-solid fa-lock"></i></div>
           <h3 class="empty-state-title">Sign in to view saved jobs</h3>
-          <p class="empty-state-message">Your saved jobs are tied to your session. Please sign in to access them.</p>
-          <a href="/login" class="btn btn-primary">Sign In</a>
+          <p class="empty-state-message">Your saved jobs are synced across devices when you sign in.</p>
+          <div class="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
+            <a href="/login" class="btn btn-primary"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Sign In</a>
+            <a href="/signup" class="btn btn-secondary"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Create Account</a>
+          </div>
         </div>
       `;
     }
 
     function attachEventListeners() {
+      // Unsave job
       container.querySelectorAll('.unsave-job-btn').forEach(btn => {
         btn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
           const jobId = btn.dataset.jobId;
-          await unsaveJob(jobId, btn);
+          const card = btn.closest('.job-card');
+          
+          try {
+            const res = await fetch('/api/save-job', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ job_id: jobId, save: false })
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+              card.remove();
+              Hireco.showToast('Removed', 'Job removed from saved', 'success');
+              
+              // Check if list is now empty
+              const remaining = container.querySelectorAll('.job-card');
+              if (remaining.length === 0) renderEmpty();
+            } else if (data.error === 'unauthorized') {
+              Hireco.showToast('Sign In Required', 'Please sign in to manage saved jobs', 'warning');
+              setTimeout(() => window.location.href = '/login', 1500);
+            }
+          } catch (err) {
+            Hireco.showToast('Error', 'Failed to remove saved job', 'error');
+          }
         });
       });
 
+      // Track job
       container.querySelectorAll('.track-job-btn').forEach(btn => {
-        btn.addEventListener('click', async (e) => {
-          e.preventDefault();
-          e.stopPropagation();
+        btn.addEventListener('click', async () => {
           const jobId = btn.dataset.jobId;
-          await trackJob(jobId);
+          try {
+            const res = await fetch('/api/track-job', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ job_id: jobId })
+            });
+            const data = await res.json();
+            if (data.success) {
+              Hireco.showToast('Tracking', 'Job added to your application tracker', 'success');
+            } else if (data.error === 'unauthorized') {
+              Hireco.showToast('Sign In Required', 'Please sign in to track jobs', 'warning');
+              setTimeout(() => window.location.href = '/login', 1500);
+            }
+          } catch (err) {
+            Hireco.showToast('Error', 'Failed to track job', 'error');
+          }
         });
       });
     }
 
-    async function unsaveJob(jobId, btn) {
-      try {
-        const res = await fetch('/api/unsave-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ job_id: jobId })
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast('Removed', 'Job removed from saved', 'success');
-          loadSavedJobs(); // Reload
-        } else {
-          showToast('Error', data.message || 'Failed to remove job', 'error');
-        }
-      } catch (err) {
-        showToast('Error', 'Failed to remove job', 'error');
-      }
-    }
-
-    async function trackJob(jobId) {
-      try {
-        const res = await fetch('/api/track-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ job_id: jobId })
-        });
-        const data = await res.json();
-        if (data.success) {
-          showToast('Tracking', 'Job added to your application tracker', 'success');
-          setTimeout(() => window.location.href = '/tracker', 1500);
-        } else {
-          showToast('Error', data.message || 'Failed to track job', 'error');
-        }
-      } catch (err) {
-        showToast('Error', 'Failed to track job', 'error');
-      }
-    }
-
-    // Helper functions (from main.js or inline)
-    function getCatIcon(cat) {
-      const icons = {
-        engineering: 'fa-code', design: 'fa-palette', data: 'fa-database',
-        marketing: 'fa-bullhorn', sales: 'fa-handshake', hr: 'fa-users',
-        operations: 'fa-cogs', 'customer support': 'fa-headset', product: 'fa-diagram-project',
-        finance: 'fa-coins', healthcare: 'fa-heart-pulse', legal: 'fa-scale-balanced',
-        education: 'fa-graduation-cap', logistics: 'fa-truck', manufacturing: 'fa-industry',
-        consulting: 'fa-user-tie', other: 'fa-briefcase'
-      };
-      return icons[cat?.toLowerCase()] || 'fa-briefcase';
-    }
-
-    function catLabel(cat) {
-      const labels = {
-        engineering: 'Engineering', design: 'Design', data: 'Data',
-        marketing: 'Marketing', sales: 'Sales', hr: 'HR',
-        operations: 'Operations', 'customer support': 'Customer Support', product: 'Product',
-        finance: 'Finance', healthcare: 'Healthcare', legal: 'Legal',
-        education: 'Education', logistics: 'Logistics', manufacturing: 'Manufacturing',
-        consulting: 'Consulting', other: 'Other'
-      };
-      return labels[cat?.toLowerCase()] || cat || 'Other';
-    }
-
-    function getModeIcon(mode) {
-      if (mode === 'remote') return '<i class="fa-solid fa-laptop" aria-hidden="true"></i>';
-      if (mode === 'onsite') return '<i class="fa-solid fa-building" aria-hidden="true"></i>';
-      return '<i class="fa-solid fa-code-branch" aria-hidden="true"></i>';
-    }
-
-    function workModeLabel(mode) {
-      return mode?.charAt(0).toUpperCase() + mode?.slice(1) || 'Onsite';
-    }
-
-    function jobTypeLabel(type) {
-      const labels = { 'full-time': 'Full-time', 'part-time': 'Part-time', contract: 'Contract', internship: 'Internship' };
-      return labels[type] || type || 'Full-time';
-    }
-
-    function sourceLabel(src) {
-      const labels = {
-        indeed: 'Indeed', linkedin: 'LinkedIn', employer: 'Direct',
-        companies: 'Company Sites', ats: 'ATS', remoteok: 'RemoteOK',
-        remotive: 'Remotive', arbeitnow: 'Arbeitnow', jobicy: 'Jobicy',
-        weworkremotely: 'We Work Remotely', hackernews: 'HN Hiring',
-        himalayas: 'Himalayas', pythonorg: 'Python.org', landingjobs: 'Landing.jobs',
-        eurojobs: 'EuroJobs'
-      };
-      return labels[src] || src || 'Unknown';
-    }
-
-    // Load on page load
+    // Initial load
     loadSavedJobs();
   })();
 </script>
