@@ -83,7 +83,8 @@
   <!-- Hireco Design System -->
   <link rel="stylesheet" href="/static/css/style.css" />
 
-  
+  <!-- Intelligent Search & Ranking Engine -->
+  <script src="/static/js/search-engine.js"></script>
 </head>
 
 <body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col page transition-colors duration-200">
@@ -5544,6 +5545,11 @@
     // Advanced Skill Match Calculation with Field Weights, Boundary Protection & Aliases
     function calculateMatchScore(job, skillsText) {
       if (!skillsText || !skillsText.trim()) return null;
+      if (window.HirecoSearchEngine && typeof window.HirecoSearchEngine.calculateSkillFit === 'function') {
+        const res = window.HirecoSearchEngine.calculateSkillFit(job, skillsText);
+        const score = typeof res === 'number' ? res : (res && typeof res.fitPercent === 'number' ? res.fitPercent : null);
+        return (score !== null && score > 0) ? score : null;
+      }
       const rawTokens = skillsText.toLowerCase().split(/[\s,]+/).map(s => s.trim()).filter(s => s.length > 0);
       if (!rawTokens.length) return null;
 
@@ -5710,36 +5716,24 @@
             const staticData = await staticRes.json();
             window._cachedStaticJobs = staticData.jobs || [];
           }
-          let filtered = [...window._cachedStaticJobs];
-          if (currentFilters.q) {
-            const q = currentFilters.q.toLowerCase();
-            filtered = filtered.filter(j => ((j.title || '') + ' ' + (j.company || '') + ' ' + (j.description || '')).toLowerCase().includes(q));
-          }
-          if (currentFilters.location) {
-            const loc = currentFilters.location.toLowerCase();
-            filtered = filtered.filter(j => (j.location || '').toLowerCase().includes(loc));
-          }
-          if (currentFilters.category) {
-            filtered = filtered.filter(j => (j.category || '').toLowerCase() === currentFilters.category.toLowerCase());
-          }
-          if (currentFilters.work_mode) {
-            filtered = filtered.filter(j => (j.work_mode || '').toLowerCase() === currentFilters.work_mode.toLowerCase());
-          }
-          if (currentFilters.job_type) {
-            filtered = filtered.filter(j => (j.job_type || '').toLowerCase() === currentFilters.job_type.toLowerCase());
-          }
-          if (currentFilters.source) {
-            filtered = filtered.filter(j => (j.source || '').toLowerCase() === currentFilters.source.toLowerCase());
-          }
-          renderJobResults({
-            jobs: filtered.slice(0, 50),
-            total: filtered.length,
-            total_jobs: window._cachedStaticJobs.length,
-            page: 1,
-            total_pages: Math.ceil(filtered.length / 50)
+          const userObj = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+          const candidateSkills = (userSkills || (userObj ? userObj.skills : '') || '').trim();
+
+          const result = window.HirecoSearchEngine.filterAndRank(window._cachedStaticJobs, {
+            q: currentFilters.q,
+            location: currentFilters.location,
+            category: currentFilters.category,
+            work_mode: currentFilters.work_mode,
+            job_type: currentFilters.job_type,
+            source: currentFilters.source,
+            sort: currentFilters.sort,
+            page: currentFilters.page || 1,
+            page_size: 50,
+            candidate_skills: candidateSkills
           });
+          renderJobResults(result);
         } catch (fallbackErr) {
-          console.error('AJAX and static fallback search failed:', fallbackErr);
+          console.error('Intelligent search fallback failed:', fallbackErr);
         }
       } finally {
         if (loadingOverlay) loadingOverlay.classList.add('hidden');
@@ -5881,7 +5875,7 @@
       let html = '';
       jobs.forEach((job) => {
         const initials = ((job.company && job.company.length >= 2) ? job.company.substring(0, 2) : (job.company || 'CO')).toUpperCase();
-        const matchScore = userSkills ? calculateMatchScore(job, userSkills) : null;
+        const matchScore = userSkills ? calculateMatchScore(job, userSkills) : (job.fit_score || null);
         const matchBadgeHtml = matchScore !== null ? `
           <span class="skill-match-badge badge-tag font-bold ${
             matchScore >= 70 ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-800 shadow-2xs' :
@@ -5889,6 +5883,13 @@
             'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
           }"><i class="fa-solid fa-bolt text-[9px] mr-1"></i>${matchScore}% Fit</span>
         ` : '<span class="skill-match-badge hidden badge-tag font-bold"></span>';
+
+        const relevanceScore = (job.relevance && job.relevance > 0 && currentFilters.q && currentFilters.q.trim()) ? Math.round(job.relevance) : null;
+        const relevanceBadgeHtml = relevanceScore ? `
+          <span class="badge-tag bg-blue-100/80 dark:bg-blue-950 text-blue-800 dark:text-blue-300 border border-blue-300/80 dark:border-blue-800 text-[10px] font-bold">
+            <i class="fa-solid fa-bullseye text-[9px] mr-1"></i>${relevanceScore}% Match
+          </span>
+        ` : '';
 
         html += `
           <article class="job-card-modern" role="listitem" data-job-id="${job.uid}" data-title="${job.title}" data-company="${job.company}" data-description="${job.description || ''}" data-skills="${job.skills || ''}">
@@ -5921,6 +5922,7 @@
               <span class="badge-tag bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80">
                 ${job.job_type || 'Full-time'}
               </span>
+              ${relevanceBadgeHtml}
               ${matchBadgeHtml}
             </div>
 
@@ -6110,7 +6112,8 @@
 
       currentCoverLetterTarget = job;
       const initials = ((job.company && job.company.length >= 2) ? job.company.substring(0, 2) : (job.company || 'CO')).toUpperCase();
-      const matchScore = userSkills ? calculateMatchScore(job, userSkills) : null;
+      const matchScore = userSkills ? calculateMatchScore(job, userSkills) : (job.fit_score || null);
+      const relevanceScore = (job.relevance && job.relevance > 0 && currentFilters.q && currentFilters.q.trim()) ? Math.round(job.relevance) : null;
 
       qvContent.innerHTML = `
         <div class="flex items-start gap-3.5">
@@ -6128,6 +6131,7 @@
           <span class="badge-tag bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80">${job.category || 'Other'}</span>
           <span class="badge-tag bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80">${job.work_mode || 'Onsite'}</span>
           <span class="badge-tag bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80">${job.job_type || 'Full-time'}</span>
+          ${relevanceScore !== null ? `<span class="badge-tag bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 font-bold border border-blue-300/80 dark:border-blue-800"><i class="fa-solid fa-bullseye text-[9px] mr-1"></i>${relevanceScore}% Search Match</span>` : ''}
           ${matchScore !== null ? `<span class="badge-tag bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-300/80 dark:border-emerald-800">⚡ ${matchScore}% Skill Fit</span>` : ''}
         </div>
 
