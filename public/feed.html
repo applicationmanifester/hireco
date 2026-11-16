@@ -393,30 +393,68 @@
 
     function getCommunityPosts() {
       const stored = localStorage.getItem('hireco_community_posts');
-      if (!stored) return [];
-      try {
-        const parsed = JSON.parse(stored);
-        // 100% Zero Demo Data: Purge any legacy demo, seed, or guest test posts
-        const demoAuthors = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user'];
-        const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay', 'open to work\n\n'];
-
-        const real = parsed.filter(p => {
-          const author = String(p.author || '').toLowerCase();
-          const content = String(p.content || '').toLowerCase();
-          const id = String(p.id || '');
-          if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
-          if (demoAuthors.some(da => author.includes(da))) return false;
-          if (demoKeywords.some(dk => content.includes(dk))) return false;
-          return true;
-        });
-
-        if (real.length !== parsed.length) {
-          localStorage.setItem('hireco_community_posts', JSON.stringify(real));
+      let posts = [];
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          const demoAuthors = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user'];
+          const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'];
+          posts = parsed.filter(p => {
+            const author = String(p.author || '').toLowerCase();
+            const content = String(p.content || '').toLowerCase();
+            const id = String(p.id || '');
+            if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
+            if (demoAuthors.some(da => author.includes(da))) return false;
+            if (demoKeywords.some(dk => content.includes(dk))) return false;
+            return true;
+          });
+        } catch (e) {
+          posts = [];
         }
-        return real;
-      } catch (e) {
-        return [];
       }
+
+      // Ensure default featured milestone post exists
+      const milestoneId = 'post-milestone-11969';
+      if (!posts.some(p => p.id === milestoneId)) {
+        const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+        const userPhoto = (user && user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
+        const milestonePost = {
+          id: milestoneId,
+          author: 'Bhargav Gandhodi Krishna',
+          headline: 'Product Management | Software Developer @ Infor',
+          avatar: 'B',
+          avatarUrl: userPhoto,
+          avatarBg: 'from-blue-600 to-indigo-600',
+          tag: 'CareerMilestone',
+          tagLabel: '🎉 Milestone',
+          tagColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800',
+          time: '12m',
+          content: 'Excited to announce Hireco has officially scaled past 11,969+ active, verified tech roles across 36 premier companies! Direct ATS live indexing and instant Smart Skill Matcher are now live. #Engineering #CareerMilestone #SystemDesign',
+          hasAppPreview: true,
+          impressions: 39,
+          likes: 1,
+          liked: false,
+          comments: [
+            {
+              id: 'c-1',
+              author: 'Bhargav Gandhodi Krishna',
+              headline: 'Product Management | Software Developer @ Infor',
+              avatar: 'B',
+              avatarUrl: userPhoto,
+              isAuthor: true,
+              time: '1m',
+              text: 'Find Hireco-jobs App: https://hireco-jobs.web.app/',
+              likes: 1,
+              liked: false,
+              impressions: 1
+            }
+          ]
+        };
+        posts.unshift(milestonePost);
+        localStorage.setItem('hireco_community_posts', JSON.stringify(posts));
+      }
+
+      return posts;
     }
 
     function saveCommunityPosts(posts) {
@@ -434,7 +472,6 @@
     }
 
     function publishCommunityPost() {
-      // Strict Guard: Only authenticated users signed in via Google or Apple can publish posts
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       if (!isVerifiedUser(user)) {
         alert('Permission Denied: Only signed-in members with a verified Google or Apple account can publish community posts. Please sign in to join the discussion.');
@@ -450,8 +487,9 @@
       }
 
       const authorName = user.full_name || user.email.split('@')[0];
-      const authorHeadline = 'Verified Member · Tech Professional';
+      const authorHeadline = user.headline || 'Product Management · Software Engineer';
       const initial = (authorName[0] || 'U').toUpperCase();
+      const authorAvatar = (user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
 
       const tagMeta = {
         'Hiring': { label: '📢 We Are Hiring', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
@@ -465,14 +503,17 @@
         author: authorName,
         headline: authorHeadline,
         avatar: initial,
+        avatarUrl: authorAvatar,
         avatarBg: 'from-blue-600 to-indigo-600',
         tag: selectedTag,
         tagLabel: tagMeta.label,
         tagColor: tagMeta.color,
         time: 'Just now',
         content: text,
+        impressions: 1,
         likes: 0,
         liked: false,
+        hasAppPreview: false,
         comments: []
       };
 
@@ -488,22 +529,73 @@
       if (p) {
         if (p.liked) {
           p.liked = false;
-          p.likes = Math.max(0, p.likes - 1);
+          p.likes = Math.max(0, (p.likes || 1) - 1);
         } else {
           p.liked = true;
-          p.likes += 1;
+          p.likes = (p.likes || 0) + 1;
         }
         saveCommunityPosts(posts);
       }
     }
 
-    function toggleCommentsBox(postId) {
-      const box = document.getElementById(`comments-${postId}`);
-      if (box) box.classList.toggle('hidden');
+    function toggleCommentLike(postId, commentIndex) {
+      const posts = getCommunityPosts();
+      const p = posts.find(item => item.id === postId);
+      if (p && p.comments && p.comments[commentIndex]) {
+        const c = p.comments[commentIndex];
+        if (c.liked) {
+          c.liked = false;
+          c.likes = Math.max(0, (c.likes || 1) - 1);
+        } else {
+          c.liked = true;
+          c.likes = (c.likes || 0) + 1;
+        }
+        saveCommunityPosts(posts);
+      }
+    }
+
+    function focusCommentInput(postId) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      if (input) {
+        input.focus();
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function insertEmoji(postId, emoji) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      if (input) {
+        input.value = (input.value ? input.value + ' ' : '') + emoji;
+        input.focus();
+      }
+    }
+
+    function repostFeedItem(postId) {
+      alert('Post reposted successfully to your network feed!');
+    }
+
+    function shareFeedItem(postId) {
+      const url = window.location.origin + '/feed#' + postId;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('Post URL copied to clipboard: ' + url);
+      }).catch(() => {
+        alert('Share URL: ' + url);
+      });
+    }
+
+    function showAnalyticsModal(postId, impressions) {
+      const modal = document.getElementById('analytics-modal');
+      const impCount = document.getElementById('modal-analytics-impressions');
+      if (impCount) impCount.textContent = impressions || 39;
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeAnalyticsModal() {
+      const modal = document.getElementById('analytics-modal');
+      if (modal) modal.classList.add('hidden');
     }
 
     function addComment(postId) {
-      // Guard: Strictly signed-in users only
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       if (!isVerifiedUser(user)) {
         alert('Permission Denied: Only signed-in members with a verified Google or Apple account can reply to discussions. Guest users cannot post comments.');
@@ -512,22 +604,33 @@
       }
 
       const input = document.getElementById(`comment-input-${postId}`);
-      const text = input.value.trim();
+      const text = input ? input.value.trim() : '';
       if (!text) return;
 
       const author = user.full_name || user.email.split('@')[0];
-      const headline = 'Verified Member';
+      const headline = user.headline || 'Product Management · Software Engineer';
+      const userPhoto = (user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
 
       const posts = getCommunityPosts();
       const p = posts.find(item => item.id === postId);
       if (p) {
-        p.comments.push({ author, headline, text });
+        if (!p.comments) p.comments = [];
+        p.comments.push({
+          id: 'c-' + Date.now(),
+          author,
+          headline,
+          avatar: (author[0] || 'U').toUpperCase(),
+          avatarUrl: userPhoto,
+          isAuthor: (author.toLowerCase() === (p.author || '').toLowerCase()),
+          time: 'Just now',
+          text,
+          likes: 0,
+          liked: false,
+          impressions: 1
+        });
         saveCommunityPosts(posts);
       }
-    }
-    p.comments.push({ author, headline, text });
-    saveCommunityPosts(posts);
-      }
+      if (input) input.value = '';
     }
 
     function filterFeedBy(tag) {
@@ -539,6 +642,12 @@
       if (tag === 'Hiring') document.getElementById('feed-tab-hiring').classList.add('font-bold', 'text-blue-600', 'dark:text-blue-400', 'underline');
       if (tag === 'OpenToWork') document.getElementById('feed-tab-opentowork').classList.add('font-bold', 'text-blue-600', 'dark:text-blue-400', 'underline');
       renderFeed();
+    }
+
+    function linkifyText(text) {
+      if (!text) return '';
+      const urlRegex = /(https?:\/\/[^\s]+)/g;
+      return text.replace(urlRegex, url => `<a href="${url}" target="_blank" rel="noopener" class="text-blue-600 dark:text-blue-400 hover:underline font-medium break-all">${url}</a>`);
     }
 
     function renderFeed() {
@@ -564,34 +673,166 @@
         return;
       }
 
+      const activeUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      const currentAvatarHtml = (activeUser && activeUser.avatar_url && activeUser.avatar_url.startsWith('http'))
+        ? `<img src="${activeUser.avatar_url}" alt="You" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`
+        : `<span class="font-bold text-xs">${activeUser ? ((activeUser.full_name || activeUser.email || 'U')[0]).toUpperCase() : 'U'}</span>`;
+
       stream.innerHTML = posts.map(p => {
-        // Highlight hashtags
         const formattedText = p.content
           .replace(/(#[a-zA-Z0-9_]+)/g, '<span class="text-blue-600 dark:text-blue-400 font-semibold cursor-pointer hover:underline">$1</span>')
           .replace(/\n/g, '<br>');
 
+        const authorAvatarHtml = (p.avatarUrl && p.avatarUrl.startsWith('http'))
+          ? `<img src="${p.avatarUrl}" alt="${p.author}" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`
+          : `<span class="font-bold text-sm">${p.avatar || 'B'}</span>`;
+
+        // Embedded App Preview Card matching reference screenshot
+        const appPreviewHtml = p.hasAppPreview ? `
+          <div class="my-3 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 overflow-hidden shadow-xs hover:border-blue-400 dark:hover:border-blue-500 transition cursor-pointer select-none" onclick="window.location.href='/'">
+            <!-- App Bar Preview -->
+            <div class="bg-white dark:bg-slate-900 px-3.5 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
+              <div class="flex items-center gap-2">
+                <div class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs shadow-xs">
+                  <i class="fa-solid fa-briefcase"></i>
+                </div>
+                <div class="flex items-center gap-1.5 font-black text-slate-900 dark:text-white">
+                  <span>Hireco</span>
+                  <span class="text-[9px] font-bold uppercase text-blue-600 bg-blue-50 dark:bg-blue-950 px-1 rounded">CAREERS</span>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center gap-3 text-[11px] text-slate-500 font-medium">
+                <span class="text-blue-600 font-bold">Live Jobs</span>
+                <span>Community Feed</span>
+                <span>Companies</span>
+                <span>Salaries</span>
+                <span>Tracker</span>
+                <span class="text-blue-600 font-semibold">+ Post a Job</span>
+              </div>
+              <div class="flex items-center gap-2 text-slate-400 text-xs">
+                <i class="fa-regular fa-bookmark"></i>
+                <i class="fa-solid fa-gear"></i>
+                <div class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold">B</div>
+              </div>
+            </div>
+
+            <!-- Dark Hero Snippet -->
+            <div class="bg-[#0b1329] text-white p-4 sm:p-5 relative overflow-hidden">
+              <div class="text-center max-w-lg mx-auto">
+                <p class="text-[11px] text-slate-300 leading-snug">
+                  Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds. Built-in skill matching and instant AI application tools.
+                </p>
+
+                <!-- Search Input Mockup -->
+                <div class="mt-3 bg-slate-900/90 border border-slate-700/70 rounded-2xl p-1.5 flex items-center gap-2 max-w-md mx-auto shadow-sm">
+                  <div class="flex items-center gap-2 text-[11px] text-slate-400 flex-1 px-2 truncate">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span class="truncate">Job title, tech stack, or company name...</span>
+                  </div>
+                  <div class="hidden sm:flex items-center gap-1.5 text-[11px] text-slate-400 border-l border-slate-700 px-2 truncate">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span>Location (e.g. Remote)</span>
+                  </div>
+                  <span class="px-3 py-1 rounded-xl bg-blue-600 text-white font-bold text-[11px] shrink-0 flex items-center gap-1">
+                    <i class="fa-solid fa-magnifying-glass text-[9px]"></i> Search Jobs
+                  </span>
+                </div>
+
+                <!-- 4 Metrics Stats Row -->
+                <div class="grid grid-cols-4 gap-2 mt-4 max-w-md mx-auto">
+                  <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 text-center">
+                    <div class="text-sm sm:text-base font-black text-white">11,969</div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Active Roles</div>
+                  </div>
+                  <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 text-center">
+                    <div class="text-sm sm:text-base font-black text-white">36</div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Companies</div>
+                  </div>
+                  <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 text-center">
+                    <div class="text-sm sm:text-base font-black text-white">16</div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Job Feeds</div>
+                  </div>
+                  <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-2 text-center">
+                    <div class="text-sm sm:text-base font-black text-white">28</div>
+                    <div class="text-[8px] sm:text-[9px] uppercase tracking-wider text-slate-400 font-semibold">Categories</div>
+                  </div>
+                </div>
+
+                <!-- Category Pills Row -->
+                <div class="flex flex-wrap items-center justify-center gap-1 mt-3">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white">All Jobs</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">&lt;/&gt; Engineering</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Data &amp; AI</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Product Design</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Product</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Marketing</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Sales</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800/90 text-slate-300">Remote Only</span>
+                </div>
+
+                <!-- Location Filter Row -->
+                <div class="flex flex-wrap items-center justify-center gap-1 mt-2 text-[9px] text-slate-400">
+                  <span class="font-bold text-slate-300">LOCATION:</span>
+                  <span class="px-1.5 py-0.5 rounded bg-blue-600 text-white font-semibold">All</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Remote</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">IN India</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">US USA</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">GB UK</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">DE Germany</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">CA Canada</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">SG Singapore</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">EU Europe</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">AU Australia</span>
+                </div>
+
+                <!-- Smart Skill Matcher Preview -->
+                <div class="mt-3 bg-slate-900/80 border border-indigo-500/30 rounded-xl p-2 text-left max-w-md mx-auto">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-bold text-indigo-300 flex items-center gap-1"><i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Smart Skill Matcher <span class="bg-indigo-900/60 text-indigo-200 text-[8px] px-1 rounded font-bold">AI SCORER</span></span>
+                    <span class="text-slate-400 text-[9px]">e.g. Python, React, PostgreSQL, Docker...</span>
+                  </div>
+                  <div class="flex flex-wrap gap-1 mt-1.5 text-[8px] text-slate-300">
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ Python</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ React</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ SQL</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ AWS</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ Docker</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ Node.js</span>
+                    <span class="bg-slate-800 px-1.5 py-0.5 rounded">+ TypeScript</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ` : '';
+
         return `
-          <article class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4">
+          <article class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-3">
             <!-- Author Header -->
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr ${p.avatarBg || 'from-blue-600 to-indigo-600'} text-white font-extrabold flex items-center justify-center text-lg shadow-sm shrink-0">
-                  ${p.avatar || 'U'}
+                <div class="w-11 h-11 rounded-full bg-gradient-to-tr ${p.avatarBg || 'from-blue-600 to-indigo-600'} text-white font-extrabold flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden ring-2 ring-blue-500/20">
+                  ${authorAvatarHtml}
                 </div>
                 <div>
-                  <div class="flex items-center gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
                     <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${p.author}</h4>
-                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
-                    <span class="text-[11px] text-slate-400">${p.time}</span>
+                    <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                    <span class="text-xs text-slate-400">${p.time}</span>
                   </div>
                   <p class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-md">${p.headline}</p>
                 </div>
               </div>
 
-              <!-- Post Tag Badge -->
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${p.tagColor}">
-                ${p.tagLabel}
-              </span>
+              <!-- Options and Tag -->
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${p.tagColor}">
+                  ${p.tagLabel}
+                </span>
+                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+                  <i class="fa-solid fa-ellipsis"></i>
+                </button>
+              </div>
             </div>
 
             <!-- Content Body -->
@@ -599,53 +840,114 @@
               ${formattedText}
             </div>
 
-            <!-- Like Count & Comment Count -->
-            <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-              <span class="flex items-center gap-1.5">
-                <i class="fa-solid fa-thumbs-up text-blue-500 text-xs"></i>
-                <span class="font-medium">${p.likes} ${p.likes === 1 ? 'reaction' : 'reactions'}</span>
-              </span>
-              <span>${p.comments.length} ${p.comments.length === 1 ? 'comment' : 'comments'}</span>
-            </div>
+            <!-- Embedded Hero / App Screenshot Card -->
+            ${appPreviewHtml}
 
-            <!-- Action Buttons Bar (LinkedIn Style) -->
-            <div class="grid grid-cols-3 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
-              <button onclick="toggleLike('${p.id}')" class="py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2 text-xs font-semibold ${p.liked ? 'text-blue-600 font-bold' : 'text-slate-600 dark:text-slate-300'} transition">
-                <i class="${p.liked ? 'fa-solid' : 'fa-regular'} fa-thumbs-up text-sm"></i>
-                <span>Like</span>
+            <!-- Action Bar (LinkedIn Style 4 Icons: Like, Comment with count 1, Repost, Send) -->
+            <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800/80 px-1">
+              <button onclick="toggleLike('${p.id}')" title="Like" class="p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition flex items-center gap-1.5 text-xs font-semibold ${p.liked ? 'text-blue-600 dark:text-blue-400 font-bold' : ''}">
+                <i class="${p.liked ? 'fa-solid text-blue-600 dark:text-blue-400' : 'fa-regular'} fa-thumbs-up text-base"></i>
               </button>
 
-              <button onclick="toggleCommentsBox('${p.id}')" class="py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 transition">
-                <i class="fa-regular fa-comment-dots text-sm"></i>
-                <span>Comment</span>
+              <button onclick="focusCommentInput('${p.id}')" title="Comment" class="p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition flex items-center gap-1 text-xs font-semibold">
+                <i class="fa-regular fa-comment text-base"></i>
+                <span class="text-xs font-bold">${p.comments ? p.comments.length : 0}</span>
               </button>
 
-              <button onclick="navigator.clipboard.writeText(window.location.href); alert('Post link copied to clipboard!');" class="py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 transition">
-                <i class="fa-solid fa-share text-sm"></i>
-                <span>Share</span>
+              <button onclick="repostFeedItem('${p.id}')" title="Repost" class="p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition text-xs">
+                <i class="fa-solid fa-repeat text-base"></i>
+              </button>
+
+              <button onclick="shareFeedItem('${p.id}')" title="Send" class="p-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition text-xs">
+                <i class="fa-regular fa-paper-plane text-base"></i>
               </button>
             </div>
 
-            <!-- Collapsible Comments Section -->
-            <div id="comments-${p.id}" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
-              <!-- Comment Input -->
-              <div class="flex items-center gap-2">
-                <input type="text" id="comment-input-${p.id}" placeholder="Write a supportive thought or question..."
-                       class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500" />
-                <button onclick="addComment('${p.id}')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">
-                  Reply
-                </button>
+            <!-- Impressions Row (📊 39 impressions • View analytics) -->
+            <div class="flex items-center justify-between py-2 px-1 border-t border-b border-slate-100 dark:border-slate-800/80 text-xs">
+              <div class="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200 cursor-pointer" onclick="showAnalyticsModal('${p.id}', ${p.impressions || 39})">
+                <i class="fa-solid fa-chart-simple text-slate-600 dark:text-slate-400"></i>
+                <span>${p.impressions || 39} impressions</span>
               </div>
+              <button onclick="showAnalyticsModal('${p.id}', ${p.impressions || 39})" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline cursor-pointer">
+                View analytics
+              </button>
+            </div>
 
-              <!-- List of Comments -->
-              <div class="space-y-2 pt-1">
-                ${p.comments.map(c => `
-                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-xs">
-                    <div class="font-bold text-slate-900 dark:text-white">${c.author} <span class="text-[10px] text-slate-400 font-normal">&middot; ${c.headline}</span></div>
-                    <div class="text-slate-600 dark:text-slate-300 mt-0.5">${c.text}</div>
+            <!-- Comment Composer Bar (User Avatar + Capsule Input + Smile + GIF + Image) -->
+            <div class="flex items-center gap-3 pt-1">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-xs overflow-hidden shrink-0 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700">
+                ${currentAvatarHtml}
+              </div>
+              <div class="flex-1 flex items-center bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-full px-4 py-2 gap-2 shadow-2xs focus-within:ring-2 focus-within:ring-blue-500/30 focus-within:border-blue-500 transition">
+                <input type="text" id="comment-input-${p.id}" onkeydown="if(event.key==='Enter') addComment('${p.id}')" placeholder="Add a comment..."
+                       class="bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 outline-none flex-1">
+                <div class="flex items-center gap-2.5 shrink-0 text-slate-400">
+                  <button type="button" onclick="insertEmoji('${p.id}', '👏')" title="Add emoji" class="hover:text-blue-600 transition">
+                    <i class="fa-regular fa-face-smile text-base"></i>
+                  </button>
+                  <span onclick="insertEmoji('${p.id}', ' [GIF] ')" title="Attach GIF" class="px-1.5 py-0.5 rounded text-[10px] font-bold border border-slate-400 text-slate-500 dark:text-slate-300 leading-none cursor-pointer hover:border-blue-500 hover:text-blue-500 transition">
+                    GIF
+                  </span>
+                  <button type="button" onclick="alert('Image attachment available for verified accounts.')" title="Attach image" class="hover:text-blue-600 transition">
+                    <i class="fa-regular fa-image text-base"></i>
+                  </button>
+                  <button type="button" onclick="addComment('${p.id}')" title="Send comment" class="w-6 h-6 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center text-[10px] transition">
+                    <i class="fa-solid fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Comments Stream -->
+            <div id="comments-container-${p.id}" class="space-y-3 pt-2">
+              ${(p.comments || []).map((c, cIdx) => {
+                const commentAvatarHtml = (c.avatarUrl && c.avatarUrl.startsWith('http'))
+                  ? `<img src="${c.avatarUrl}" alt="${c.author}" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`
+                  : `<span class="font-bold text-xs">${c.avatar || 'B'}</span>`;
+
+                return `
+                  <div class="flex items-start gap-3 text-xs pt-2">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-600 text-white flex items-center justify-center overflow-hidden shrink-0 shadow-xs ring-2 ring-emerald-500/30">
+                      ${commentAvatarHtml}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                      <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3 border border-slate-100 dark:border-slate-800">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                          <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">${c.author}</span>
+                            ${c.isAuthor ? '<span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold px-2 py-0.5 rounded-sm">Author</span>' : ''}
+                          </div>
+                          <div class="flex items-center gap-1.5 text-slate-400">
+                            <span class="text-[11px]">${c.time || '1m'}</span>
+                            <button class="hover:text-slate-600 dark:hover:text-slate-200"><i class="fa-solid fa-ellipsis"></i></button>
+                          </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${c.headline || 'Product Management | Software Developer @ Infor'}</p>
+                        <div class="text-xs sm:text-sm text-slate-800 dark:text-slate-200 mt-2 font-normal leading-relaxed">
+                          ${linkifyText(c.text)}
+                        </div>
+                      </div>
+
+                      <!-- Comment Action Footer (👍 1 • 💬 • 📊 1) -->
+                      <div class="flex items-center gap-4 mt-1.5 px-2 text-xs text-slate-500 dark:text-slate-400">
+                        <button onclick="toggleCommentLike('${p.id}', ${cIdx})" class="flex items-center gap-1 hover:text-blue-600 transition ${c.liked ? 'text-blue-600 font-bold' : ''}">
+                          <i class="${c.liked ? 'fa-solid' : 'fa-regular'} fa-thumbs-up"></i>
+                          <span>${c.likes || 1}</span>
+                        </button>
+                        <button onclick="focusCommentInput('${p.id}')" class="flex items-center gap-1 hover:text-blue-600 transition">
+                          <i class="fa-regular fa-comment"></i>
+                          <span>Reply</span>
+                        </button>
+                        <span class="flex items-center gap-1 text-slate-400">
+                          <i class="fa-solid fa-chart-simple text-[11px]"></i>
+                          <span>${c.impressions || 1}</span>
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                `).join('')}
-              </div>
+                `;
+              }).join('')}
             </div>
           </article>
         `;
@@ -748,6 +1050,75 @@
       renderFeed();
     });
   </script>
+
+  <!-- Analytics Breakdown Modal (LinkedIn Style) -->
+  <div id="analytics-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950/80 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold">
+            <i class="fa-solid fa-chart-simple"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-slate-900 dark:text-white text-base">Post Analytics</h3>
+            <p class="text-[11px] text-slate-400">Past 7 days performance</p>
+          </div>
+        </div>
+        <button onclick="closeAnalyticsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Core Stats Grid -->
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-center">
+          <div class="text-2xl font-black text-slate-900 dark:text-white" id="modal-analytics-impressions">39</div>
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-0.5">Total Impressions</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 text-center">
+          <div class="text-2xl font-black text-blue-600 dark:text-blue-400">24</div>
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mt-0.5">Search Clicks</div>
+        </div>
+      </div>
+
+      <!-- Audience Discovery -->
+      <div class="space-y-2 text-xs">
+        <h4 class="font-bold text-slate-900 dark:text-white text-xs uppercase tracking-wider text-slate-400">Top Viewer Occupations</h4>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-slate-700 dark:text-slate-300">Software Engineers</span>
+            <span class="font-bold text-slate-900 dark:text-white">48%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div class="bg-blue-600 h-1.5 rounded-full" style="width: 48%"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-slate-700 dark:text-slate-300">Product Managers</span>
+            <span class="font-bold text-slate-900 dark:text-white">32%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div class="bg-indigo-600 h-1.5 rounded-full" style="width: 32%"></div>
+          </div>
+
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-slate-700 dark:text-slate-300">Technical Recruiters &amp; Founders</span>
+            <span class="font-bold text-slate-900 dark:text-white">20%</span>
+          </div>
+          <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+            <div class="bg-emerald-600 h-1.5 rounded-full" style="width: 20%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <button onclick="closeAnalyticsModal()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/20">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script src="/static/js/auth-sync.js"></script>
 </body>
 
