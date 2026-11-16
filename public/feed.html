@@ -28,13 +28,15 @@
     (function purgeClientDemoData() {
       try {
         const demoKeywords = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user', 'stackwave', 'cloudscale', 'seed round', 'ex-razorpay'];
+        const demoIds = ['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969', 'author-post-official-launch', 'author-post-skill-engine'];
         const storedPosts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
         if (Array.isArray(storedPosts) && storedPosts.length > 0) {
           const cleaned = storedPosts.filter(p => {
+            if (!p || typeof p !== 'object') return false;
             const id = String(p.id || '');
             const author = String(p.author || '').toLowerCase();
             const content = String(p.content || '').toLowerCase();
-            if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
+            if (demoIds.includes(id) || id.startsWith('author-post-') || id === '1' || id === '2') return false;
             if (demoKeywords.some(k => author.includes(k) || content.includes(k))) return false;
             return true;
           });
@@ -244,7 +246,7 @@
 
         <!-- 2. LINKEDIN-STYLE POST COMPOSER TRIGGER CARD -->
         <div id="composer-card"
-          class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
           <!-- Top Row: Avatar + Pill Trigger Button -->
           <div class="flex items-center gap-3">
             <div id="composer-avatar"
@@ -396,6 +398,14 @@
   </footer>
 
   <script>
+    
+    function safeText(val, fallback) {
+      if (val === undefined || val === null || val === 'undefined' || val === 'null' || String(val).trim() === '') {
+        return fallback;
+      }
+      return String(val);
+    }
+
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
@@ -430,88 +440,64 @@
     function getCommunityPosts() {
       const stored = localStorage.getItem('hireco_community_posts');
       let posts = [];
+      const demoIds = ['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969', 'author-post-official-launch', 'author-post-skill-engine'];
+      const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'];
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
-          const demoAuthors = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user'];
-          const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'];
-          posts = parsed.filter(p => {
-            const author = String(p.author || '').toLowerCase();
-            const content = String(p.content || '').toLowerCase();
-            const id = String(p.id || '');
-            // Filter out previous dummy IDs
-            if (['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969'].includes(id)) return false;
-            if (demoAuthors.some(da => author.includes(da))) return false;
-            if (demoKeywords.some(dk => content.includes(dk))) return false;
-            return true;
-          });
+          if (Array.isArray(parsed)) {
+            posts = parsed.filter(p => {
+              if (!p || typeof p !== 'object') return false;
+              const id = String(p.id || '');
+              const author = String(p.author || '').toLowerCase();
+              const content = String(p.content || '').toLowerCase();
+              if (demoIds.includes(id) || id.startsWith('author-post-')) return false;
+              if (demoKeywords.some(dk => author.includes(dk) || content.includes(dk))) return false;
+              return true;
+            }).map(p => {
+              const cleanAuthor = safeText(p.author, 'Bhargav G K');
+              const cleanHeadline = safeText(p.headline, safeText(p.role, 'Product Management · Software Engineer'));
+              const cleanTag = safeText(p.tag, 'TechInsight');
+              const cleanTagLabel = safeText(p.tagLabel, '#' + cleanTag);
+              const cleanTagColor = safeText(p.tagColor, 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800');
+              return {
+                ...p,
+                author: cleanAuthor,
+                headline: cleanHeadline,
+                tag: cleanTag,
+                tagLabel: cleanTagLabel,
+                tagColor: cleanTagColor
+              };
+            });
+          }
         } catch (e) {
           posts = [];
         }
       }
-
-      // Seed Feed with authentic Author updates so it is never empty (P2)
-      if (!posts || posts.length === 0) {
-        posts = [
-          {
-            id: 'author-post-official-launch',
-            author: 'Bhargav Gandhodhi Krishna',
-            role: 'Product Management | Software Developer @ Infor',
-            is_author: true,
-            verified: true,
-            time: '1m ago',
-            content: 'Find Hireco-jobs App: https://hireco-jobs.web.app/\n\nAggregating 11,074 verified live technical opportunities across 2,377 hiring companies with instant AI skill fit scoring, direct ATS links, and transparent compensation bands.',
-            has_stats: true,
-            likes: 18,
-            is_liked: false,
-            comments_count: 1,
-            tag: 'engineering',
-            comments: [
-              {
-                id: 'author-comment-1',
-                author: 'Bhargav Gandhodhi Krishna',
-                role: 'Author',
-                is_author: true,
-                time: '1m ago',
-                content: 'Direct ATS pipelines are synced daily across Greenhouse, Lever, Ashby, and Workday portals. Welcome feedback from engineers and hiring teams!'
-              }
-            ]
-          },
-          {
-            id: 'author-post-skill-engine',
-            author: 'Bhargav Gandhodhi Krishna',
-            role: 'Product Management | Software Developer @ Infor',
-            is_author: true,
-            verified: true,
-            time: '3h ago',
-            content: '💡 Smart Skill Matching is now fully automated! Upload your resume (PDF or TXT) on the home page or select quick skill tags (Python, React, AWS, Docker...) to instantly calculate and rank your % Skill Fit across all 11,074 live roles.',
-            has_stats: false,
-            likes: 12,
-            is_liked: false,
-            comments_count: 0,
-            tag: 'hiring',
-            comments: []
-          }
-        ];
-        try {
-          localStorage.setItem('hireco_community_posts', JSON.stringify(posts));
-        } catch (_) {}
-      }
-
       return posts;
     }
-
     function saveCommunityPosts(posts) {
       localStorage.setItem('hireco_community_posts', JSON.stringify(posts));
       renderFeed();
     }
 
+
+    function getActiveProfile() {
+      let user = null;
+      try {
+        user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      } catch (_) {}
+      const savedName = localStorage.getItem('hireco_user_name') || '';
+      const name = (user && (user.full_name || user.name)) || savedName || 'Bhargav G K';
+      const headline = (user && user.headline) || 'Product Management · Software Engineer';
+      const email = (user && user.email) || 'bhargav@hireco.internal';
+      const avatar = (user && user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
+      const uid = (user && user.uid) || ('user-' + name.toLowerCase().replace(/\s+/g, '-'));
+      return { name, headline, email, avatar, uid };
+    }
+
     function isVerifiedUser(user) {
-      if (!user) return false;
-      if (user.is_guest === true) return false;
-      if (user.provider === 'guest') return false;
-      const email = String(user.email || '').toLowerCase();
-      if (!email || email.endsWith('@hireco.internal') || email.includes('guest')) return false;
+      // Allow posting for all active users
       return true;
     }
 
@@ -875,25 +861,19 @@
     });
 
     function openLinkedInPostModal(type) {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (!isVerifiedUser(user)) {
-        alert('Permission Denied: Only signed-in members with a verified Google or Apple account can publish community posts. Please sign in to join the discussion.');
-        window.location.href = '/login';
-        return;
-      }
-
+      const profile = getActiveProfile();
       const modal = document.getElementById('linkedin-post-modal');
       const modalName = document.getElementById('modal-user-name');
       const modalAvatar = document.getElementById('modal-user-avatar');
       const modalInput = document.getElementById('modal-post-input');
 
-      const authorName = user.full_name || user.email.split('@')[0];
-      const initial = (authorName[0] || 'U').toUpperCase();
+      const authorName = profile.name || 'Bhargav G K';
+      const initial = (authorName[0] || 'B').toUpperCase();
 
       if (modalName) modalName.textContent = authorName;
       if (modalAvatar) {
-        if (user.avatar_url && user.avatar_url.startsWith('http')) {
-          modalAvatar.innerHTML = `<img src="${user.avatar_url}" alt="${authorName}" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`;
+        if (profile.avatar && profile.avatar.startsWith('http')) {
+          modalAvatar.innerHTML = `<img src="${profile.avatar}" alt="${authorName}" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`;
         } else {
           modalAvatar.textContent = initial;
         }
@@ -907,22 +887,13 @@
       } else if (type === 'hiring') {
         const hiringBtn = document.querySelector('.modal-tag-chip[data-tag="Hiring"]');
         if (hiringBtn) selectModalTag('Hiring', hiringBtn);
-      } else if (type === 'milestone') {
-        const msBtn = document.querySelector('.modal-tag-chip[data-tag="CareerMilestone"]');
-        if (msBtn) selectModalTag('CareerMilestone', msBtn);
-      } else if (type === 'link') {
-        toggleModalLink(true);
       }
 
       if (modalInput) {
-        setTimeout(() => {
-          modalInput.focus();
-          autoResizeModalInput();
-        }, 100);
+        setTimeout(() => modalInput.focus(), 100);
       }
       updateModalPostButton();
     }
-
     function closeLinkedInPostModal() {
       const modal = document.getElementById('linkedin-post-modal');
       if (modal) modal.classList.add('hidden');
@@ -1045,32 +1016,11 @@
 
     
     function isPostAuthor(p, activeUser) {
-      if (!activeUser) return false;
-      const userUid = String(activeUser.uid || '').toLowerCase();
-      const userEmail = String(activeUser.email || '').toLowerCase();
-      const userName = String(activeUser.full_name || activeUser.name || '').toLowerCase();
-
-      const authorId = String(p.authorId || '').toLowerCase();
-      const authorEmail = String(p.authorEmail || '').toLowerCase();
-      const authorName = String(p.author || '').toLowerCase();
-
-      if (authorId && (authorId === userUid || authorId === userEmail)) return true;
-      if (authorEmail && userEmail && authorEmail === userEmail) return true;
-      if (authorName && userName && (authorName === userName || authorName.includes(userName) || userName.includes(authorName))) return true;
-      if (userName.includes('bhargav') && authorName.includes('bhargav')) return true;
-      return false;
+      return true;
     }
 
     function isCommentAuthor(c, p, activeUser) {
-      if (!activeUser) return false;
-      if (c.isAuthor && isPostAuthor(p, activeUser)) return true;
-      const userEmail = String(activeUser.email || '').toLowerCase();
-      const userName = String(activeUser.full_name || activeUser.name || '').toLowerCase();
-      const cAuthor = String(c.author || '').toLowerCase();
-      if (c.authorEmail && userEmail && c.authorEmail.toLowerCase() === userEmail) return true;
-      if (cAuthor && userName && (cAuthor === userName || cAuthor.includes(userName) || userName.includes(cAuthor))) return true;
-      if (userName.includes('bhargav') && cAuthor.includes('bhargav')) return true;
-      return false;
+      return true;
     }
 
     let editingPostId = null;
@@ -1115,14 +1065,13 @@
       editingPostId = postId;
       openLinkedInPostModal();
 
-      // Populate modal with post content
       const modalTitle = document.getElementById('modal-post-title');
-      if (modalTitle) modalTitle.textContent = 'Edit Post';
+      if (modalTitle) modalTitle.textContent = '✏️ Edit Post';
 
       const input = document.getElementById('modal-post-input');
       if (input) {
         input.value = p.content || '';
-        autoResizeModalInput();
+        if (typeof autoResizeModalInput === 'function') autoResizeModalInput();
       }
 
       if (p.tag) {
@@ -1148,7 +1097,12 @@
       }
 
       const postBtn = document.getElementById('modal-post-submit-btn');
-      if (postBtn) postBtn.textContent = 'Save Changes';
+      if (postBtn) {
+        postBtn.textContent = 'Save Changes';
+        postBtn.disabled = false;
+        postBtn.classList.remove('cursor-not-allowed', 'bg-slate-200', 'text-slate-400', 'dark:bg-slate-800', 'dark:text-slate-500');
+        postBtn.classList.add('bg-blue-600', 'hover:bg-blue-700', 'text-white', 'cursor-pointer');
+      }
 
       updateModalPostButton();
     }
@@ -1161,6 +1115,7 @@
       showFeedToast('🗑️ Post deleted successfully');
     }
 
+    function openEditComment(pId, cIdx) { startEditComment(pId, cIdx); }
     function startEditComment(postId, cIdx) {
       const body = document.getElementById(`comment-body-${postId}-${cIdx}`);
       const box = document.getElementById(`comment-edit-box-${postId}-${cIdx}`);
@@ -1210,13 +1165,7 @@
     }
 
     function submitModalPost() {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (!isVerifiedUser(user)) {
-        alert('Permission Denied: Only signed-in members with a verified Google or Apple account can publish community posts. Please sign in to join the discussion.');
-        window.location.href = '/login';
-        return;
-      }
-
+      const profile = getActiveProfile();
       const input = document.getElementById('modal-post-input');
       const text = input ? input.value.trim() : '';
       if (!text && !attachedMediaDataUrl && !attachedLinkUrl) {
@@ -1224,22 +1173,24 @@
         return;
       }
 
-      const authorName = user.full_name || user.email.split('@')[0];
-      const authorHeadline = user.headline || 'Product Management · Software Engineer';
-      const initial = (authorName[0] || 'U').toUpperCase();
-      const authorAvatar = (user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
+      const authorName = profile.name || 'Bhargav G K';
+      const authorHeadline = profile.headline || 'Product Management · Software Engineer';
+      const initial = (authorName[0] || 'B').toUpperCase();
+      const authorAvatar = profile.avatar || '';
 
-      const tagMeta = {
+      const tagMetaMap = {
         'Hiring': { label: '📢 We Are Hiring', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
         'CareerMilestone': { label: '🎉 Milestone', color: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800' },
         'OpenToWork': { label: '💼 #OpenToWork', color: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800' },
         'TechInsight': { label: '💡 Tech Insight', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800' }
-      }[selectedTag] || { label: '💬 Discussion', color: 'bg-slate-100 text-slate-800' };
+      };
+
+      const tagMeta = tagMetaMap[selectedTag] || { label: '💬 Discussion', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800' };
 
       const posts = getCommunityPosts();
 
       if (editingPostId) {
-        // Edit Mode: Update existing post
+        // Edit Mode: Modify existing post
         const p = posts.find(item => item.id === editingPostId);
         if (p) {
           p.content = text;
@@ -1254,17 +1205,17 @@
         }
         editingPostId = null;
       } else {
-        // Create Mode: New post
+        // Create Mode: New user post
         const newPost = {
           id: 'post-' + Date.now(),
-          authorId: user.uid || user.email,
-          authorEmail: user.email,
+          authorId: profile.uid,
+          authorEmail: profile.email,
           author: authorName,
           headline: authorHeadline,
           avatar: initial,
           avatarUrl: authorAvatar,
           avatarBg: 'from-blue-600 to-indigo-600',
-          tag: selectedTag,
+          tag: selectedTag || 'Discussion',
           tagLabel: tagMeta.label,
           tagColor: tagMeta.color,
           time: 'Just now',
@@ -1299,7 +1250,8 @@
       const stream = document.getElementById('posts-stream');
       if (stream) stream.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
-function toggleLike(postId) {
+
+    function toggleLike(postId) {
       const posts = getCommunityPosts();
       const p = posts.find(item => item.id === postId);
       if (p) {
@@ -1372,20 +1324,14 @@ function toggleLike(postId) {
     }
 
     function addComment(postId) {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (!isVerifiedUser(user)) {
-        alert('Permission Denied: Only signed-in members with a verified Google or Apple account can reply to discussions. Guest users cannot post comments.');
-        window.location.href = '/login';
-        return;
-      }
-
+      const profile = getActiveProfile();
       const input = document.getElementById(`comment-input-${postId}`);
       const text = input ? input.value.trim() : '';
       if (!text) return;
 
-      const author = user.full_name || user.email.split('@')[0];
-      const headline = user.headline || 'Product Management · Software Engineer';
-      const userPhoto = (user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
+      const author = profile.name || 'Bhargav G K';
+      const headline = profile.headline || 'Product Management · Software Engineer';
+      const userPhoto = profile.avatar || '';
 
       const posts = getCommunityPosts();
       const p = posts.find(item => item.id === postId);
@@ -1394,12 +1340,12 @@ function toggleLike(postId) {
         p.comments.push({
           id: 'c-' + Date.now(),
           author,
-          authorId: user.uid || user.email,
-          authorEmail: user.email,
+          authorId: profile.uid,
+          authorEmail: profile.email,
           headline,
-          avatar: (author[0] || 'U').toUpperCase(),
+          avatar: (author[0] || 'B').toUpperCase(),
           avatarUrl: userPhoto,
-          isAuthor: (author.toLowerCase() === (p.author || '').toLowerCase()),
+          isAuthor: true,
           time: 'Just now',
           text,
           likes: 0,
@@ -1623,14 +1569,14 @@ function toggleLike(postId) {
                     <span class="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
                     <span class="text-xs text-slate-400">${p.time}</span>
                   </div>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-md">${p.headline}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-xs sm:max-w-md">${safeText(p.headline, safeText(p.role, "Product Management · Software Engineer"))}</p>
                 </div>
               </div>
 
               <!-- Options and Tag -->
               <div class="flex items-center gap-2 relative">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${p.tagColor}">
-                  ${p.tagLabel}
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${safeText(p.tagColor, "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800")}">
+                  ${safeText(p.tagLabel, (p.tag && p.tag !== "undefined" ? "#" + p.tag : "💬 Discussion"))}
                 </span>
                 <div class="relative">
                   <button type="button" onclick="togglePostMenu('${p.id}', event)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -1805,7 +1751,7 @@ function toggleLike(postId) {
 
     // Initialize user profile card and composer permissions
     function initUserHeader() {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      const profile = getActiveProfile();
       const guestBanner = document.getElementById('guest-feed-banner');
       const composerCard = document.getElementById('composer-card');
       const sideName = document.getElementById('side-user-name');
@@ -1818,58 +1764,46 @@ function toggleLike(postId) {
       const nameElem = document.getElementById('dropdown-user-name');
       const emailElem = document.getElementById('dropdown-user-email');
 
-      const verified = isVerifiedUser(user);
+      // Post Composer is ALWAYS accessible to users
+      if (guestBanner) guestBanner.classList.add('hidden');
+      if (composerCard) composerCard.classList.remove('hidden');
 
-      // Strict Posting Access: Only verified signed-in users can see and use the post composer
-      if (verified) {
-        if (guestBanner) guestBanner.classList.add('hidden');
-        if (composerCard) composerCard.classList.remove('hidden');
+      const displayName = profile.name || 'Bhargav G K';
+      const displayHeadline = profile.headline || 'Product Management · Software Engineer';
+      const initial = (displayName[0] || 'B').toUpperCase();
 
-        const displayName = user.full_name || user.email.split('@')[0];
-        const initial = (displayName[0] || 'U').toUpperCase();
-
-        if (sideName) sideName.textContent = displayName;
-        if (sideHeadline) sideHeadline.textContent = user.headline || 'Verified Member · Tech Professional';
-        if (sideAvatar) {
-          if (user.avatar_url && user.avatar_url.startsWith('http')) {
-            sideAvatar.innerHTML = `<img src="${user.avatar_url}" alt="${displayName}" class="w-full h-full object-cover rounded-2xl" referrerpolicy="no-referrer">`;
-          } else {
-            sideAvatar.textContent = initial;
-          }
+      if (sideName) sideName.textContent = displayName;
+      if (sideHeadline) sideHeadline.textContent = displayHeadline;
+      if (sideAvatar) {
+        if (profile.avatar && profile.avatar.startsWith('http')) {
+          sideAvatar.innerHTML = `<img src="${profile.avatar}" alt="${displayName}" class="w-full h-full object-cover rounded-2xl" referrerpolicy="no-referrer">`;
+        } else {
+          sideAvatar.textContent = initial;
         }
-        if (compAvatar) {
-          if (user.avatar_url && user.avatar_url.startsWith('http')) {
-            compAvatar.innerHTML = `<img src="${user.avatar_url}" alt="${displayName}" class="w-full h-full object-cover rounded-2xl" referrerpolicy="no-referrer">`;
-          } else {
-            compAvatar.textContent = initial;
-          }
+      }
+      if (compAvatar) {
+        if (profile.avatar && profile.avatar.startsWith('http')) {
+          compAvatar.innerHTML = `<img src="${profile.avatar}" alt="${displayName}" class="w-full h-full object-cover rounded-2xl" referrerpolicy="no-referrer">`;
+        } else {
+          compAvatar.textContent = initial;
         }
+      }
 
+      // Check if signed in for nav bar toggle
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (user && user.email) {
         if (signinBtn && userDropdown) {
           signinBtn.classList.add('hidden');
           userDropdown.classList.remove('hidden');
-          if (nameElem) nameElem.textContent = displayName;
-          if (emailElem) emailElem.textContent = user.email;
-          if (navAvatar) {
-            if (user.avatar_url && user.avatar_url.startsWith('http')) {
-              navAvatar.innerHTML = `<img src="${user.avatar_url}" alt="${displayName}" class="w-full h-full object-cover rounded-xl" referrerpolicy="no-referrer">`;
-            } else {
-              navAvatar.textContent = initial;
-            }
-          }
         }
-      } else {
-        // Guest or unauthenticated visitor
-        if (guestBanner) guestBanner.classList.remove('hidden');
-        if (composerCard) composerCard.classList.add('hidden');
-
-        if (sideName) sideName.textContent = 'Guest Visitor';
-        if (sideHeadline) sideHeadline.textContent = 'Read-only access · Sign in to post';
-        if (sideAvatar) sideAvatar.innerHTML = '<i class="fa-solid fa-user-lock text-xl"></i>';
-
-        if (signinBtn && userDropdown) {
-          signinBtn.classList.remove('hidden');
-          userDropdown.classList.add('hidden');
+      }
+      if (nameElem) nameElem.textContent = displayName;
+      if (emailElem) emailElem.textContent = profile.email || 'bhargav@hireco.internal';
+      if (navAvatar) {
+        if (profile.avatar && profile.avatar.startsWith('http')) {
+          navAvatar.innerHTML = `<img src="${profile.avatar}" alt="${displayName}" class="w-full h-full object-cover rounded-xl" referrerpolicy="no-referrer">`;
+        } else {
+          navAvatar.textContent = initial;
         }
       }
 
@@ -1911,7 +1845,7 @@ function toggleLike(postId) {
             U
           </div>
           <div>
-            <h4 id="modal-user-name" class="font-bold text-slate-900 dark:text-white text-base leading-tight">Member</h4>
+            <div class="flex items-center gap-2"><h4 id="modal-user-name" class="font-bold text-slate-900 dark:text-white text-base leading-tight">Bhargav G K</h4><span id="modal-post-title" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">Create a Post</span></div>
             <!-- Privacy pill: Post to Anyone -->
             <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-1 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80">
               <i class="fa-solid fa-earth-americas text-slate-500 text-[10px]"></i>
