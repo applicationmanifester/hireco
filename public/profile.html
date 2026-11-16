@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>User Profile & Account – Hireco</title>
-  <meta name="description" content="Manage your verified Hireco candidate profile, technical skills, resume headline, and cloud-synced account settings." />
+  <title>User Profile & Network – Hireco</title>
+  <meta name="description" content="Manage your verified Hireco candidate profile, technical skills, resume headline, or view public tech community member profiles." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: {} } };
@@ -39,7 +39,7 @@
         </div>
         <div>
           <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
-          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Profile</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider" id="header-subtitle">Profile</span>
         </div>
       </a>
 
@@ -105,7 +105,7 @@
   <!-- Main Content -->
   <main class="flex-grow py-8 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
 
-    <!-- Guest / Unauthenticated Notice (Shown if not logged in or guest) -->
+    <!-- Guest / Unauthenticated Notice (Shown if not logged in and viewing self profile) -->
     <div id="unauth-view" class="hidden text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
       <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100 dark:border-blue-900">
         <i class="fa-solid fa-user-lock"></i>
@@ -122,7 +122,7 @@
       </div>
     </div>
 
-    <!-- Authenticated Profile View -->
+    <!-- Authenticated / Public Profile Container -->
     <div id="profile-view" class="space-y-6">
 
       <!-- 1. Profile Hero Header -->
@@ -140,22 +140,31 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h1 id="user-fullname" class="text-2xl font-extrabold text-slate-900 dark:text-white leading-tight">User Name</h1>
                 <span id="provider-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800 flex items-center gap-1">
-                  <i class="fa-brands fa-google text-[10px]"></i> Google Verified
+                  <i class="fa-solid fa-shield-check text-[10px]"></i> Verified
                 </span>
               </div>
               <p id="user-headline" class="text-sm font-medium text-slate-600 dark:text-slate-300 mt-0.5">Software Engineer</p>
-              <p id="user-email" class="text-xs text-slate-400 mt-0.5 font-mono">user@example.com</p>
+              <div class="flex items-center gap-3 text-xs text-slate-400 mt-1 flex-wrap">
+                <span id="user-location-text"><i class="fa-solid fa-location-dot mr-1"></i> Global (Remote)</span>
+                <span>&middot;</span>
+                <span id="user-email" class="font-mono">user@example.com</span>
+              </div>
             </div>
           </div>
 
-          <div class="flex items-center gap-2 self-stretch sm:self-auto justify-end">
+          <div class="flex items-center gap-2 self-stretch sm:self-auto justify-end flex-wrap" id="profile-action-container">
             <span class="text-[11px] text-slate-400" id="last-login-text">Last active: Just now</span>
           </div>
         </div>
       </div>
 
+      <!-- Relationship Status Alert (When viewing someone else) -->
+      <div id="public-relationship-banner" class="hidden p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center justify-between text-xs">
+        <!-- Rendered via JS -->
+      </div>
+
       <!-- 2. Career Quick Stats -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="stats-container">
         <a href="/saved-jobs" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-500 transition">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Saved Jobs</div>
           <div class="text-2xl font-black text-slate-900 dark:text-white mt-1" id="stat-saved-count">0</div>
@@ -174,15 +183,43 @@
         </a>
 
         <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Account Security</div>
-          <div class="text-sm font-bold text-blue-600 dark:text-blue-400 mt-2 flex items-center gap-1">
-            <i class="fa-solid fa-shield-halved text-xs"></i> 2FA Enforced
-          </div>
+          <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Network Connections</div>
+          <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1" id="stat-connections-count">120</div>
         </div>
       </div>
 
-      <!-- 3. Profile Editor Card -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+      <!-- Public View Skills & Bio Card (Shown when viewing someone else) -->
+      <div id="public-bio-card" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
+            <i class="fa-solid fa-code text-blue-600"></i> Technical Expertise &amp; Skills
+          </h2>
+          <div id="public-skills-pills" class="flex flex-wrap gap-2">
+            <!-- Pills -->
+          </div>
+        </div>
+
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
+            <i class="fa-solid fa-align-left text-indigo-600"></i> Professional Bio &amp; Focus
+          </h2>
+          <div id="public-bio-text" class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-slate-50 dark:bg-slate-800/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+            <!-- Bio text -->
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+          <a href="/feed" class="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
+            <i class="fa-solid fa-arrow-left"></i> Back to Community Feed
+          </a>
+          <button type="button" onclick="navigator.clipboard.writeText(window.location.href); alert('Profile link copied to clipboard!');" class="text-slate-500 hover:text-blue-600 flex items-center gap-1.5 font-medium">
+            <i class="fa-solid fa-share-nodes"></i> Share Profile
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Self Profile Editor Card (Shown only when viewing own profile) -->
+      <div id="self-editor-card" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
         <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -232,7 +269,7 @@
               Core Technical Skills (comma separated)
             </label>
             <input type="text" id="edit-skills" placeholder="e.g. Python, FastAPI, React, PostgreSQL, Docker, AWS, Kubernetes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <p class="text-[11px] text-slate-400 mt-1">Used by Hireco's AI Match Scorer to automatically compute match percentages on all 18,100+ jobs.</p>
+            <p class="text-[11px] text-slate-400 mt-1">Used by Hireco's AI Match Scorer to automatically compute match percentages on all 19,520+ jobs.</p>
           </div>
 
           <!-- Social / Portfolio URLs -->
@@ -255,17 +292,9 @@
           <!-- Bio -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Bio / About You
+              About / Professional Summary
             </label>
-            <textarea id="edit-bio" rows="4" placeholder="Brief overview of your experience, projects, or what problems you enjoy solving..."
-                      class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-          </div>
-
-          <!-- Save Button -->
-          <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/20">
-              Save Profile Changes
-            </button>
+            <textarea id="edit-bio" rows="4" placeholder="Briefly introduce your engineering domain, notable architectures built, or what technologies you are passionate about..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 leading-relaxed"></textarea>
           </div>
         </form>
       </div>
@@ -277,16 +306,121 @@
     &copy; 2026 Hireco – The Technical Community &amp; Career Network
   </footer>
 
+  <script src="/static/js/network-messaging.js"></script>
+  <script src="/static/js/auth-sync.js"></script>
   <script>
-    function toggleTheme() {
-      const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
-    }
+    async function loadUserProfile() {
+      const params = new URLSearchParams(window.location.search);
+      const targetQuery = params.get('u') || params.get('user') || params.get('id');
 
-    function loadUserProfile() {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       const unauthView = document.getElementById('unauth-view');
       const profileView = document.getElementById('profile-view');
+      const selfEditorCard = document.getElementById('self-editor-card');
+      const publicBioCard = document.getElementById('public-bio-card');
+      const publicRelBanner = document.getElementById('public-relationship-banner');
+      const headerSubtitle = document.getElementById('header-subtitle');
+      const actionContainer = document.getElementById('profile-action-container');
+
+      // CASE 1: Viewing another public user (e.g. /profile.html?u=sarah_jenkins)
+      if (targetQuery && window.hirecoNetwork) {
+        const profile = window.hirecoNetwork.getUserProfile(targetQuery);
+        if (headerSubtitle) headerSubtitle.textContent = profile.name;
+
+        if (unauthView) unauthView.classList.add('hidden');
+        if (profileView) profileView.classList.remove('hidden');
+        if (selfEditorCard) selfEditorCard.classList.add('hidden');
+        if (publicBioCard) publicBioCard.classList.remove('hidden');
+
+        document.getElementById('user-fullname').textContent = profile.name;
+        document.getElementById('user-headline').textContent = profile.headline;
+        document.getElementById('user-email').textContent = `${profile.targetKey}@hireco.community`;
+        document.getElementById('user-location-text').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${profile.location || 'Global (Remote)'}`;
+
+        const avatarBox = document.getElementById('user-avatar');
+        avatarBox.textContent = (profile.name[0] || 'U').toUpperCase();
+
+        const badge = document.getElementById('provider-badge');
+        badge.innerHTML = `<i class="fa-solid fa-shield-check text-[10px]"></i> ${profile.badge || 'Verified Member'}`;
+        badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${profile.badgeColor || 'bg-blue-50 text-blue-700 border-blue-200'}`;
+
+        // Render Relationship status & action buttons
+        const statusRes = await window.hirecoNetwork.getRelationshipStatus(profile);
+        const status = statusRes.status;
+
+        const safePayload = encodeURIComponent(JSON.stringify(profile));
+
+        let pillHtml = '';
+        let buttonsHtml = '';
+
+        if (status === 'accepted') {
+          pillHtml = `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span class="font-bold text-emerald-700 dark:text-emerald-300">Connected Connection</span> &middot; <span class="text-slate-500">You follow each other. Direct messaging is unlocked.</span></div>`;
+          buttonsHtml = `
+            <button type="button" onclick="window.hirecoNetwork.openDirectChat(JSON.parse(decodeURIComponent('${safePayload}')))" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-message"></i> Direct Message
+            </button>
+            <button type="button" onclick="window.hirecoNetwork.unfollowUser(JSON.parse(decodeURIComponent('${safePayload}'))); loadUserProfile();" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 hover:bg-rose-50 hover:text-rose-600 transition">
+              Unfollow
+            </button>
+          `;
+        } else if (status === 'incoming_pending') {
+          pillHtml = `<div class="flex items-center gap-2"><i class="fa-solid fa-bell text-blue-500 text-sm"></i><span class="font-bold text-blue-700 dark:text-blue-300">Connection Request Received</span> &middot; <span class="text-slate-500">This member requested to connect with you.</span></div>`;
+          buttonsHtml = `
+            <button type="button" onclick="window.hirecoNetwork.acceptFollowRequest('${profile.targetKey}'); loadUserProfile();" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-check"></i> Accept Connection &amp; Chat
+            </button>
+            <button type="button" onclick="window.hirecoNetwork.declineFollowRequest('${profile.targetKey}'); loadUserProfile();" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition">
+              Decline
+            </button>
+          `;
+        } else if (status === 'pending') {
+          pillHtml = `<div class="flex items-center gap-2"><i class="fa-solid fa-clock text-amber-500 text-sm"></i><span class="font-bold text-amber-700 dark:text-amber-300">Follow Request Sent</span> &middot; <span class="text-slate-500">Awaiting acceptance. Chat unlocks once approved.</span></div>`;
+          buttonsHtml = `
+            <button type="button" disabled class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-default flex items-center gap-1.5">
+              <i class="fa-solid fa-clock text-amber-500"></i> Requested
+            </button>
+          `;
+        } else {
+          pillHtml = `<div class="flex items-center gap-2"><i class="fa-solid fa-user-plus text-slate-400 text-sm"></i><span class="font-bold text-slate-700 dark:text-slate-300">Public Profile</span> &middot; <span class="text-slate-500">Connect to exchange direct messages and share job opportunities.</span></div>`;
+          buttonsHtml = `
+            <button type="button" onclick="window.hirecoNetwork.sendFollowRequest(JSON.parse(decodeURIComponent('${safePayload}'))); loadUserProfile();" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-user-plus"></i> Connect / Follow
+            </button>
+          `;
+        }
+
+        if (publicRelBanner) {
+          publicRelBanner.innerHTML = pillHtml;
+          publicRelBanner.classList.remove('hidden');
+        }
+
+        if (actionContainer) {
+          actionContainer.innerHTML = buttonsHtml;
+        }
+
+        // Skills & Bio
+        const skillsContainer = document.getElementById('public-skills-pills');
+        if (skillsContainer) {
+          skillsContainer.innerHTML = (profile.skills || []).map(s => `
+            <span class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 text-xs font-semibold">
+              ${s}
+            </span>
+          `).join('');
+        }
+
+        const bioText = document.getElementById('public-bio-text');
+        if (bioText) {
+          bioText.textContent = profile.bio || `${profile.name} is a verified technical contributor on the Hireco network.`;
+        }
+
+        document.getElementById('stat-saved-count').textContent = profile.stats?.posts || 14;
+        document.getElementById('stat-tracked-count').textContent = profile.stats?.hires || 24;
+        document.getElementById('stat-connections-count').textContent = profile.stats?.connections || 480;
+        return;
+      }
+
+      // CASE 2: Self Profile (View & Edit own details)
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (headerSubtitle) headerSubtitle.textContent = 'My Profile';
 
       if (!user || user.is_guest) {
         if (unauthView) unauthView.classList.remove('hidden');
@@ -296,14 +430,17 @@
 
       if (unauthView) unauthView.classList.add('hidden');
       if (profileView) profileView.classList.remove('hidden');
+      if (selfEditorCard) selfEditorCard.classList.remove('hidden');
+      if (publicBioCard) publicBioCard.classList.add('hidden');
+      if (publicRelBanner) publicRelBanner.classList.add('hidden');
 
-      // Populate Display elements
       const displayName = user.full_name || user.email.split('@')[0];
       const initial = (displayName[0] || 'U').toUpperCase();
 
       document.getElementById('user-fullname').textContent = displayName;
       document.getElementById('user-headline').textContent = user.headline || 'Software Engineer · Verified Member';
       document.getElementById('user-email').textContent = user.email;
+      document.getElementById('user-location-text').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${user.location || 'Bangalore, India (Open to Remote)'}`;
 
       const avatarBox = document.getElementById('user-avatar');
       if (user.avatar_url) {
@@ -312,7 +449,6 @@
         avatarBox.textContent = initial;
       }
 
-      // Provider badge
       const badge = document.getElementById('provider-badge');
       if (user.provider === 'apple') {
         badge.innerHTML = `<i class="fa-brands fa-apple text-xs"></i> Apple ID Verified`;
@@ -322,7 +458,7 @@
         badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800 flex items-center gap-1";
       }
 
-      // Fill form fields
+      // Populate Form fields
       document.getElementById('edit-fullname').value = user.full_name || '';
       document.getElementById('edit-headline').value = user.headline || '';
       document.getElementById('edit-location').value = user.location || '';
@@ -331,12 +467,15 @@
       document.getElementById('edit-linkedin').value = user.linkedin_url || '';
       document.getElementById('edit-bio').value = user.bio || '';
 
-      // Stats
       const savedJobs = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
       document.getElementById('stat-saved-count').textContent = savedJobs.length;
 
       const trackerApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
       document.getElementById('stat-tracked-count').textContent = trackerApps.length;
+
+      const conns = JSON.parse(localStorage.getItem('hireco_network_connections') || '{}');
+      const connCount = Object.values(conns).filter(c => c.status === 'accepted').length;
+      document.getElementById('stat-connections-count').textContent = connCount || 1;
     }
 
     async function saveProfileChanges() {
@@ -354,25 +493,20 @@
         bio: document.getElementById('edit-bio').value.trim(),
       };
 
-      // 1. Update active session
       localStorage.setItem('hireco_user', JSON.stringify(updated));
 
-      // 2. Update persistent registry keyed by email so resignin restores it
       const registry = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
       registry[updated.email.toLowerCase()] = updated;
       localStorage.setItem('hireco_user_profiles', JSON.stringify(registry));
 
-      // Trigger cross-page sync
       if (window.HirecoAuth && typeof window.HirecoAuth.sync === 'function') {
         window.HirecoAuth.sync();
       }
 
-      // 3. Update AI match scorer skills if provided
       if (updated.skills) {
         localStorage.setItem('hireco_user_skills', updated.skills);
       }
 
-      // 4. Sync to backend API if online
       try {
         await fetch('/api/profile', {
           method: 'POST',
@@ -385,13 +519,7 @@
       alert('Profile saved successfully! Your details will be retrieved automatically whenever you sign in.');
     }
 
-    function logoutProfile() {
-      localStorage.removeItem('hireco_user');
-      window.location.href = '/login';
-    }
-
     document.addEventListener('DOMContentLoaded', loadUserProfile);
   </script>
-  <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>

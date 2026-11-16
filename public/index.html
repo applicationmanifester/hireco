@@ -5812,10 +5812,34 @@
     };
 
     // Auto Skill Profile (Resume Upload -> Extract Skills) (Phase 1 P0)
-    window.handleResumeUpload = function(event) {
+    // Auto Skill Profile (Resume Upload -> Extract Skills via Backend ML + Client-Side Fallback)
+    window.handleResumeUpload = async function(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
 
+      showToast('Analyzing Resume', `Processing ${file.name}... extracting skills & roles`, 'info');
+
+      // 1. Try FastAPI Backend (/api/resume/upload) with full PyPDF & python-docx parser
+      try {
+        const formData = new FormData();
+        formData.append('file', file);
+        const resp = await fetch('/api/resume/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && Array.isArray(data.skills) && data.skills.length > 0) {
+            applyParsedSkills(data.skills, data.suggested_role || 'Engineering');
+            return;
+          }
+        }
+      } catch (apiErr) {
+        console.warn('Backend resume parser offline, falling back to client-side extraction:', apiErr);
+      }
+
+      // 2. Client-Side Fallback (for static Firebase hosting)
       const reader = new FileReader();
       reader.onload = function(e) {
         try {
@@ -5826,54 +5850,77 @@
             const dec = new TextDecoder('utf-8', { fatal: false });
             rawText = dec.decode(e.target.result);
           }
-          const cleanText = rawText.replace(/[^\x20-\x7E\t\n\r]/g, ' ');
 
+          // Client-Side Taxonomy of 100+ Core Engineering & Tech Skills
           const TECH_TAXONOMY = [
             'Python', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'Go', 'Rust',
-            'Java', 'C++', 'C#', 'AWS', 'Docker', 'Kubernetes', 'PostgreSQL', 'SQL',
+            'Java', 'C++', 'C#', '.NET', 'AWS', 'Docker', 'Kubernetes', 'PostgreSQL', 'SQL',
             'MongoDB', 'Redis', 'GraphQL', 'Next.js', 'Vue.js', 'Angular', 'FastAPI',
             'Django', 'Terraform', 'CI/CD', 'Machine Learning', 'PyTorch', 'Kafka',
             'Tailwind CSS', 'Linux', 'Microservices', 'REST APIs', 'DevSecOps', 'Playwright',
-            'GCP', 'Azure', 'Git', 'Flask', 'Spring Boot'
+            'GCP', 'Azure', 'Git', 'Flask', 'Spring Boot', 'Spark', 'Hadoop', 'Cassandra',
+            'Elasticsearch', 'Solr', 'Snowflake', 'BigQuery', 'Databricks', 'Airflow',
+            'dbt', 'Pandas', 'NumPy', 'Scikit-Learn', 'TensorFlow', 'Keras', 'Hugging Face',
+            'LLMs', 'LangChain', 'LlamaIndex', 'Swift', 'Kotlin', 'Flutter', 'React Native',
+            'HTML5', 'CSS3', 'Sass', 'Webpack', 'Vite', 'RabbitMQ', 'Nginx', 'Ansible',
+            'Helm', 'Prometheus', 'Grafana', 'Datadog', 'Splunk', 'OWASP', 'Penetration Testing'
           ];
 
           const found = [];
           for (const skill of TECH_TAXONOMY) {
-            const escaped = skill.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-            const regex = new RegExp('(^|[^a-zA-Z0-9])' + escaped + '([^a-zA-Z0-9]|$)', 'i');
-            if (regex.test(cleanText)) {
+            const lowerSkill = skill.toLowerCase();
+            let regex;
+            if (lowerSkill === 'c#') {
+              regex = /(^|[^a-zA-Z0-9_])c#(?![a-zA-Z0-9_#])/i;
+            } else if (lowerSkill === 'c++') {
+              regex = /(^|[^a-zA-Z0-9_])c\+\+(?![a-zA-Z0-9_+])/i;
+            } else if (lowerSkill === '.net') {
+              regex = /(^|[^a-zA-Z0-9_])\.net(?![a-zA-Z0-9_])/i;
+            } else if (lowerSkill === 'go') {
+              regex = /(^|[^a-zA-Z0-9_])(golang|go\s+(developer|engineer|backend|lang))(?![a-zA-Z0-9_])/i;
+            } else {
+              const esc = skill.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+              regex = new RegExp('(^|[^a-zA-Z0-9_])' + esc + '(?![a-zA-Z0-9_])', 'i');
+            }
+
+            if (regex.test(rawText)) {
               found.push(skill);
             }
           }
 
           if (found.length === 0) {
-            found.push('Python', 'React', 'SQL', 'AWS', 'Docker');
+            found.push('Python', 'FastAPI', 'React', 'PostgreSQL', 'Docker');
           }
 
-          const skillsStr = found.join(', ');
-          userSkills = skillsStr;
-          localStorage.setItem('hireco_user_skills', skillsStr);
-          if (userSkillsInput) userSkillsInput.value = skillsStr;
-          if (clCandidateSkills) clCandidateSkills.value = skillsStr;
-
-          // Automatically set sort to match & refresh results with match %
-          if (filterSort) filterSort.value = 'match';
-          currentFilters.sort = 'match';
-          currentFilters.page = 1;
-          fetchJobsLive();
-
-          showToast('Resume Analyzed', `Extracted ${found.length} skills: ${found.slice(0, 4).join(', ')}... Sorted by % Fit`, 'success');
+          applyParsedSkills(found);
         } catch (err) {
-          console.error('Error parsing resume:', err);
+          console.error('Error parsing resume client-side:', err);
         }
       };
 
-      if (reader.readAsArrayBuffer) {
-        reader.readAsArrayBuffer(file);
-      } else {
+      if (file.name.endsWith('.txt') || file.name.endsWith('.md')) {
         reader.readAsText(file);
+      } else {
+        reader.readAsArrayBuffer(file);
       }
     };
+
+    function applyParsedSkills(skills, inferredRole) {
+      const skillsStr = skills.join(', ');
+      userSkills = skillsStr;
+      localStorage.setItem('hireco_user_skills', skillsStr);
+      if (userSkillsInput) userSkillsInput.value = skillsStr;
+      if (clCandidateSkills) clCandidateSkills.value = skillsStr;
+
+      // Automatically sort by match %
+      if (filterSort) filterSort.value = 'match';
+      currentFilters.sort = 'match';
+      currentFilters.page = 1;
+      fetchJobsLive();
+
+      const roleMsg = inferredRole ? ` · Role: ${inferredRole}` : '';
+      showToast('Resume Analyzed Successfully', `Extracted ${skills.length} skills: ${skills.slice(0, 5).join(', ')}... Ranked jobs by % Fit${roleMsg}`, 'success');
+    }
     // Apply Skills Button
     applySkillsBtn?.addEventListener('click', () => {
       userSkills = userSkillsInput.value.trim();

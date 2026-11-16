@@ -9,7 +9,7 @@ from typing import Optional
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 
-from app.resume_parser import extract_text, extract_skills
+from app.resume_parser import extract_text, extract_skills, infer_candidate_role
 from app.ml_matching import score_job, compute_fit_score, get_match_missing
 from app.schemas_new import ResumeUpload, ResumeJobFit
 
@@ -25,12 +25,12 @@ RESUMES: dict = {}
 
 @router.post("/upload")
 async def upload_resume(
-    user_id: int = Form(...),
     file: UploadFile = File(...),
+    user_id: Optional[int] = Form(None),
 ):
     ext = _Path(file.filename or "").suffix.lower()
-    if ext not in (".pdf", ".docx", ".txt"):
-        raise HTTPException(status_code=400, detail="Only PDF, DOCX, TXT allowed")
+    if ext not in (".pdf", ".docx", ".txt", ".md", ".rtf"):
+        raise HTTPException(status_code=400, detail="Only PDF, DOCX, TXT, MD allowed")
 
     fname = f"{uuid.uuid4().hex}{ext}"
     fpath = os.path.join(UPLOAD_DIR, fname)
@@ -40,23 +40,28 @@ async def upload_resume(
 
     text = extract_text(fpath)
     skills = extract_skills(text)
+    suggested_role = infer_candidate_role(skills)
 
     resume_id = str(uuid.uuid4())
     RESUMES[resume_id] = {
         "id": resume_id,
-        "user_id": user_id,
+        "user_id": user_id or 1,
         "filename": file.filename,
         "file_type": ext.lstrip("."),
         "extracted_text": text,
         "skills": skills,
+        "suggested_role": suggested_role
     }
 
     return JSONResponse({
+        "success": True,
         "resume_id": resume_id,
         "filename": file.filename,
         "file_type": ext.lstrip("."),
-        "extracted_text": text[:2000] if text else None,
+        "extracted_text_preview": text[:1500] if text else "",
         "skills": skills,
+        "skills_count": len(skills),
+        "suggested_role": suggested_role
     })
 
 

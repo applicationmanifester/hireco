@@ -179,41 +179,106 @@
     return null;
   }
 
+  const SPECIAL_SKILL_ALIASES = {
+    'c#': ['c#', 'csharp', 'c sharp', '.net c#'],
+    'c++': ['c++', 'cpp', 'c plus plus'],
+    '.net': ['.net', 'dotnet', 'asp.net', '.net core'],
+    'c': [' c '],
+    'r': [' r '],
+    'go': ['golang', 'go lang', 'go developer', 'go engineer', 'go programming'],
+    'react': ['react', 'reactjs', 'react.js', 'react native'],
+    'react.js': ['react', 'reactjs', 'react.js'],
+    'node': ['node', 'nodejs', 'node.js'],
+    'node.js': ['node', 'nodejs', 'node.js'],
+    'vue': ['vue', 'vuejs', 'vue.js', 'vue3'],
+    'vue.js': ['vue', 'vuejs', 'vue.js', 'vue3'],
+    'angular': ['angular', 'angularjs'],
+    'next.js': ['next.js', 'nextjs', 'next js'],
+    'postgres': ['postgres', 'postgresql', 'psql'],
+    'postgresql': ['postgres', 'postgresql', 'psql'],
+    'mongo': ['mongo', 'mongodb'],
+    'mongodb': ['mongo', 'mongodb'],
+    'k8s': ['kubernetes', 'k8s'],
+    'kubernetes': ['kubernetes', 'k8s'],
+    'ci/cd': ['ci/cd', 'cicd', 'continuous integration', 'github actions', 'gitlab ci'],
+    'cicd': ['ci/cd', 'cicd', 'continuous integration'],
+    'ml': ['machine learning', ' ml '],
+    'ai': ['artificial intelligence', 'genai', 'generative ai', 'llm', 'llms']
+  };
+
+  function matchSkillInText(skillName, text) {
+    if (!skillName || !text) return false;
+    const clean = skillName.trim().toLowerCase();
+    const aliases = SPECIAL_SKILL_ALIASES[clean] || [clean];
+
+    for (let i = 0; i < aliases.length; i++) {
+      const alias = aliases[i];
+      if (alias.startsWith(' ') && alias.endsWith(' ')) {
+        if (text.includes(alias)) return true;
+        continue;
+      }
+      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp('(^|[^a-zA-Z0-9_])' + escaped + '(?![a-zA-Z0-9_#+])', 'i');
+      if (regex.test(text)) return true;
+    }
+    return false;
+  }
+
   function calculateSkillFit(job, candidateSkillsStr) {
     if (!candidateSkillsStr || !candidateSkillsStr.trim()) {
       return { fitPercent: 0, matchedSkills: [] };
     }
 
     const cSkills = candidateSkillsStr
-      .split(/[,;\n]+/)
-      .map(s => s.trim().toLowerCase())
-      .filter(s => s.length > 1);
+      .split(/[,;\n/|]+/)
+      .map(s => s.trim())
+      .filter(s => s.length >= 1);
 
     if (cSkills.length === 0) return { fitPercent: 0, matchedSkills: [] };
 
-    const jobText = (
-      (job.title || '') + ' ' +
-      (job.skills || '') + ' ' +
-      (job.description || '') + ' ' +
-      (job.category || '')
-    ).toLowerCase();
+    const jobTitle = String(job.title || '').toLowerCase();
+    const jobSkillsRaw = Array.isArray(job.skills) 
+      ? job.skills.join(' ') 
+      : String(job.skills || '');
+    const jobSkillsText = jobSkillsRaw.toLowerCase();
+    const jobDesc = String(job.description || '').slice(0, 1500).toLowerCase();
+    const jobCat = String(job.category || '').toLowerCase();
 
     const matched = [];
-    cSkills.forEach(skill => {
-      const skillWords = extractWords(skill);
-      if (skillWords.length === 0) return;
+    let titleBonus = 0;
+    let explicitSkillMatches = 0;
 
-      // Exact substring or all component tokens present
-      if (jobText.includes(skill)) {
+    cSkills.forEach(skill => {
+      const lower = skill.toLowerCase();
+      const inTitle = matchSkillInText(lower, jobTitle);
+      const inSkills = matchSkillInText(lower, jobSkillsText);
+      const inDesc = matchSkillInText(lower, jobDesc);
+
+      if (inTitle || inSkills || inDesc) {
         matched.push(skill);
-      } else {
-        const allPresent = skillWords.every(w => jobText.includes(w));
-        if (allPresent) matched.push(skill);
+        if (inTitle) titleBonus = Math.max(titleBonus, 25);
+        if (inSkills) explicitSkillMatches++;
       }
     });
 
-    const ratio = matched.length / cSkills.length;
-    const fitPercent = Math.min(100, Math.round(ratio * 100));
+    if (matched.length === 0) {
+      return { fitPercent: 0, matchedSkills: [] };
+    }
+
+    const jobSkillList = Array.isArray(job.skills)
+      ? job.skills
+      : (job.skills ? String(job.skills).split(/[,;]+/).map(s => s.trim()) : []);
+    const reqCount = Math.max(1, jobSkillList.length);
+
+    const jobCoverage = explicitSkillMatches / reqCount;
+    const candCoverage = Math.min(1.0, matched.length / Math.min(cSkills.length, 6));
+
+    let baseFit = (jobCoverage * 55) + (candCoverage * 25) + titleBonus;
+    if (jobSkillList.length === 0) {
+      baseFit = (candCoverage * 60) + titleBonus + 15;
+    }
+
+    const fitPercent = Math.min(100, Math.max(15, Math.round(baseFit)));
     return { fitPercent, matchedSkills: matched };
   }
 
