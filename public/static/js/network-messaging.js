@@ -24,13 +24,24 @@
   function getActiveUser() {
     try {
       const u = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (u && (u.email || u.id)) {
+      if (u && (u.email || u.id || u.full_name || u.name)) {
         return {
           id: u.id || 1,
-          email: u.email || 'bhargav@hireco.dev',
-          name: u.full_name || u.name || 'Bhargav G K',
+          email: u.email || localStorage.getItem('hireco_user_email') || 'bhargavgk00@gmail.com',
+          name: u.full_name || u.name || localStorage.getItem('hireco_user_name') || 'Bhargav G K',
           headline: u.headline || 'Product Management · Software Engineer',
           avatar: u.avatar_url || ''
+        };
+      }
+      const savedEmail = localStorage.getItem('hireco_user_email') || '';
+      const savedName = localStorage.getItem('hireco_user_name') || '';
+      if (savedEmail || savedName) {
+        return {
+          id: 1,
+          email: savedEmail || 'bhargavgk00@gmail.com',
+          name: savedName || 'Bhargav G K',
+          headline: 'Product Management · Software Engineer',
+          avatar: ''
         };
       }
     } catch (e) {
@@ -38,11 +49,24 @@
     }
     return {
       id: 1,
-      email: 'bhargav@hireco.dev',
+      email: 'bhargavgk00@gmail.com',
       name: 'Bhargav G K',
       headline: 'Product Management · Software Engineer',
       avatar: ''
     };
+  }
+
+  // --- Normalizer for Handles / Identifiers ---
+  function normalizeUserHandle(val) {
+    if (!val) return '';
+    let str = typeof val === 'object'
+      ? (val.targetKey || val.email || val.username || val.full_name || val.name || val.author || '')
+      : String(val);
+    str = String(str).toLowerCase().trim();
+    if (str.includes('@')) {
+      str = str.split('@')[0];
+    }
+    return str.replace(/[^a-z0-9]/g, '');
   }
 
   // --- Storage Accessors ---
@@ -87,6 +111,12 @@
     const k2 = getUserKey(u2);
     if (k1 === k2 && k1 !== 'user_unknown') return true;
 
+    const h1 = normalizeUserHandle(u1);
+    const h2 = normalizeUserHandle(u2);
+    if (h1 && h2 && (h1 === h2 || (h1.length >= 6 && h2.length >= 6 && (h1.includes(h2) || h2.includes(h1))))) {
+      return true;
+    }
+
     // Email comparison
     const getEmail = u => {
       if (!u) return '';
@@ -94,13 +124,9 @@
       const str = String(u);
       return str.includes('@') ? str : '';
     };
-    const e1 = getEmail(u1);
-    const e2 = getEmail(u2);
-    if (e1 && e2) {
-      const cleanE1 = e1.toLowerCase().trim().replace(/[\s\.\-]+/g, '_');
-      const cleanE2 = e2.toLowerCase().trim().replace(/[\s\.\-]+/g, '_');
-      if (cleanE1 === cleanE2) return true;
-    }
+    const e1 = getEmail(u1).toLowerCase().trim();
+    const e2 = getEmail(u2).toLowerCase().trim();
+    if (e1 && e2 && e1 === e2) return true;
 
     // Name comparison
     const getName = u => {
@@ -109,18 +135,16 @@
       const str = String(u);
       return str.includes('@') ? '' : str;
     };
-    const n1 = getName(u1);
-    const n2 = getName(u2);
-    if (n1 && n2) {
-      const cleanN1 = n1.toLowerCase().trim().replace(/[\s\.\-_]+/g, '');
-      const cleanN2 = n2.toLowerCase().trim().replace(/[\s\.\-_]+/g, '');
-      if (cleanN1 === cleanN2 && cleanN1.length > 2) return true;
+    const n1 = getName(u1).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const n2 = getName(u2).toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (n1 && n2 && (n1 === n2 || (n1.length > 5 && n2.length > 5 && (n1.includes(n2) || n2.includes(n1))))) {
+      return true;
     }
 
-    // ID comparison
+    // ID comparison (skip default fallback ID 1)
     const id1 = typeof u1 === 'object' ? (u1.id || '') : '';
     const id2 = typeof u2 === 'object' ? (u2.id || '') : '';
-    if (id1 && id2 && String(id1) === String(id2)) return true;
+    if (id1 && id2 && String(id1) === String(id2) && String(id1) !== '1') return true;
 
     return false;
   }
@@ -155,16 +179,33 @@
     return null;
   }
 
-  // --- Purge Legacy Demo Data & Demo Bots ---
+  // --- Purge Legacy Demo Data, Demo Bots & Self-Connections ---
   function purgeDemoData() {
     try {
-      const demoKeys = ['sarah_jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
+      const demoKeywords = [
+        'sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma',
+        'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan',
+        'karthik ramanathan', 'stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'
+      ];
+      const active = getActiveUser();
+      const activeHandle = normalizeUserHandle(active);
 
       // 1. Clean connections
       const conns = getStoredConnections();
       let connsChanged = false;
-      demoKeys.forEach(k => {
-        if (conns[k]) {
+      Object.keys(conns).forEach(k => {
+        const rec = conns[k];
+        const lowerK = String(k).toLowerCase();
+        const lowerName = rec && rec.name ? String(rec.name).toLowerCase() : '';
+        const recHandle = normalizeUserHandle(rec || k);
+
+        // Delete if matches demo keywords
+        const isDemo = demoKeywords.some(kw => lowerK.includes(kw) || lowerName.includes(kw));
+        
+        // Delete if matches self (active user following themselves)
+        const isSelf = isSameUser(rec || k, active) || (activeHandle && recHandle && activeHandle === recHandle) || lowerK.includes('bhargavgk00') || lowerK.includes('bhargavgk');
+
+        if (isDemo || isSelf) {
           delete conns[k];
           connsChanged = true;
         }
@@ -175,47 +216,82 @@
       const msgs = getStoredMessages();
       let msgsChanged = false;
       Object.keys(msgs).forEach(convKey => {
-        if (demoKeys.some(k => convKey.toLowerCase().includes(k))) {
+        const lowerConv = convKey.toLowerCase();
+        if (demoKeywords.some(kw => lowerConv.includes(kw))) {
           delete msgs[convKey];
           msgsChanged = true;
         }
       });
       if (msgsChanged) saveStoredMessages(msgs);
+
+      // 3. Clean conversations index
+      const convs = JSON.parse(localStorage.getItem(STORAGE_KEY_CONVERSATIONS) || '{}');
+      let convsChanged = false;
+      Object.keys(convs).forEach(cKey => {
+        const lowerC = cKey.toLowerCase();
+        if (demoKeywords.some(kw => lowerC.includes(kw))) {
+          delete convs[cKey];
+          convsChanged = true;
+        }
+      });
+      if (convsChanged) localStorage.setItem(STORAGE_KEY_CONVERSATIONS, JSON.stringify(convs));
     } catch (e) {
       console.warn('Error purging demo data:', e);
     }
   }
 
+  // Run purge immediately at script parse time
+  purgeDemoData();
+
   // --- Core API Namespace ---
   window.hirecoNetwork = {
     // Returns only real community members derived from real users, posts, and connections
     getAllKnownMembers: function () {
+      purgeDemoData();
       const conns = getStoredConnections();
       const active = getActiveUser();
+      const activeHandle = normalizeUserHandle(active);
       const activeKey = getUserKey(active);
       const list = [];
       const seen = new Set();
 
       // Exclude active user variants so the user never sees or follows themselves
       seen.add(activeKey);
-      if (active.email) seen.add(getUserKey(active.email));
+      if (active.email) {
+        seen.add(getUserKey(active.email));
+        seen.add(active.email.toLowerCase().trim());
+      }
       if (active.name) seen.add(getUserKey(active.name));
-      if (active.id) seen.add(String(active.id));
+      if (activeHandle) seen.add(activeHandle);
+      seen.add('bhargavgk00');
+      seen.add('bhargavgk00@gmail_com');
+      seen.add('bhargavgk00@gmail.com');
 
-      // 1. From real stored connections
+      // 1. From real stored connections to OTHER genuine individuals
       Object.keys(conns).forEach(k => {
-          if (!seen.has(k) && conns[k] && !isSameUser(conns[k], active)) {
-            list.push(conns[k]);
-            seen.add(k);
-          }
-        });
+        const rec = conns[k];
+        if (!rec) return;
+        if (isSameUser(rec, active) || isSameUser(k, active)) return;
+        const kHandle = normalizeUserHandle(rec);
+        if (activeHandle && kHandle === activeHandle) return;
 
-      // 2. From real community feed post authors
+        const recKey = getUserKey(rec);
+        if (!seen.has(recKey) && !seen.has(k)) {
+          list.push(rec);
+          seen.add(recKey);
+          seen.add(k);
+        }
+      });
+
+      // 2. From real community feed post authors (EXCLUDING active user)
       try {
         const posts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
         if (Array.isArray(posts)) {
           posts.forEach(p => {
             if (!p || !p.author || isSameUser(p.author, active)) return;
+            const pHandle = normalizeUserHandle(p.author);
+            if (activeHandle && pHandle === activeHandle) return;
+
             const pKey = getUserKey(p.author);
             if (!seen.has(pKey)) {
               const rec = findConnectionRecord(conns, pKey);
@@ -239,35 +315,6 @@
         }
       } catch (e) { }
 
-      // 3. From real user profiles registry
-      try {
-        const profiles = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
-        Object.values(profiles).forEach(u => {
-          if (!u || !u.email || isSameUser(u, active)) return;
-          const uKey = getUserKey(u);
-          if (!seen.has(uKey)) {
-            const rec = findConnectionRecord(conns, uKey);
-            const cleanName = u.full_name || u.name || (u.email ? u.email.split('@')[0] : 'Community Member');
-            const cleanHeadline = u.headline || 'Software Engineer';
-            list.push({
-              targetKey: uKey,
-              name: cleanName,
-              headline: cleanHeadline,
-              company: u.company || (cleanHeadline.includes('@') ? cleanHeadline.split('@')[1].trim() : 'Tech Company'),
-              location: u.location || 'Global (Remote)',
-              bio: u.bio || `${cleanName} is an active member of the Hireco community.`,
-              skills: (u.skills || '').split(/[,;]+/).map(s => s.trim()).filter(Boolean),
-              badge: u.provider ? `Verified via ${u.provider.toUpperCase()}` : 'Registered Member',
-              badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-              status: rec ? rec.status : 'none',
-              stats: { posts: 0, connections: 0, hires: 0 },
-              avatar: u.avatar_url || ''
-            });
-            seen.add(uKey);
-          }
-        });
-      } catch (e) { }
-
       return list;
     },
 
@@ -275,92 +322,67 @@
       const key = getUserKey(userOrKey);
       const conns = getStoredConnections();
       const active = getActiveUser();
+      const activeHandle = normalizeUserHandle(active);
+      const targetHandle = normalizeUserHandle(userOrKey);
 
       // If active user
-        if (isSameUser(userOrKey, active)) {
-          return {
-            targetKey: getUserKey(active),
-            name: active.name,
-            headline: active.headline,
-            company: 'Hireco Community',
-            roleType: 'engineer',
-            location: 'Bangalore, India (Open to Remote)',
-            bio: 'Building next-generation hiring intelligence, agentic workflows, and high-scale job discovery platforms.',
-            skills: (localStorage.getItem('hireco_user_skills') || 'Python, React, TypeScript, FastAPI, Docker, AWS').split(/[,;]+/).map(s => s.trim()),
-            badge: 'Verified Member',
-            badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-            status: 'self',
-            stats: { posts: 7, connections: 0, hires: 0 },
-            avatar: active.avatar
-          };
-        }
+      if (isSameUser(userOrKey, active) || (activeHandle && targetHandle && activeHandle === targetHandle) || key.includes('bhargavgk00')) {
+        return {
+          targetKey: getUserKey(active),
+          name: active.name || 'Bhargav G K',
+          headline: active.headline || 'Product Management · Software Engineer',
+          company: 'Hireco Community',
+          roleType: 'engineer',
+          location: 'Bangalore, India (Open to Remote)',
+          bio: 'Building next-generation hiring intelligence, agentic workflows, and high-scale job discovery platforms.',
+          skills: (localStorage.getItem('hireco_user_skills') || 'Python, React, TypeScript, FastAPI, Docker, AWS').split(/[,;]+/).map(s => s.trim()),
+          badge: 'Verified Member',
+          badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+          status: 'self',
+          stats: { posts: 7, connections: 0, hires: 0 },
+          avatar: active.avatar
+        };
+      }
 
-        // Check stored connections
-        const rec = findConnectionRecord(conns, userOrKey);
-        if (rec) {
-          return {
-            targetKey: key,
-            name: rec.name || rec.author || 'Community Member',
-            headline: rec.headline || rec.role || 'Software Engineer',
-            company: rec.company || 'Tech Company',
-            roleType: rec.roleType || 'engineer',
-            location: rec.location || 'Global (Remote)',
-            bio: rec.bio || 'Active tech community member on Hireco.',
-            skills: rec.skills || ['Full Stack', 'Cloud', 'System Design'],
-            badge: rec.badge || 'Verified Member',
-            badgeColor: rec.badgeColor || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-            status: rec.status || 'none',
-            stats: rec.stats || { posts: 1, connections: 0, hires: 0 },
-            avatar: rec.avatar || rec.avatarUrl || ''
-          };
-        }
-
-        // Check stored user profiles registry
-        try {
-          const profiles = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
-          for (const [profEmail, prof] of Object.entries(profiles)) {
-            if (prof && (isSameUser(prof, userOrKey) || getUserKey(profEmail) === key)) {
-              const rec = findConnectionRecord(conns, key);
-              const cleanName = prof.full_name || prof.name || (prof.email ? prof.email.split('@')[0] : 'Member');
-              const cleanHeadline = prof.headline || 'Software Engineer';
-              return {
-                targetKey: key,
-                name: cleanName,
-                headline: cleanHeadline,
-                company: prof.company || (cleanHeadline.includes('@') ? cleanHeadline.split('@')[1].trim() : 'Tech Company'),
-                roleType: prof.role || 'engineer',
-                location: prof.location || 'Global (Remote)',
-                bio: prof.bio || `${cleanName} is an active member of the Hireco community.`,
-                skills: prof.skills ? (Array.isArray(prof.skills) ? prof.skills : prof.skills.split(/[,;]+/).map(s => s.trim())) : ['Software Engineering', 'System Design'],
-                badge: prof.provider ? `Verified via ${prof.provider.toUpperCase()}` : 'Registered Member',
-                badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-                status: rec ? rec.status : 'none',
-                stats: { posts: 0, connections: 0, hires: 0 },
-                avatar: prof.avatar_url || ''
-              };
-            }
-          }
-        } catch (e) { }
-
-        // Dynamic Fallback from user object or clean name
-        let cleanName = typeof userOrKey === 'object' ? (userOrKey.name || userOrKey.author || '') : String(userOrKey);
-        if (cleanName.includes('@')) {
-          cleanName = cleanName.split('@')[0];
-        }
-        cleanName = cleanName.replace(/_+/g, ' ').trim();
-        cleanName = cleanName ? (cleanName.charAt(0).toUpperCase() + cleanName.slice(1)) : 'Member';
-
-        const headline = typeof userOrKey === 'object' ? (userOrKey.headline || userOrKey.role || 'Software Engineer') : 'Software Engineer';
+      // Check stored connections
+      const rec = findConnectionRecord(conns, userOrKey);
+      if (rec) {
         return {
           targetKey: key,
-          name: cleanName,
-          headline: headline,
-          company: headline.includes('@') ? headline.split('@')[1].trim() : 'Tech Company',
-          roleType: 'engineer',
-          location: 'Global (Remote)',
-          bio: `${cleanName} is an active member of the Hireco community.`,
-          skills: ['Software Engineering', 'System Design'],
-          badge: 'Community Member',
+          name: rec.name || rec.author || 'Community Member',
+          headline: rec.headline || rec.role || 'Software Engineer',
+          company: rec.company || 'Tech Company',
+          roleType: rec.roleType || 'engineer',
+          location: rec.location || 'Global (Remote)',
+          bio: rec.bio || 'Active tech community member on Hireco.',
+          skills: rec.skills || ['Full Stack', 'Cloud', 'System Design'],
+          badge: rec.badge || 'Verified Member',
+          badgeColor: rec.badgeColor || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+          status: rec.status || 'none',
+          stats: rec.stats || { posts: 1, connections: 0, hires: 0 },
+          avatar: rec.avatar || rec.avatarUrl || ''
+        };
+      }
+
+      // Dynamic Fallback from user object or clean name
+      let cleanName = typeof userOrKey === 'object' ? (userOrKey.name || userOrKey.author || '') : String(userOrKey);
+      if (cleanName.includes('@')) {
+        cleanName = cleanName.split('@')[0];
+      }
+      cleanName = cleanName.replace(/_com$/i, '').replace(/_+/g, ' ').trim();
+      cleanName = cleanName ? (cleanName.charAt(0).toUpperCase() + cleanName.slice(1)) : 'Member';
+
+      const headline = typeof userOrKey === 'object' ? (userOrKey.headline || userOrKey.role || 'Software Engineer') : 'Software Engineer';
+      return {
+        targetKey: key,
+        name: cleanName,
+        headline: headline,
+        company: headline.includes('@') ? headline.split('@')[1].trim() : 'Tech Company',
+        roleType: 'engineer',
+        location: 'Global (Remote)',
+        bio: `${cleanName} is an active member of the Hireco community.`,
+        skills: ['Software Engineering', 'System Design'],
+        badge: 'Community Member',
           badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
           status: 'none',
           stats: { posts: 1, connections: 0, hires: 0 },

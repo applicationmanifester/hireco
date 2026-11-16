@@ -48,12 +48,31 @@
           localStorage.setItem('hireco_community_posts', JSON.stringify(cleaned));
         }
 
-        // 2. Purge synthetic network connections & bots
-        const demoKeys = ['sarah_jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
+        // 2. Purge synthetic network connections, demo bots & self-connections
+        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma', 'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan', 'karthik ramanathan'];
         const conns = JSON.parse(localStorage.getItem('hireco_network_connections') || '{}');
         let connsChanged = false;
-        demoKeys.forEach(k => {
-          if (conns[k]) {
+        
+        // Find active user indicators
+        let activeEmails = ['bhargavgk00@gmail.com', 'bhargav@hireco.dev', 'bhargav@hireco.internal'];
+        try {
+          const u = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+          if (u && u.email) activeEmails.push(u.email.toLowerCase().trim());
+        } catch (_) {}
+
+        Object.keys(conns).forEach(k => {
+          const lk = String(k).toLowerCase();
+          const rec = conns[k];
+          const lrName = (rec && rec.name) ? String(rec.name).toLowerCase() : '';
+          const lrEmail = (rec && rec.email) ? String(rec.email).toLowerCase() : '';
+          
+          const isDemo = demoKeys.some(kw => lk.includes(kw) || lrName.includes(kw));
+          const isSelf = activeEmails.some(ae => {
+            const handle = ae.split('@')[0];
+            return lk.includes(handle) || lrEmail.includes(ae) || lrName.includes(handle);
+          }) || lk.includes('bhargavgk00');
+
+          if (isDemo || isSelf) {
             delete conns[k];
             connsChanged = true;
           }
@@ -64,7 +83,8 @@
         const msgs = JSON.parse(localStorage.getItem('hireco_direct_messages') || '{}');
         let msgsChanged = false;
         Object.keys(msgs).forEach(convKey => {
-          if (demoKeys.some(k => convKey.toLowerCase().includes(k))) {
+          const lck = convKey.toLowerCase();
+          if (demoKeys.some(k => lck.includes(k))) {
             delete msgs[convKey];
             msgsChanged = true;
           }
@@ -148,8 +168,8 @@
         </div>
 
         <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme">
-          <i class="fa-solid fa-sun dark:hidden"></i>
-          <i class="fa-solid fa-moon hidden dark:inline"></i>
+          <i class="fa-solid fa-moon dark:hidden"></i>
+          <i class="fa-solid fa-sun hidden dark:inline"></i>
         </button>
 
         <!-- Sign In Button (shown when not logged in) -->

@@ -54,6 +54,45 @@
           }
         }
       }
+      // Purge Demo Bots, Synthetic Connections & Self-Connections
+      const rawConns = localStorage.getItem('hireco_network_connections');
+      if (rawConns) {
+        const conns = JSON.parse(rawConns);
+        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma', 'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan', 'karthik ramanathan'];
+        let connsChanged = false;
+        Object.keys(conns).forEach(function (k) {
+          const lk = String(k).toLowerCase();
+          const rec = conns[k];
+          const lrName = (rec && rec.name) ? String(rec.name).toLowerCase() : '';
+          const isDemo = demoKeys.some(function (kw) { return lk.includes(kw) || lrName.includes(kw); });
+          const isSelf = lk.includes('bhargavgk00') || lk.includes('bhargav@');
+          if (isDemo || isSelf) {
+            delete conns[k];
+            connsChanged = true;
+          }
+        });
+        if (connsChanged) {
+          localStorage.setItem('hireco_network_connections', JSON.stringify(conns));
+        }
+      }
+
+      // Purge Demo Direct Messages
+      const rawMsgs = localStorage.getItem('hireco_direct_messages');
+      if (rawMsgs) {
+        const msgs = JSON.parse(rawMsgs);
+        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
+        let msgsChanged = false;
+        Object.keys(msgs).forEach(function (convKey) {
+          const lck = convKey.toLowerCase();
+          if (demoKeys.some(function (k) { return lck.includes(k); })) {
+            delete msgs[convKey];
+            msgsChanged = true;
+          }
+        });
+        if (msgsChanged) {
+          localStorage.setItem('hireco_direct_messages', JSON.stringify(msgs));
+        }
+      }
     } catch (e) {
       console.warn('[Hireco Purge Notice]:', e);
     }
@@ -95,7 +134,7 @@
         localStorage.setItem('theme', theme);
       } catch (_) {}
 
-      this.updateIcons();
+      this.updateTooltips();
     },
     toggle: function () {
       const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
@@ -103,28 +142,15 @@
       this.set(next);
       return next;
     },
-    updateIcons: function () {
+    updateTooltips: function () {
       const isDark = document.documentElement.classList.contains('dark');
-
       document.querySelectorAll('.theme-toggle, #theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
         btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
         btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
-
-        const sun = btn.querySelector('.fa-sun, [id*="sun"], [id*="light"]');
-        const moon = btn.querySelector('.fa-moon, [id*="moon"], [id*="dark"]');
-
-        if (sun && moon) {
-          if (isDark) {
-            // In dark mode: Show Sun icon to switch to light mode
-            sun.style.display = 'inline-block';
-            moon.style.display = 'none';
-          } else {
-            // In light mode: Show Moon icon to switch to dark mode
-            sun.style.display = 'none';
-            moon.style.display = 'inline-block';
-          }
-        }
       });
+    },
+    updateIcons: function () {
+      this.updateTooltips();
     },
     init: function () {
       this.set(this.get());
