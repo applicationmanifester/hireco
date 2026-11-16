@@ -5336,6 +5336,11 @@
 
   <!-- Global JavaScript -->
   <script>
+    const isStaticHosting = window.location.hostname.includes('web.app') || 
+                            window.location.hostname.includes('firebaseapp.com') ||
+                            window.location.hostname.includes('github.io') ||
+                            window.location.protocol === 'file:';
+
     // Global Safe Escaping Utilities
     function escapeAttr(s) {
       if (!s) return '';
@@ -5887,12 +5892,7 @@
         window.history.pushState(currentFilters, '', newUrl);
       }
 
-      try {
-        const res = await fetch('/api/jobs?' + qs);
-        if (!res.ok) throw new Error('API offline, falling back to static feed');
-        const data = await res.json();
-        renderJobResults(data);
-      } catch (err) {
+      async function executeStaticSearch() {
         try {
           if (!window._cachedStaticJobs) {
             const staticRes = await fetch('/data/jobs.json');
@@ -5934,6 +5934,21 @@
           renderJobResults(result);
         } catch (fallbackErr) {
           console.error('Intelligent search fallback failed:', fallbackErr);
+        }
+      }
+
+      try {
+        if (isStaticHosting) {
+          await executeStaticSearch();
+        } else {
+          try {
+            const res = await fetch('/api/jobs?' + qs);
+            if (!res.ok) throw new Error('API offline, falling back to static feed');
+            const data = await res.json();
+            renderJobResults(data);
+          } catch (err) {
+            await executeStaticSearch();
+          }
         }
       } finally {
         if (loadingOverlay) loadingOverlay.classList.add('hidden');
@@ -6069,7 +6084,10 @@
       }
 
       // Cache jobs
-      jobs.forEach(j => { currentJobsCache[j.uid] = j; });
+      jobs.forEach(j => { 
+        if (j.uid) currentJobsCache[j.uid] = j;
+        if (j.id) currentJobsCache[j.id] = j;
+      });
 
       // Lookup saved and tracked sets for active button badges
       let savedJobsSet = new Set();
@@ -6529,14 +6547,17 @@
     // ═════════════════════════════════════════
     async function openQuickView(jobId) {
       let job = currentJobsCache[jobId];
-      if (!job) {
+      if (!job && window._cachedStaticJobs) {
+        job = window._cachedStaticJobs.find(j => (j.uid === jobId || j.id === jobId || String(j.id) === String(jobId)));
+      }
+      if (!job && !isStaticHosting) {
         try {
           const res = await fetch(`/api/job/${jobId}`);
-          const data = await res.json();
-          if (data.success && data.job) job = data.job;
-        } catch (err) {
-          console.error('Failed to load job details', err);
-        }
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success && data.job) job = data.job;
+          }
+        } catch (_) {}
       }
       if (!job) {
         showToast('Error', 'Could not load job details', 'error');

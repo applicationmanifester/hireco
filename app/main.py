@@ -1124,6 +1124,210 @@ def api_ingest_run():
     return JSONResponse(ingest_once())
 
 
+# ---------------------------------------------------------------------------
+# Companies & Categories API — metadata endpoints for UI filters
+# ---------------------------------------------------------------------------
+
+@app.get("/api/companies")
+def api_companies(
+    request: Request,
+    query: Optional[str] = Query(None, alias="q"),
+    location: Optional[str] = Query(None),
+    job_type: Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    source: Optional[str] = Query(None),
+    sort: str = Query("jobs_desc"),  # jobs_desc, name_asc, name_desc
+    limit: int = Query(100),
+    page: int = Query(1),
+):
+    """JSON API endpoint for companies with job counts and filters."""
+    # Get filtered jobs first
+    jobs_list, _ = get_filtered_jobs(
+        query=query, location=location, job_type=job_type,
+        work_mode=work_mode, category=category, source=source,
+        sort="relevance", refresh=False, limit=10000
+    )
+    
+    # Aggregate by company
+    company_stats = {}
+    for job in jobs_list:
+        company = job.get("company", "").strip()
+        if not company:
+            continue
+        key = company.lower()
+        if key not in company_stats:
+            company_stats[key] = {
+                "name": company,
+                "jobs": 0,
+                "categories": set(),
+                "locations": set(),
+                "work_modes": set(),
+                "job_types": set(),
+                "sources": set(),
+                "latest_date": None,
+            }
+        cs = company_stats[key]
+        cs["jobs"] += 1
+        if job.get("category"):
+            cs["categories"].add(job["category"])
+        if job.get("location"):
+            cs["locations"].add(job["location"])
+        if job.get("work_mode"):
+            cs["work_modes"].add(job["work_mode"])
+        if job.get("job_type"):
+            cs["job_types"].add(job["job_type"])
+        if job.get("source"):
+            cs["sources"].add(job["source"])
+        # Track latest posting date
+        posted = job.get("posted_date", "")
+        if posted and (cs["latest_date"] is None or posted > cs["latest_date"]):
+            cs["latest_date"] = posted
+    
+    # Convert sets to lists and sort
+    companies = []
+    for cs in company_stats.values():
+        cs["categories"] = sorted(list(cs["categories"]))
+        cs["locations"] = sorted(list(cs["locations"]))
+        cs["work_modes"] = sorted(list(cs["work_modes"]))
+        cs["job_types"] = sorted(list(cs["job_types"]))
+        cs["sources"] = sorted(list(cs["sources"]))
+        companies.append(cs)
+    
+    # Sort
+    if sort == "jobs_desc":
+        companies.sort(key=lambda x: x["jobs"], reverse=True)
+    elif sort == "name_asc":
+        companies.sort(key=lambda x: x["name"].lower())
+    elif sort == "name_desc":
+        companies.sort(key=lambda x: x["name"].lower(), reverse=True)
+    
+    # Paginate
+    page = max(1, page)
+    start = (page - 1) * limit
+    paginated = companies[start:start + limit]
+    total_pages = max(1, (len(companies) + limit - 1) // limit)
+    
+    return JSONResponse({
+        "success": True,
+        "companies": paginated,
+        "page": page,
+        "total_pages": total_pages,
+        "total": len(companies),
+        "filters": {
+            "query": query or "",
+            "location": location or "",
+            "job_type": job_type or "",
+            "work_mode": work_mode or "",
+            "category": category or "",
+            "source": source or "",
+            "sort": sort,
+            "limit": limit
+        }
+    })
+
+
+@app.get("/api/categories")
+def api_categories(
+    request: Request,
+    query: Optional[str] = Query(None, alias="q"),
+    location: Optional[str] = Query(None),
+    job_type: Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+    source: Optional[str] = Query(None),
+    sort: str = Query("jobs_desc"),  # jobs_desc, name_asc, name_desc
+    limit: int = Query(50),
+    page: int = Query(1),
+):
+    """JSON API endpoint for categories with job counts and metadata."""
+    # Get filtered jobs first
+    jobs_list, _ = get_filtered_jobs(
+        query=query, location=location, job_type=job_type,
+        work_mode=work_mode, category=None, source=source,
+        sort="relevance", refresh=False, limit=10000
+    )
+    
+    # Aggregate by category
+    cat_stats = {}
+    for job in jobs_list:
+        cat = job.get("category", "other")
+        if cat not in cat_stats:
+            cat_stats[cat] = {
+                "id": cat,
+                "label": CAT_LABELS.get(cat, cat.title()),
+                "icon": CAT_ICONS.get(cat, "fa-briefcase"),
+                "color": CAT_COLORS.get(cat, "bg-slate-100 text-slate-700"),
+                "jobs": 0,
+                "companies": set(),
+                "locations": set(),
+                "work_modes": set(),
+                "job_types": set(),
+                "sources": set(),
+                "avg_salary": 0,
+            }
+        cs = cat_stats[cat]
+        cs["jobs"] += 1
+        if job.get("company"):
+            cs["companies"].add(job["company"])
+        if job.get("location"):
+            cs["locations"].add(job["location"])
+        if job.get("work_mode"):
+            cs["work_modes"].add(job["work_mode"])
+        if job.get("job_type"):
+            cs["job_types"].add(job["job_type"])
+        if job.get("source"):
+            cs["sources"].add(job["source"])
+    
+    # Compute avg salary per category
+    for cat in cat_stats:
+        cat_jobs = [j for j in jobs_list if j.get("category") == cat]
+        salaries = [_parse_salary_number(j.get("salary", ""), "high") 
+                    for j in cat_jobs if j.get("salary")]
+        if salaries:
+            cat_stats[cat]["avg_salary"] = round(sum(salaries) / len(salaries), 1)
+    
+    # Convert sets to counts/lists
+    categories = []
+    for cs in cat_stats.values():
+        cs["companies"] = len(cs["companies"])
+        cs["locations"] = sorted(list(cs["locations"]))
+        cs["work_modes"] = sorted(list(cs["work_modes"]))
+        cs["job_types"] = sorted(list(cs["job_types"]))
+        cs["sources"] = sorted(list(cs["sources"]))
+        categories.append(cs)
+    
+    # Sort
+    if sort == "jobs_desc":
+        categories.sort(key=lambda x: x["jobs"], reverse=True)
+    elif sort == "name_asc":
+        categories.sort(key=lambda x: x["label"].lower())
+    elif sort == "name_desc":
+        categories.sort(key=lambda x: x["label"].lower(), reverse=True)
+    
+    # Paginate
+    page = max(1, page)
+    start = (page - 1) * limit
+    paginated = categories[start:start + limit]
+    total_pages = max(1, (len(categories) + limit - 1) // limit)
+    
+    return JSONResponse({
+        "success": True,
+        "categories": paginated,
+        "page": page,
+        "total_pages": total_pages,
+        "total": len(categories),
+        "filters": {
+            "query": query or "",
+            "location": location or "",
+            "job_type": job_type or "",
+            "work_mode": work_mode or "",
+            "source": source or "",
+            "sort": sort,
+            "limit": limit
+        }
+    })
+
+
 # Register the user-facing routers (saved jobs, tracker, alerts, employer tools)
 from app import routes
 routes.init_app(app)
