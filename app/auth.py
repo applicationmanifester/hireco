@@ -28,9 +28,29 @@ from app.models import Token, TokenData, User, UserCreate, UserInDB
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("HIRECO_SECRET_KEY", "change-me-in-production")
+SECRET_KEY = os.getenv("HIRECO_SECRET_KEY", "hireco-secure-default-jwt-secret-key-39f82d1b7e4a90c582")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("HIRECO_TOKEN_EXPIRE_MINUTES", "60"))
+
+# ── Rate limiting (in-memory, per-IP) ──
+import time as _time
+_RATE_LIMIT_WINDOW = 60  # seconds
+_RATE_LIMIT_MAX_ATTEMPTS = 10
+_rate_limit_records: dict[str, list[float]] = {}
+
+
+def _check_rate_limit(key: str) -> bool:
+    """Return True if the request is allowed, False if rate-limited."""
+    now = _time.time()
+    window_start = now - _RATE_LIMIT_WINDOW
+    times = _rate_limit_records.get(key, [])
+    times = [t for t in times if t > window_start]
+    if len(times) >= _RATE_LIMIT_MAX_ATTEMPTS:
+        return False
+    times.append(now)
+    _rate_limit_records[key] = times
+    return True
+
 _DB_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hireco.db"
 )

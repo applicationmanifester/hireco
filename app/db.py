@@ -83,6 +83,12 @@ CREATE TABLE IF NOT EXISTS users (
     role             TEXT NOT NULL DEFAULT 'jobseeker',
     avatar_url       TEXT DEFAULT '',
     provider         TEXT DEFAULT 'email',
+    headline         TEXT DEFAULT '',
+    skills           TEXT DEFAULT '',
+    location         TEXT DEFAULT '',
+    bio              TEXT DEFAULT '',
+    github_url       TEXT DEFAULT '',
+    linkedin_url     TEXT DEFAULT '',
     is_active        INTEGER NOT NULL DEFAULT 1,
     created_at       TEXT NOT NULL,
     last_login_at    TEXT DEFAULT ''
@@ -524,7 +530,13 @@ def upsert_user(
     password_hash: str = "",
     role: str = "jobseeker",
     avatar_url: str = "",
-    provider: str = "email"
+    provider: str = "email",
+    headline: str = "",
+    skills: str = "",
+    location: str = "",
+    bio: str = "",
+    github_url: str = "",
+    linkedin_url: str = ""
 ) -> Dict[str, Any]:
     """Create or update a user profile in Supabase and SQLite. Preserves custom profile fields on re-signin."""
     now = _utcnow()
@@ -538,6 +550,18 @@ def upsert_user(
             user_data["full_name"] = full_name
         if avatar_url and not user_data.get("avatar_url"):
             user_data["avatar_url"] = avatar_url
+        if headline and not user_data.get("headline"):
+            user_data["headline"] = headline
+        if skills and not user_data.get("skills"):
+            user_data["skills"] = skills
+        if location and not user_data.get("location"):
+            user_data["location"] = location
+        if bio and not user_data.get("bio"):
+            user_data["bio"] = bio
+        if github_url and not user_data.get("github_url"):
+            user_data["github_url"] = github_url
+        if linkedin_url and not user_data.get("linkedin_url"):
+            user_data["linkedin_url"] = linkedin_url
     else:
         user_data = {
             "email": email,
@@ -545,12 +569,12 @@ def upsert_user(
             "role": role,
             "avatar_url": avatar_url,
             "provider": provider,
-            "headline": "",
-            "skills": "",
-            "location": "",
-            "bio": "",
-            "github_url": "",
-            "linkedin_url": "",
+            "headline": headline,
+            "skills": skills,
+            "location": location,
+            "bio": bio,
+            "github_url": github_url,
+            "linkedin_url": linkedin_url,
             "created_at": now,
             "last_login_at": now,
             "is_active": True,
@@ -622,14 +646,25 @@ def update_user_profile(email: str, updates: Dict[str, Any]) -> Optional[Dict[st
     if not clean:
         return get_user(email)
 
-    # 1. Supabase update if configured
+    # 1. First ensure user exists in SQLite
+    existing = get_user(email)
+    if not existing:
+        upsert_user(email, updates.get("password", ""), updates.get("full_name", email.split("@")[0]),
+                    provider=updates.get("provider", "google"), headline=updates.get("headline", ""),
+                    skills=updates.get("skills", ""), location=updates.get("location", ""),
+                    bio=updates.get("bio", ""), github_url=updates.get("github_url", ""),
+                    linkedin_url=updates.get("linkedin_url", ""))
+
+    # 2. Supabase update (only update standard columns existing in Supabase schema)
     if _supabase_client:
         try:
-            _supabase_client.table("users").update(clean).eq("email", email).execute()
+            sb_clean = {k: v for k, v in clean.items() if k in ("full_name", "avatar_url")}
+            if sb_clean:
+                _supabase_client.table("users").update(sb_clean).eq("email", email).execute()
         except Exception as e:
             logger.warning("Supabase update_user_profile error: %s", e)
 
-    # 2. SQLite local update
+    # 3. SQLite local update (all extended profile attributes)
     with _LOCK:
         conn = _connect()
         try:
@@ -644,20 +679,28 @@ def update_user_profile(email: str, updates: Dict[str, Any]) -> Optional[Dict[st
 
 
 def get_user(email: str) -> Optional[Dict[str, Any]]:
-    """Retrieve user by email from Supabase or SQLite."""
-    if _supabase_client:
-        try:
-            res = _supabase_client.table("users").select("*").eq("email", email).limit(1).execute()
-            if res.data:
-                return res.data[0]
-        except Exception:
-            pass
-
+    """Retrieve user by email from SQLite and merge with Supabase data."""
+    sqlite_user: Optional[Dict[str, Any]] = None
     with _LOCK:
         conn = _connect()
         try:
             row = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-            return dict(row) if row else None
+            if row:
+                sqlite_user = dict(row)
         finally:
             conn.close()
+
+    if _supabase_client:
+        try:
+            res = _supabase_client.table("users").select("*").eq("email", email).limit(1).execute()
+            if res.data:
+                sb_data = res.data[0]
+                if sqlite_user:
+                    # Merge Supabase standard info with SQLite extended profile attributes
+                    return {**sqlite_user, **{k: v for k, v in sb_data.items() if v}}
+                return sb_data
+        except Exception:
+            pass
+
+    return sqlite_user
 
