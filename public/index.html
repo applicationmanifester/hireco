@@ -5800,7 +5800,24 @@
           if (!window._cachedStaticJobs) {
             const staticRes = await fetch('/data/jobs.json');
             const staticData = await staticRes.json();
-            window._cachedStaticJobs = staticData.jobs || [];
+            const baseJobs = staticData.jobs || [];
+            let directPosts = [];
+            try {
+              directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
+            } catch (_) {}
+            window._cachedStaticJobs = [...directPosts, ...baseJobs];
+          } else {
+            let directPosts = [];
+            try {
+              directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
+            } catch (_) {}
+            if (directPosts.length > 0) {
+              const existingIds = new Set(window._cachedStaticJobs.map(j => j.uid || j.id));
+              const newDirect = directPosts.filter(d => !existingIds.has(d.uid || d.id));
+              if (newDirect.length > 0) {
+                window._cachedStaticJobs = [...newDirect, ...window._cachedStaticJobs];
+              }
+            }
           }
           const userObj = JSON.parse(localStorage.getItem('hireco_user') || 'null');
           const candidateSkills = (userSkills || (userObj ? userObj.skills : '') || '').trim();
@@ -5957,6 +5974,19 @@
       // Cache jobs
       jobs.forEach(j => { currentJobsCache[j.uid] = j; });
 
+      // Lookup saved and tracked sets for active button badges
+      let savedJobsSet = new Set();
+      try {
+        const savedList = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
+        savedJobsSet = new Set(savedList.map(s => String(s.uid || s.id || '')));
+      } catch (_) {}
+
+      let trackedJobsSet = new Set();
+      try {
+        const trackedList = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        trackedJobsSet = new Set(trackedList.map(t => String(t.id || '').replace('app-', '')));
+      } catch (_) {}
+
       // Build cards HTML
       let html = '';
       jobs.forEach((job) => {
@@ -5976,6 +6006,9 @@
             <i class="fa-solid fa-bullseye text-[9px] mr-1"></i>${relevanceScore}% Match
           </span>
         ` : '';
+
+        const isSaved = savedJobsSet.has(String(job.uid || '')) || savedJobsSet.has(String(job.id || ''));
+        const isTracked = trackedJobsSet.has(String(job.uid || '')) || trackedJobsSet.has(String(job.id || ''));
 
         html += `
           <article class="job-card-modern" role="listitem" data-job-id="${job.uid}" data-title="${job.title}" data-company="${job.company}" data-description="${job.description || ''}" data-skills="${job.skills || ''}">
@@ -6044,10 +6077,10 @@
               </div>
               <div class="flex items-center gap-1.5">
                 ${getApplyButtonMarkup(job)}
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn" data-job-id="${job.uid}" title="Save job">
-                  <i class="fa-regular fa-bookmark text-xs"></i>
+                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn ${isSaved ? 'text-blue-600' : ''}" data-job-id="${job.uid}" title="${isSaved ? 'Remove from saved' : 'Save job'}">
+                  <i class="${isSaved ? 'fa-solid text-blue-600' : 'fa-regular'} fa-bookmark text-xs"></i>
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn" data-job-id="${job.uid}" title="Track application">
+                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn ${isTracked ? 'text-emerald-600' : ''}" data-job-id="${job.uid}" title="${isTracked ? 'Already in Tracker' : 'Track application'}">
                   <i class="fa-solid fa-clipboard-check text-xs"></i>
                 </button>
               </div>
@@ -6544,23 +6577,51 @@
       if (saveBtn) {
         e.preventDefault();
         e.stopPropagation();
+        const jobId = saveBtn.dataset.jobId;
         const icon = saveBtn.querySelector('i');
-        const isSaved = icon.classList.contains('fa-solid');
+        const card = saveBtn.closest('.job-card-modern');
+        const job = currentJobsCache[jobId] || {
+          uid: jobId,
+          id: jobId,
+          title: card?.dataset.title || 'Role',
+          company: card?.dataset.company || 'Company',
+          description: card?.dataset.description || '',
+          skills: card?.dataset.skills || '',
+          url: card?.querySelector('a')?.href || '#'
+        };
+
+        let saved = [];
         try {
-          const res = await fetch(isSaved ? '/api/unsave-job' : '/api/save-job', {
+          saved = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
+        } catch (_) {}
+
+        const existingIdx = saved.findIndex(j => (String(j.uid || j.id || '') === String(jobId) || (j.title === job.title && j.company === job.company)));
+        let isSaved = false;
+        if (existingIdx >= 0) {
+          saved.splice(existingIdx, 1);
+          isSaved = false;
+          icon.className = 'fa-regular fa-bookmark text-xs';
+          saveBtn.classList.remove('text-blue-600');
+          saveBtn.title = 'Save job';
+          showToast('Removed', 'Job removed from your saved list', 'info');
+        } else {
+          saved.unshift(job);
+          isSaved = true;
+          icon.className = 'fa-solid text-blue-600 fa-bookmark text-xs';
+          saveBtn.classList.add('text-blue-600');
+          saveBtn.title = 'Remove from saved';
+          showToast('Saved', 'Job saved to your shortlist', 'success');
+        }
+        localStorage.setItem('hireco_saved_jobs', JSON.stringify(saved));
+
+        // Background API sync if available
+        try {
+          fetch(isSaved ? '/api/save-job' : '/api/unsave-job', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ job_id: saveBtn.dataset.jobId })
-          });
-          const d = await res.json();
-          if (d.success) {
-            icon.classList.toggle('fa-regular', !isSaved);
-            icon.classList.toggle('fa-solid', isSaved);
-            showToast(isSaved ? 'Removed' : 'Saved', isSaved ? 'Job removed from saved' : 'Saved to your dashboard', 'success');
-          }
-        } catch (err) {
-          showToast('Error', 'Failed to save job', 'error');
-        }
+            body: JSON.stringify({ job_id: jobId })
+          }).catch(() => {});
+        } catch (_) {}
         return;
       }
 
@@ -6568,31 +6629,70 @@
       if (trackBtn) {
         e.preventDefault();
         e.stopPropagation();
+        const jobId = trackBtn.dataset.jobId;
+        const card = trackBtn.closest('.job-card-modern');
+        const job = currentJobsCache[jobId] || {
+          uid: jobId,
+          id: jobId,
+          title: card?.dataset.title || 'Role',
+          company: card?.dataset.company || 'Company',
+          url: card?.querySelector('a')?.href || '#'
+        };
+
+        let apps = [];
         try {
-          const res = await fetch('/api/track-job', {
+          apps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        } catch (_) {}
+
+        const exists = apps.some(a => String(a.id || '') === 'app-' + jobId || (a.title === job.title && a.company === job.company));
+        if (exists) {
+          showToast('Already Tracked', 'This role is already in your application pipeline', 'info');
+        } else {
+          apps.unshift({
+            id: 'app-' + jobId,
+            title: job.title,
+            company: job.company,
+            status: 'applied',
+            date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short' }),
+            url: job.url || '#'
+          });
+          localStorage.setItem('hireco_tracker_apps', JSON.stringify(apps));
+          trackBtn.classList.add('text-emerald-600');
+          showToast('Tracking', 'Job added to your application pipeline', 'success');
+        }
+
+        // Background API sync if available
+        try {
+          fetch('/api/track-job', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ job_id: trackBtn.dataset.jobId })
-          });
-          const d = await res.json();
-          if (d.success) {
-            showToast('Tracking', 'Job added to your application tracker', 'success');
-          }
-        } catch (err) {
-          showToast('Error', 'Failed to track job', 'error');
-        }
+            body: JSON.stringify({ job_id: jobId })
+          }).catch(() => {});
+        } catch (_) {}
         return;
       }
     });
 
-    // Initialize filters from URL parameters on startup (e.g. ?category=product)
+    // Initialize filters from URL parameters on startup (supporting query, cat, mode, loc aliases)
     const initParams = new URLSearchParams(window.location.search);
-    if (initParams.get('q')) currentFilters.q = initParams.get('q');
-    if (initParams.get('location')) currentFilters.location = initParams.get('location');
-    if (initParams.get('category')) currentFilters.category = initParams.get('category');
-    if (initParams.get('work_mode')) currentFilters.work_mode = initParams.get('work_mode');
-    if (initParams.get('job_type')) currentFilters.job_type = initParams.get('job_type');
-    if (initParams.get('source')) currentFilters.source = initParams.get('source');
+    const qParam = initParams.get('q') || initParams.get('query');
+    if (qParam) currentFilters.q = qParam;
+
+    const locParam = initParams.get('location') || initParams.get('loc');
+    if (locParam) currentFilters.location = locParam;
+
+    const catParam = initParams.get('category') || initParams.get('cat');
+    if (catParam) currentFilters.category = catParam;
+
+    const modeParam = initParams.get('work_mode') || initParams.get('mode');
+    if (modeParam) currentFilters.work_mode = modeParam;
+
+    const typeParam = initParams.get('job_type') || initParams.get('type');
+    if (typeParam) currentFilters.job_type = typeParam;
+
+    const sourceParam = initParams.get('source') || initParams.get('src');
+    if (sourceParam) currentFilters.source = sourceParam;
+
     if (initParams.get('sort')) currentFilters.sort = initParams.get('sort') || 'relevance';
 
     // Synchronize inputs with URL parameters

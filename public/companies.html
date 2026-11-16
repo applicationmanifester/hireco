@@ -121,12 +121,21 @@
     </div>
 
     <!-- Companies Grid -->
-    <div id="companies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-12">
+    <div id="companies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-8">
       <!-- Loading skeleton cards -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
+    </div>
+
+    <!-- Load More Container -->
+    <div id="load-more-container" class="hidden text-center pb-12">
+      <p id="load-more-text" class="text-xs text-slate-500 dark:text-slate-400 mb-3 font-medium"></p>
+      <button type="button" onclick="loadMoreCompanies()" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition">
+        <span>Load More Companies</span>
+        <i class="fa-solid fa-arrow-down text-[11px]"></i>
+      </button>
     </div>
 
   </main>
@@ -143,6 +152,7 @@
 
     let allCompanies = [];
     let filteredCompanies = [];
+    let visibleCompanyCount = 60;
 
     async function loadCompanies() {
       try {
@@ -187,11 +197,17 @@
 
     function filterCompanies() {
       const q = document.getElementById('company-search').value.toLowerCase().trim();
+      visibleCompanyCount = 60;
       if (!q) {
         filteredCompanies = [...allCompanies];
       } else {
         filteredCompanies = allCompanies.filter(c => c.name.toLowerCase().includes(q));
       }
+      renderCompanies();
+    }
+
+    function loadMoreCompanies() {
+      visibleCompanyCount += 60;
       renderCompanies();
     }
 
@@ -204,6 +220,8 @@
       }
 
       const grid = document.getElementById('companies-grid');
+      const loadMoreContainer = document.getElementById('load-more-container');
+
       if (!filteredCompanies.length) {
         grid.innerHTML = `
           <div class="col-span-full text-center py-16 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800">
@@ -212,10 +230,12 @@
             <p class="text-xs text-slate-400 mt-1">Try a different search keyword</p>
           </div>
         `;
+        if (loadMoreContainer) loadMoreContainer.classList.add('hidden');
         return;
       }
 
-      grid.innerHTML = filteredCompanies.slice(0, 100).map(c => {
+      const visible = filteredCompanies.slice(0, visibleCompanyCount);
+      grid.innerHTML = visible.map(c => {
         const initials = c.name.substring(0, 2).toUpperCase();
         const topJobs = c.jobs.slice(0, 3);
         const moreCount = c.jobs.length - 3;
@@ -254,7 +274,7 @@
             </div>
 
             <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
-              <a href="/?query=${encodeURIComponent(c.name)}" class="w-full py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+              <a href="/?q=${encodeURIComponent(c.name)}&query=${encodeURIComponent(c.name)}" class="w-full py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <span>View All Jobs</span>
                 <i class="fa-solid fa-arrow-right text-[10px]"></i>
               </a>
@@ -262,6 +282,18 @@
           </article>
         `;
       }).join('');
+
+      if (loadMoreContainer) {
+        if (visibleCompanyCount < filteredCompanies.length) {
+          loadMoreContainer.classList.remove('hidden');
+          const countText = document.getElementById('load-more-text');
+          if (countText) {
+            countText.textContent = `Showing ${visible.length} of ${filteredCompanies.length} companies`;
+          }
+        } else {
+          loadMoreContainer.classList.add('hidden');
+        }
+      }
     }
 
     document.addEventListener('DOMContentLoaded', loadCompanies);

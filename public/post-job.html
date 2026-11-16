@@ -357,6 +357,28 @@
         existing.unshift(payload);
         localStorage.setItem('hireco_direct_posts', JSON.stringify(existing));
 
+        // Also syndicate to community feed under Hiring tag for instant social distribution
+        try {
+          const feedPosts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
+          const hiringPost = {
+            id: 'post-job-' + payload.id,
+            author: payload.company,
+            headline: 'Employer · Hiring in ' + (payload.location || 'Remote'),
+            avatar: (payload.company[0] || 'H').toUpperCase(),
+            avatarBg: 'from-blue-600 to-indigo-600',
+            tag: 'Hiring',
+            tagLabel: '📢 We Are Hiring',
+            tagColor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+            time: 'Just now',
+            content: `We're excited to announce an opening for ${payload.title} at ${payload.company}!\n\nLocation: ${payload.location || 'Remote'}\nWork Mode: ${payload.work_mode}\nJob Type: ${payload.job_type}${payload.salary ? '\nSalary: ' + payload.salary : ''}\n\nApply directly: ${payload.url}`,
+            likes: 0,
+            liked: false,
+            comments: []
+          };
+          feedPosts.unshift(hiringPost);
+          localStorage.setItem('hireco_community_posts', JSON.stringify(feedPosts));
+        } catch (_) {}
+
         // Call backend API if running
         try {
           const res = await fetch('/api/post-job', {
