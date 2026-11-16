@@ -31,6 +31,7 @@ import app.alerts as alerts_module
 # --- Core Extension Feature Routers ---
 from app.oauth import router as oauth_router
 from app.totp import router as totp_router, init_totp_tables
+from app.messaging import router as messaging_router, init_messaging_tables
 try:
     from app.reviews import router as reviews_router
 except Exception:
@@ -45,11 +46,12 @@ try:
 except Exception:
     resume_ml_router = None
 
-# Initialize 2FA tables on module load
+# Initialize 2FA and Messaging tables on module load
 try:
     init_totp_tables()
+    init_messaging_tables()
 except Exception as _e:
-    logging.getLogger(__name__).warning(f"TOTP init notice: {_e}")
+    logging.getLogger(__name__).warning(f"Feature table init notice: {_e}")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -472,9 +474,10 @@ templates.env.cache = None  # Jinja2: cache=None disables the template cache
 from app.auth import router as auth_router
 app.include_router(auth_router)
 
-# Mount Social Login (OAuth2) and Two-Factor Authentication (TOTP)
+# Mount Social Login (OAuth2), Two-Factor Authentication (TOTP), and Messaging
 app.include_router(oauth_router)
 app.include_router(totp_router)
+app.include_router(messaging_router)
 
 if reviews_router:
     app.include_router(reviews_router)

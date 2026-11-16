@@ -94,9 +94,9 @@ def classify_query_intent(query: str) -> Dict[str, float]:
 # Seniority keywords
 SENIORITY_KEYWORDS = {
     'intern': ['intern', 'internship', 'trainee', 'apprentice'],
-    'junior': ['junior', 'jr\.', 'entry', 'entry level', 'graduate', 'new grad', '0-1', '0-2'],
+    'junior': ['junior', 'jr.', 'entry', 'entry level', 'graduate', 'new grad', '0-1', '0-2'],
     'mid': ['mid', 'mid-level', 'mid level', '2-4', '3-5', 'intermediate'],
-    'senior': ['senior', 'sr\.', 'lead', '5-7', '6-8', '7-10', 'experienced'],
+    'senior': ['senior', 'sr.', 'lead', '5-7', '6-8', '7-10', 'experienced'],
     'staff': ['staff', 'principal', 'distinguished', 'fellow', 'architect', '10+', '15+'],
     'manager': ['manager', 'lead', 'head of', 'director', 'vp', 'vice president', 'cto', 'cpo'],
 }
