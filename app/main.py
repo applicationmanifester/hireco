@@ -461,10 +461,17 @@ app = FastAPI(title="Hireco - Job Scraper & Aggregator", lifespan=lifespan)
 # ── CORS middleware ──
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
+    allow_origins=[
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+        "http://localhost:8010",
+        "http://127.0.0.1:8010",
+        "https://hireco-jobs.web.app",
+        "https://hireco-jobs.firebaseapp.com",
+    ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type", "Accept"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "X-User-Id"],
 )
 
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -508,6 +515,10 @@ async def security_headers(request: Request, call_next):
 
 @app.exception_handler(404)
 async def not_found_handler(request: Request, exc):
+    # API routes should get JSON errors, not the HTML 404 page
+    if request.url.path.startswith("/api/"):
+        detail = getattr(exc, "detail", None) or "Not found"
+        return JSONResponse({"detail": detail}, status_code=404)
     return templates.TemplateResponse(
         request, "404.html", {"request": request}, status_code=404
     )

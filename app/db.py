@@ -696,8 +696,11 @@ def get_user(email: str) -> Optional[Dict[str, Any]]:
             if res.data:
                 sb_data = res.data[0]
                 if sqlite_user:
-                    # Merge Supabase standard info with SQLite extended profile attributes
-                    return {**sqlite_user, **{k: v for k, v in sb_data.items() if v}}
+                    # Merge Supabase standard info with SQLite extended profile
+                    # attributes, but keep the LOCAL SQLite id authoritative —
+                    # the messaging / follow tables reference it.
+                    sb_clean = {k: v for k, v in sb_data.items() if v and k != "id"}
+                    return {**sqlite_user, **sb_clean}
                 return sb_data
         except Exception:
             pass

@@ -181,17 +181,22 @@
 
       <!-- 2. Career Quick Stats -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-4" id="stats-container">
-        <a href="/saved-jobs" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-500 transition">
+        <a href="/saved-jobs" id="stat-saved-tile" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-blue-500 transition">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Saved Jobs</div>
           <div class="text-2xl font-black text-slate-900 dark:text-white mt-1" id="stat-saved-count">0</div>
         </a>
 
-        <a href="/tracker" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500 transition">
+        <a href="/tracker" id="stat-tracked-tile" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-indigo-500 transition">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Tracked Applications</div>
           <div class="text-2xl font-black text-slate-900 dark:text-white mt-1" id="stat-tracked-count">0</div>
         </a>
 
-        <a href="/feed" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-emerald-500 transition">
+        <div id="stat-posts-tile" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hidden">
+          <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Community Posts</div>
+          <div class="text-2xl font-black text-slate-900 dark:text-white mt-1" id="stat-posts-count">0</div>
+        </div>
+
+        <a href="/feed" id="stat-status-tile" class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-emerald-500 transition">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Community Status</div>
           <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Active Member
@@ -200,7 +205,7 @@
 
         <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
           <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Network Connections</div>
-          <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1" id="stat-connections-count">120</div>
+          <div class="text-2xl font-black text-blue-600 dark:text-blue-400 mt-1" id="stat-connections-count">0</div>
         </div>
       </div>
 
@@ -228,7 +233,7 @@
           <a href="/feed" class="text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1">
             <i class="fa-solid fa-arrow-left"></i> Back to Community Feed
           </a>
-          <button type="button" onclick="navigator.clipboard.writeText(window.location.href); alert('Profile link copied to clipboard!');" class="text-slate-500 hover:text-blue-600 flex items-center gap-1.5 font-medium">
+          <button type="button" onclick="shareProfileLink();" class="text-slate-500 hover:text-blue-600 flex items-center gap-1.5 font-medium">
             <i class="fa-solid fa-share-nodes"></i> Share Profile
           </button>
         </div>
@@ -236,7 +241,7 @@
 
       <!-- 3. Self Profile Editor Card (Shown only when viewing own profile) -->
       <div id="self-editor-card" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-        <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center justify-between pb-4 mb-2 border-b border-slate-100 dark:border-slate-800">
           <div>
             <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <i class="fa-solid fa-user-pen text-blue-600"></i> Edit Profile Details
@@ -245,10 +250,18 @@
               These details are saved in the cloud and restored automatically whenever you re-sign in.
             </p>
           </div>
-          <button type="button" onclick="saveProfileChanges()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20">
-            <i class="fa-solid fa-floppy-disk"></i>
-            <span>Save Changes</span>
+          <button type="button" id="save-profile-btn" onclick="saveProfileChanges()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20 disabled:opacity-60 disabled:cursor-not-allowed">
+            <i class="fa-solid fa-floppy-disk" id="save-profile-icon"></i>
+            <span id="save-profile-label">Save Changes</span>
           </button>
+        </div>
+
+        <!-- Profile Completeness -->
+        <div class="flex items-center gap-3 py-4">
+          <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+            <div id="completeness-bar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <span id="completeness-text" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">0% complete</span>
         </div>
 
         <form id="profile-form" onsubmit="event.preventDefault(); saveProfileChanges();" class="space-y-5">
@@ -285,7 +298,7 @@
               Core Technical Skills (comma separated)
             </label>
             <input type="text" id="edit-skills" placeholder="e.g. Python, FastAPI, React, PostgreSQL, Docker, AWS, Kubernetes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <p class="text-[11px] text-slate-400 mt-1">Used by Hireco's AI Match Scorer to automatically compute match percentages on all 19,520+ jobs.</p>
+            <p class="text-[11px] text-slate-400 mt-1">Used by Hireco's AI Match Scorer to automatically compute match percentages on all 26,768+ jobs.</p>
           </div>
 
           <!-- Social / Portfolio URLs -->
@@ -305,6 +318,15 @@
             </div>
           </div>
 
+          <!-- Avatar Image URL -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+              <i class="fa-solid fa-image mr-1"></i> Avatar Image URL
+            </label>
+            <input type="url" id="edit-avatar" placeholder="https://example.com/photo.jpg (leave empty to use your initial)" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <p class="text-[11px] text-slate-400 mt-1">Shown next to your name across the community feed, connections, and direct messages.</p>
+          </div>
+
           <!-- Bio -->
           <div>
             <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -322,54 +344,170 @@
     &copy; 2026 Hireco – The Technical Community &amp; Career Network
   </footer>
 
-  <script src="/static/js/network-messaging.js"></script>
+  <script src="/static/js/network-messaging.js?v=20261117_v3"></script>
   <script src="/static/js/auth-sync.js"></script>
   <script>
-    async function loadUserProfile() {
-      const params = new URLSearchParams(window.location.search);
-      const targetQuery = params.get('u') || params.get('user') || params.get('id');
+    // ---------- Helpers ----------
+    function esc(value) {
+      if (value === null || value === undefined) return '';
+      return String(value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
-      const unauthView = document.getElementById('unauth-view');
-      const profileView = document.getElementById('profile-view');
+    function toast(msg, type) {
+      if (window.hirecoToast) { window.hirecoToast(msg, type || 'info'); return; }
+      // Fallback if the messaging engine hasn't loaded
+      console.log('[Hireco]', type || 'info', msg);
+    }
+
+    // Optional backend base override (mirrors network-messaging.js)
+    const API_BASE = (function () {
+      try {
+        return localStorage.getItem('hireco_api_base') || window.HIRECO_API_BASE || '';
+      } catch (_) {
+        return window.HIRECO_API_BASE || '';
+      }
+    })();
+
+    async function apiGetJson(url, timeoutMs) {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs || 6000);
+        const res = await fetch(API_BASE + url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return null;
+        const ct = res.headers.get('content-type') || '';
+        if (!ct.includes('application/json')) return null;
+        return await res.json();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function isValidUrl(value) {
+      if (!value) return true;
+      try {
+        const u = new URL(value);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    const PROFILE_FIELDS = ['full_name', 'headline', 'location', 'skills', 'bio', 'github_url', 'linkedin_url', 'avatar_url'];
+
+    function mergeServerProfile(localUser, server) {
+      if (!server) return localUser;
+      const merged = Object.assign({}, localUser);
+      PROFILE_FIELDS.forEach(f => {
+        const v = server[f];
+        if (typeof v === 'string' && v.trim()) merged[f] = v.trim();
+      });
+      if (server.id) merged.id = server.id;
+      if (server.provider) merged.provider = server.provider || merged.provider;
+      return merged;
+    }
+
+    function updateCompleteness(u) {
+      const fields = ['full_name', 'headline', 'location', 'skills', 'bio', 'github_url', 'linkedin_url', 'avatar_url'];
+      const filled = fields.filter(f => (u[f] || '').trim().length > 0).length;
+      const pct = Math.round((filled / fields.length) * 100);
+      const bar = document.getElementById('completeness-bar');
+      const text = document.getElementById('completeness-text');
+      if (bar) bar.style.width = pct + '%';
+      if (text) text.textContent = pct + '% complete' + (pct === 100 ? ' 🎉' : '');
+    }
+
+    function countLocalPosts(authorName) {
+      try {
+        const posts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
+        if (!Array.isArray(posts) || !authorName) return 0;
+        const target = String(authorName).toLowerCase().trim();
+        return posts.filter(p => String(p.author || '').toLowerCase().trim() === target).length;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    // ---------- Public profile rendering ----------
+    function setPublicViewMode() {
       const selfEditorCard = document.getElementById('self-editor-card');
       const publicBioCard = document.getElementById('public-bio-card');
-      const publicRelBanner = document.getElementById('public-relationship-banner');
+      if (selfEditorCard) selfEditorCard.classList.add('hidden');
+      if (publicBioCard) publicBioCard.classList.remove('hidden');
+      // Public members don't have local saved/tracker data
+      const savedTile = document.getElementById('stat-saved-tile');
+      const trackedTile = document.getElementById('stat-tracked-tile');
+      const postsTile = document.getElementById('stat-posts-tile');
+      const statusTile = document.getElementById('stat-status-tile');
+      if (savedTile) savedTile.classList.add('hidden');
+      if (trackedTile) trackedTile.classList.add('hidden');
+      if (statusTile) statusTile.classList.add('hidden');
+      if (postsTile) postsTile.classList.remove('hidden');
+    }
+
+    function renderPublicIdentity(p, opts) {
       const headerSubtitle = document.getElementById('header-subtitle');
+      if (headerSubtitle) headerSubtitle.textContent = p.name || 'Member';
+
+      document.getElementById('user-fullname').textContent = p.name || 'Member';
+      document.getElementById('user-headline').textContent = p.headline || 'Community Member';
+
+      const emailEl = document.getElementById('user-email');
+      if (opts && opts.joinedYear) {
+        emailEl.textContent = 'Hireco Member · Joined ' + opts.joinedYear;
+        emailEl.classList.remove('font-mono');
+      } else {
+        emailEl.textContent = 'Hireco Community Member';
+        emailEl.classList.remove('font-mono');
+      }
+
+      document.getElementById('user-location-text').innerHTML =
+        `<i class="fa-solid fa-location-dot mr-1"></i> ${esc(p.location || 'Global (Remote)')}`;
+
+      const avatarBox = document.getElementById('user-avatar');
+      if (p.avatar_url || p.avatar) {
+        avatarBox.innerHTML = `<img src="${esc(p.avatar_url || p.avatar)}" alt="${esc(p.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`;
+      } else {
+        avatarBox.textContent = ((p.name || 'U')[0] || 'U').toUpperCase();
+      }
+
+      const badge = document.getElementById('provider-badge');
+      badge.innerHTML = `<i class="fa-solid fa-shield-check text-[10px]"></i> ${esc((p && (p.badge || p.badge_text)) || 'Verified Member')}`;
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${p.badgeColor || 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800'}`;
+
+      document.getElementById('stat-connections-count').textContent = String(p.connections != null ? p.connections : 0);
+      document.getElementById('stat-posts-count').textContent = String(p.posts != null ? p.posts : 0);
+
+      const skillsContainer = document.getElementById('public-skills-pills');
+      if (skillsContainer) {
+        skillsContainer.innerHTML = (p.skills || []).map(s => `
+          <span class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 text-xs font-semibold">
+            ${esc(s)}
+          </span>
+        `).join('');
+      }
+
+      const bioText = document.getElementById('public-bio-text');
+      if (bioText) {
+        bioText.textContent = p.bio || `${p.name || 'This member'} is a verified technical contributor on the Hireco network.`;
+      }
+    }
+
+    function renderRelationshipUI(profile) {
+      const publicRelBanner = document.getElementById('public-relationship-banner');
       const actionContainer = document.getElementById('profile-action-container');
 
-      // CASE 1: Viewing another public user (e.g. /profile.html?u=username)
-      if (targetQuery && window.hirecoNetwork) {
-        const profile = window.hirecoNetwork.getUserProfile(targetQuery);
-        if (headerSubtitle) headerSubtitle.textContent = profile.name;
-
-        if (unauthView) unauthView.classList.add('hidden');
-        if (profileView) profileView.classList.remove('hidden');
-        if (selfEditorCard) selfEditorCard.classList.add('hidden');
-        if (publicBioCard) publicBioCard.classList.remove('hidden');
-
-        document.getElementById('user-fullname').textContent = profile.name;
-        document.getElementById('user-headline').textContent = profile.headline;
-        document.getElementById('user-email').textContent = `${profile.targetKey}@hireco.community`;
-        document.getElementById('user-location-text').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${profile.location || 'Global (Remote)'}`;
-
-        const avatarBox = document.getElementById('user-avatar');
-        avatarBox.textContent = (profile.name[0] || 'U').toUpperCase();
-
-        const badge = document.getElementById('provider-badge');
-        badge.innerHTML = `<i class="fa-solid fa-shield-check text-[10px]"></i> ${profile.badge || 'Verified Member'}`;
-        badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${profile.badgeColor || 'bg-blue-50 text-blue-700 border-blue-200'}`;
-
-        // Render Relationship status & action buttons
-        const statusRes = await window.hirecoNetwork.getRelationshipStatus(profile);
+      return window.hirecoNetwork.getRelationshipStatus(profile).then(statusRes => {
         const status = statusRes.status;
-
-        const safePayload = encodeURIComponent(JSON.stringify(profile));
+        const safePayload = encodeURIComponent(JSON.stringify(profile)).replace(/'/g, '%27');
 
         let pillHtml = '';
         let buttonsHtml = '';
 
         if (status === 'accepted') {
-          pillHtml = `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span class="font-bold text-emerald-700 dark:text-emerald-300">Connected Connection</span> &middot; <span class="text-slate-500">You follow each other. Direct messaging is unlocked.</span></div>`;
+          pillHtml = `<div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span><span class="font-bold text-emerald-700 dark:text-emerald-300">Connected</span> &middot; <span class="text-slate-500">You follow each other. Direct messaging is unlocked.</span></div>`;
           buttonsHtml = `
             <button type="button" onclick="window.hirecoNetwork.openDirectChat(JSON.parse(decodeURIComponent('${safePayload}')))" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
               <i class="fa-solid fa-message"></i> Direct Message
@@ -381,10 +519,10 @@
         } else if (status === 'incoming_pending') {
           pillHtml = `<div class="flex items-center gap-2"><i class="fa-solid fa-bell text-blue-500 text-sm"></i><span class="font-bold text-blue-700 dark:text-blue-300">Connection Request Received</span> &middot; <span class="text-slate-500">This member requested to connect with you.</span></div>`;
           buttonsHtml = `
-            <button type="button" onclick="window.hirecoNetwork.acceptFollowRequest('${profile.targetKey}'); loadUserProfile();" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+            <button type="button" onclick="window.hirecoNetwork.acceptFollowRequest('${esc(profile.targetKey)}'); loadUserProfile();" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
               <i class="fa-solid fa-check"></i> Accept Connection &amp; Chat
             </button>
-            <button type="button" onclick="window.hirecoNetwork.declineFollowRequest('${profile.targetKey}'); loadUserProfile();" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition">
+            <button type="button" onclick="window.hirecoNetwork.declineFollowRequest('${esc(profile.targetKey)}'); loadUserProfile();" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold border border-slate-200 dark:border-slate-700 transition">
               Decline
             </button>
           `;
@@ -393,6 +531,13 @@
           buttonsHtml = `
             <button type="button" disabled class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-bold border border-slate-200 dark:border-slate-700 cursor-default flex items-center gap-1.5">
               <i class="fa-solid fa-clock text-amber-500"></i> Requested
+            </button>
+          `;
+        } else if (status === 'self') {
+          pillHtml = `<div class="flex items-center gap-2"><i class="fa-solid fa-circle-user text-blue-500 text-sm"></i><span class="font-bold text-slate-700 dark:text-slate-300">This is you</span> &middot; <span class="text-slate-500">Edit your details below.</span></div>`;
+          buttonsHtml = `
+            <button type="button" onclick="window.scrollTo({top: document.getElementById('self-editor-card').offsetTop - 80, behavior: 'smooth'})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-pencil"></i> Edit Profile
             </button>
           `;
         } else {
@@ -408,34 +553,124 @@
           publicRelBanner.innerHTML = pillHtml;
           publicRelBanner.classList.remove('hidden');
         }
-
         if (actionContainer) {
           actionContainer.innerHTML = buttonsHtml;
         }
+      });
+    }
 
-        // Skills & Bio
-        const skillsContainer = document.getElementById('public-skills-pills');
-        if (skillsContainer) {
-          skillsContainer.innerHTML = (profile.skills || []).map(s => `
-            <span class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900 text-xs font-semibold">
-              ${s}
-            </span>
-          `).join('');
+    // ---------- Main loader ----------
+    async function loadUserProfile() {
+      const params = new URLSearchParams(window.location.search);
+      const targetQuery = params.get('u') || params.get('user') || params.get('id');
+
+      const unauthView = document.getElementById('unauth-view');
+      const profileView = document.getElementById('profile-view');
+      const publicRelBanner = document.getElementById('public-relationship-banner');
+
+      // CASE 1: Viewing a public profile via ?u=
+      if (targetQuery) {
+        if (unauthView) unauthView.classList.add('hidden');
+        if (profileView) profileView.classList.remove('hidden');
+        setPublicViewMode();
+
+        const trimmed = String(targetQuery).trim();
+
+        // 1a. Numeric or uid_N id → registered member from the backend
+        const numericId = /^\d+$/.test(trimmed) ? Number(trimmed)
+          : (trimmed.startsWith('uid_') && /^\d+$/.test(trimmed.slice(4)) ? Number(trimmed.slice(4)) : null);
+
+        if (numericId && !window.hirecoNetwork) {
+          // Engine missing — try raw API anyway
+          const data = await apiGetJson('/api/network/members/' + numericId);
+          if (data && data.id) {
+            renderPublicIdentity(Object.assign({}, data, {
+              name: data.full_name,
+              connections: data.connections
+            }), { joinedYear: (data.created_at || '').slice(0, 4) });
+            return;
+          }
         }
 
-        const bioText = document.getElementById('public-bio-text');
-        if (bioText) {
-          bioText.textContent = profile.bio || `${profile.name} is a verified technical contributor on the Hireco network.`;
+        if (window.hirecoNetwork) {
+          // Prime the network engine's server cache, then resolve
+          if (typeof window.hirecoNetwork.refresh === 'function') await window.hirecoNetwork.refresh();
+
+          if (numericId) {
+            const data = await apiGetJson('/api/network/members/' + numericId);
+            if (data && data.id) {
+              const profile = {
+                targetKey: 'uid_' + data.id,
+                id: data.id,
+                name: data.full_name || ('Member ' + data.id),
+                headline: data.headline || 'Community Member',
+                location: data.location || 'Global (Remote)',
+                bio: data.bio || '',
+                skills: Array.isArray(data.skills) ? data.skills : [],
+                avatar_url: data.avatar_url || '',
+                avatar: data.avatar_url || '',
+                connections: data.connections || 0,
+                badge: 'Hireco Member',
+                badgeColor: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
+                status: data.status || 'none'
+              };
+              renderPublicIdentity(profile, { joinedYear: (data.created_at || '').slice(0, 4) });
+              await renderRelationshipUI(profile);
+              return;
+            }
+          }
+
+          // 1b. Email-shaped identifier → profile API
+          if (trimmed.includes('@')) {
+            const data = await apiGetJson('/api/profile?email=' + encodeURIComponent(trimmed));
+            if (data && data.profile) {
+              const sp = data.profile;
+              const profile = {
+                targetKey: 'uid_' + (sp.id || trimmed),
+                id: sp.id || null,
+                name: sp.full_name || trimmed.split('@')[0],
+                headline: sp.headline || 'Community Member',
+                location: sp.location || 'Global (Remote)',
+                bio: sp.bio || '',
+                skills: (sp.skills || '').split(',').map(s => s.trim()).filter(Boolean),
+                avatar_url: sp.avatar_url || '',
+                avatar: sp.avatar_url || '',
+                connections: 0,
+                badge: sp.provider === 'apple' ? 'Apple Verified' : 'Google Verified',
+                badgeColor: 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+                status: 'none'
+              };
+              renderPublicIdentity(profile, { joinedYear: (sp.created_at || '').slice(0, 4) });
+              await renderRelationshipUI(profile);
+              return;
+            }
+          }
+
+          // 1c. Name / handle-based fallback (feed authors, stored connections)
+          const profile = window.hirecoNetwork.getUserProfile(trimmed);
+          if (profile && profile.name) {
+            const selfView = profile.status === 'self';
+            renderPublicIdentity(profile, {});
+            if (selfView) {
+              // Self via ?u= — also re-show editor
+              const selfEditorCard = document.getElementById('self-editor-card');
+              if (selfEditorCard) selfEditorCard.classList.remove('hidden');
+            }
+            await renderRelationshipUI(profile);
+            return;
+          }
         }
 
-        document.getElementById('stat-saved-count').textContent = profile.stats?.posts || 14;
-        document.getElementById('stat-tracked-count').textContent = profile.stats?.hires || 24;
-        document.getElementById('stat-connections-count').textContent = profile.stats?.connections || 480;
+        // Nothing resolved — show a friendly empty state in the bio card
+        renderPublicIdentity({ name: 'Member', headline: 'Community Member' }, {});
         return;
       }
 
       // CASE 2: Self Profile (View & Edit own details)
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      let user = null;
+      try { user = JSON.parse(localStorage.getItem('hireco_user') || 'null'); } catch (_) { user = null; }
+
+      const headerSubtitle = document.getElementById('header-subtitle');
       if (headerSubtitle) headerSubtitle.textContent = 'My Profile';
 
       if (!user || user.is_guest) {
@@ -444,23 +679,41 @@
         return;
       }
 
+      // Pull the cloud copy and merge (server non-empty fields win) — restores
+      // edits made on other devices and captures the backend numeric id.
+      if (user.email) {
+        const data = await apiGetJson('/api/profile?email=' + encodeURIComponent(user.email));
+        if (data && data.profile) {
+          user = mergeServerProfile(user, data.profile);
+          localStorage.setItem('hireco_user', JSON.stringify(user));
+        }
+      }
+
+      const selfEditorCard = document.getElementById('self-editor-card');
+      const publicBioCard = document.getElementById('public-bio-card');
+
       if (unauthView) unauthView.classList.add('hidden');
       if (profileView) profileView.classList.remove('hidden');
       if (selfEditorCard) selfEditorCard.classList.remove('hidden');
       if (publicBioCard) publicBioCard.classList.add('hidden');
       if (publicRelBanner) publicRelBanner.classList.add('hidden');
 
-      const displayName = user.full_name || user.email.split('@')[0];
+      // Self view: only show personal tiles
+      const postsTile = document.getElementById('stat-posts-tile');
+      if (postsTile) postsTile.classList.add('hidden');
+
+      const displayName = user.full_name || (user.email || 'User').split('@')[0];
       const initial = (displayName[0] || 'U').toUpperCase();
 
       document.getElementById('user-fullname').textContent = displayName;
       document.getElementById('user-headline').textContent = user.headline || 'Software Engineer · Verified Member';
-      document.getElementById('user-email').textContent = user.email;
-      document.getElementById('user-location-text').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${user.location || 'Bangalore, India (Open to Remote)'}`;
+      document.getElementById('user-email').textContent = user.email || '';
+      document.getElementById('user-email').classList.add('font-mono');
+      document.getElementById('user-location-text').innerHTML = `<i class="fa-solid fa-location-dot mr-1"></i> ${esc(user.location || 'Add your location')}`;
 
       const avatarBox = document.getElementById('user-avatar');
       if (user.avatar_url) {
-        avatarBox.innerHTML = `<img src="${user.avatar_url}" alt="${displayName}" class="w-full h-full object-cover" />`;
+        avatarBox.innerHTML = `<img src="${esc(user.avatar_url)}" alt="${esc(displayName)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" />`;
       } else {
         avatarBox.textContent = initial;
       }
@@ -481,59 +734,144 @@
       document.getElementById('edit-skills').value = user.skills || '';
       document.getElementById('edit-github').value = user.github_url || '';
       document.getElementById('edit-linkedin').value = user.linkedin_url || '';
+      document.getElementById('edit-avatar').value = user.avatar_url || '';
       document.getElementById('edit-bio').value = user.bio || '';
+      updateCompleteness(user);
 
-      const savedJobs = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]');
-      document.getElementById('stat-saved-count').textContent = savedJobs.length;
-
-      const trackerApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
-      document.getElementById('stat-tracked-count').textContent = trackerApps.length;
+      // Real stats (no fake defaults)
+      let savedJobs = [];
+      let trackerApps = [];
+      try { savedJobs = JSON.parse(localStorage.getItem('hireco_saved_jobs') || '[]'); } catch (_) {}
+      try { trackerApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]'); } catch (_) {}
+      document.getElementById('stat-saved-count').textContent = String(Array.isArray(savedJobs) ? savedJobs.length : 0);
+      document.getElementById('stat-tracked-count').textContent = String(Array.isArray(trackerApps) ? trackerApps.length : 0);
+      document.getElementById('stat-posts-count').textContent = String(countLocalPosts(displayName));
 
       const conns = JSON.parse(localStorage.getItem('hireco_network_connections') || '{}');
-      const connCount = Object.values(conns).filter(c => c.status === 'accepted').length;
-      document.getElementById('stat-connections-count').textContent = connCount || 1;
+      const connCount = Object.values(conns).filter(c => c && c.status === 'accepted').length;
+      document.getElementById('stat-connections-count').textContent = String(connCount);
+
+      // Server-side connection count (cross-device truth) when available
+      apiGetJson('/api/network/connections', 6000).then(list => {
+        if (Array.isArray(list)) {
+          document.getElementById('stat-connections-count').textContent = String(list.length);
+        }
+      });
     }
 
+    // ---------- Save ----------
     async function saveProfileChanges() {
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (!user || user.is_guest) return;
+      const btn = document.getElementById('save-profile-btn');
+      const label = document.getElementById('save-profile-label');
+      const icon = document.getElementById('save-profile-icon');
+      let user = null;
+      try { user = JSON.parse(localStorage.getItem('hireco_user') || 'null'); } catch (_) { user = null; }
+      if (!user || user.is_guest) {
+        toast('Please sign in to edit your profile.', 'warning');
+        return;
+      }
 
-      const updated = {
-        ...user,
-        full_name: document.getElementById('edit-fullname').value.trim() || user.full_name,
-        headline: document.getElementById('edit-headline').value.trim(),
-        location: document.getElementById('edit-location').value.trim(),
-        skills: document.getElementById('edit-skills').value.trim(),
-        github_url: document.getElementById('edit-github').value.trim(),
-        linkedin_url: document.getElementById('edit-linkedin').value.trim(),
-        bio: document.getElementById('edit-bio').value.trim(),
-      };
+      // Gather + validate
+      const fullName = document.getElementById('edit-fullname').value.trim();
+      const headline = document.getElementById('edit-headline').value.trim();
+      const location = document.getElementById('edit-location').value.trim();
+      const skillsRaw = document.getElementById('edit-skills').value.trim();
+      const githubUrl = document.getElementById('edit-github').value.trim();
+      const linkedinUrl = document.getElementById('edit-linkedin').value.trim();
+      const avatarUrl = document.getElementById('edit-avatar').value.trim();
+      const bio = document.getElementById('edit-bio').value.trim();
 
+      const errors = [];
+      if (fullName.length > 80) errors.push('Full name must be 80 characters or fewer.');
+      if (headline.length > 120) errors.push('Headline must be 120 characters or fewer.');
+      if (bio.length > 1000) errors.push('Bio must be 1000 characters or fewer.');
+      const skillTags = skillsRaw.split(',').map(s => s.trim()).filter(Boolean);
+      if (skillTags.length > 20) errors.push('Please list at most 20 skills.');
+      if (skillTags.some(s => s.length > 40)) errors.push('Each skill must be 40 characters or fewer.');
+      if (!isValidUrl(githubUrl)) errors.push('GitHub URL must start with http:// or https://');
+      if (!isValidUrl(linkedinUrl)) errors.push('LinkedIn URL must start with http:// or https://');
+      if (!isValidUrl(avatarUrl)) errors.push('Avatar URL must start with http:// or https://');
+
+      if (errors.length > 0) {
+        toast(esc(errors[0]), 'error');
+        return;
+      }
+
+      const updated = Object.assign({}, user, {
+        full_name: fullName || user.full_name,
+        headline: headline,
+        location: location,
+        skills: skillTags.join(', '),
+        github_url: githubUrl,
+        linkedin_url: linkedinUrl,
+        avatar_url: avatarUrl,
+        bio: bio
+      });
+
+      // Persist locally first (instant)
       localStorage.setItem('hireco_user', JSON.stringify(updated));
-
-      const registry = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
-      registry[updated.email.toLowerCase()] = updated;
-      localStorage.setItem('hireco_user_profiles', JSON.stringify(registry));
-
+      try {
+        const registry = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
+        registry[(updated.email || '').toLowerCase()] = updated;
+        localStorage.setItem('hireco_user_profiles', JSON.stringify(registry));
+      } catch (_) {}
+      if (updated.skills) localStorage.setItem('hireco_user_skills', updated.skills);
       if (window.HirecoAuth && typeof window.HirecoAuth.sync === 'function') {
         window.HirecoAuth.sync();
       }
 
-      if (updated.skills) {
-        localStorage.setItem('hireco_user_skills', updated.skills);
-      }
+      // Cloud sync
+      let cloudOk = false;
+      if (btn) { btn.disabled = true; }
+      if (label) label.textContent = 'Saving…';
+      if (icon) icon.className = 'fa-solid fa-spinner fa-spin';
 
       try {
-        await fetch('/api/profile', {
+        const res = await fetch(API_BASE + '/api/profile', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updated)
+          body: JSON.stringify({
+            email: updated.email,
+            full_name: updated.full_name,
+            headline: updated.headline,
+            location: updated.location,
+            skills: updated.skills,
+            github_url: updated.github_url,
+            linkedin_url: updated.linkedin_url,
+            avatar_url: updated.avatar_url,
+            bio: updated.bio
+          })
         });
-      } catch (_) {}
+        cloudOk = res.ok && (res.headers.get('content-type') || '').includes('application/json');
+      } catch (_) {
+        cloudOk = false;
+      }
 
+      if (btn) { btn.disabled = false; }
+      if (label) label.textContent = 'Save Changes';
+      if (icon) icon.className = 'fa-solid fa-floppy-disk';
+
+      if (cloudOk) {
+        toast('Profile saved! Your details are synced to the cloud and restored on every sign-in.', 'success');
+      } else {
+        toast('Saved on this device — cloud sync is currently unreachable.', 'warning');
+      }
+
+      updateCompleteness(updated);
       loadUserProfile();
-      alert('Profile saved successfully! Your details will be retrieved automatically whenever you sign in.');
     }
+
+    // ---------- Share profile (clipboard with fallback) ----------
+    async function shareProfileLink() {
+      const url = window.location.origin + '/profile';
+      try {
+        await navigator.clipboard.writeText(url);
+        toast('Profile link copied to clipboard!', 'success');
+      } catch (_) {
+        toast('Copy this link: ' + esc(url), 'info');
+      }
+    }
+    window.shareProfileLink = shareProfileLink;
 
     document.addEventListener('DOMContentLoaded', loadUserProfile);
   </script>

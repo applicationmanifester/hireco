@@ -139,7 +139,7 @@
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time engagement metrics, ATS provider health, search insights, and user moderation controls.</p>
         </div>
         <div class="flex items-center gap-2 self-start md:self-auto text-xs font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-          <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">19,520 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">2,625 Companies</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">15 Categories</span>
+          <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">26,768 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">3,209 Companies</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">15 Categories</span>
         </div>
       </div>
 
@@ -201,7 +201,7 @@
         <div class="text-2xl sm:text-3xl font-extrabold" id="kpi-security">100%</div>
         <div class="flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400 font-semibold mt-2">
           <i class="fa-solid fa-shield-check"></i>
-          <span id="kpi-verified-rate">19,520 verified listings</span>
+          <span id="kpi-verified-rate">26,768 verified listings</span>
         </div>
       </div>
     </div>
@@ -386,7 +386,8 @@
           verifyAdminAccess();
           return;
         }
-        if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
           const data = await res.json();
           document.getElementById('kpi-dau').textContent = (data.dau || 0).toLocaleString();
           document.getElementById('kpi-dau-sub').textContent = `${(data.mau || 0).toLocaleString()} MAU active`;
@@ -467,7 +468,8 @@
 
       try {
         const res = await fetch('/api/admin/metrics/search-insights');
-        if (res.ok) {
+        const ct = res.headers.get('content-type') || '';
+        if (res.ok && ct.includes('application/json')) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
             topList.innerHTML = data.slice(0, 6).map(q => `
@@ -570,6 +572,8 @@
       const container = document.getElementById('providers-list');
       try {
         const res = await fetch('/api/admin/metrics/providers');
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) throw new Error('API non-JSON');
         const data = await res.json();
         const providers = Array.isArray(data) ? data : (data.providers || []);
 
@@ -641,6 +645,8 @@
       const tbody = document.getElementById('user-table-body');
       try {
         const res = await fetch('/api/admin/users');
+        const ct = res.headers.get('content-type') || '';
+        if (!res.ok || !ct.includes('application/json')) throw new Error('API non-JSON');
         const data = await res.json();
         usersCache = data.users || [];
         renderUsers(usersCache);

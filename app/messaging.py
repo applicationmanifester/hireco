@@ -430,6 +430,93 @@ def list_accepted_connections(
         return [dict(r) for r in rows]
 
 
+@router.get("/network/members")
+def list_network_members(
+    q: str = Query("", max_length=100, description="Optional search on name/headline/skills"),
+    limit: int = Query(50, ge=1, le=200),
+    user: Dict[str, Any] = Depends(resolve_user),
+):
+    """
+    Directory of real registered members (excluding the current user), each with
+    the caller's relationship status — powers the community directory & follow UI.
+    """
+    current_user_id = user["id"]
+    term = f"%{(q or '').strip()}%"
+    with _db_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT u.id, u.full_name, u.headline, u.avatar_url, u.location, u.skills, u.bio,
+                   u.last_login_at, u.created_at,
+                   (SELECT COUNT(*) FROM user_follows f2
+                     WHERE f2.requester_id = u.id AND f2.status = 'accepted') AS connections
+            FROM users u
+            WHERE u.id != ? AND u.is_active = 1
+              AND (? = ''
+                   OR u.full_name LIKE ?
+                   OR u.headline LIKE ?
+                   OR u.skills LIKE ?)
+            ORDER BY CASE WHEN u.last_login_at > u.created_at THEN u.last_login_at ELSE u.created_at END DESC
+            LIMIT ?
+            """,
+            (current_user_id, (q or "").strip(), term, term, term, limit),
+        ).fetchall()
+
+        members = []
+        for r in rows:
+            member = _public_member(r)
+            member["status"] = _relationship_status(conn, current_user_id, r["id"])
+            members.append(member)
+        return members
+
+
+@router.get("/network/members/{member_id}")
+def get_public_member(
+    member_id: int,
+    user: Dict[str, Any] = Depends(resolve_user),
+):
+    """Public profile for a single member by numeric ID (no private fields)."""
+    with _db_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT id, full_name, headline, avatar_url, location, skills, bio,
+                   github_url, linkedin_url, provider, created_at, last_login_at,
+                   (SELECT COUNT(*) FROM user_follows f2
+                     WHERE f2.requester_id = users.id AND f2.status = 'accepted') AS connections
+            FROM users WHERE id = ?
+            """,
+            (member_id,),
+        ).fetchone()
+
+        if not row:
+            raise HTTPException(status_code=404, detail="Member not found.")
+
+        member = _public_member(row)
+        member["is_self"] = member_id == user["id"]
+        member["status"] = "self" if member["is_self"] else _relationship_status(conn, user["id"], member_id)
+        return member
+
+
+def _relationship_status(conn: sqlite3.Connection, current_user_id: int, target_id: int) -> str:
+    """Compact relationship label: none | pending | incoming_pending | accepted."""
+    if current_user_id == target_id:
+        return "self"
+    out = conn.execute(
+        "SELECT id, status FROM user_follows WHERE requester_id = ? AND target_id = ?",
+        (current_user_id, target_id),
+    ).fetchone()
+    inc = conn.execute(
+        "SELECT id, status FROM user_follows WHERE requester_id = ? AND target_id = ?",
+        (target_id, current_user_id),
+    ).fetchone()
+    if (out and out["status"] == "accepted") or (inc and inc["status"] == "accepted"):
+        return "accepted"
+    if out and out["status"] == "pending":
+        return "pending"
+    if inc and inc["status"] == "pending":
+        return "incoming_pending"
+    return "none"
+
+
 # ---------------------------------------------------------------------------
 # Direct Messaging Endpoints (Guarded by check_is_messaging_unlocked)
 # ---------------------------------------------------------------------------
