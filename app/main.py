@@ -28,11 +28,9 @@ from app.models import JobSearchParams
 from app.utils.salary import parse_salary, parse_salary_number, format_salary
 import app.db as db
 import app.alerts as alerts_module
-# --- New feature imports ---
-try:
-    from app.oauth import router as oauth_router
-except Exception:
-    oauth_router = None
+# --- Core Extension Feature Routers ---
+from app.oauth import router as oauth_router
+from app.totp import router as totp_router, init_totp_tables
 try:
     from app.reviews import router as reviews_router
 except Exception:
@@ -41,16 +39,17 @@ try:
     from app.gdpr import router as gdpr_router
 except Exception:
     gdpr_router = None
-# auth module not available
 _parse_salary_number = parse_salary_number  # backward-compat alias
-try:
-    from app.totp import router as totp_router
-except Exception:
-    totp_router = None
 try:
     from app.resume_ml import router as resume_ml_router
 except Exception:
     resume_ml_router = None
+
+# Initialize 2FA tables on module load
+try:
+    init_totp_tables()
+except Exception as _e:
+    logging.getLogger(__name__).warning(f"TOTP init notice: {_e}")
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -473,14 +472,14 @@ templates.env.cache = None  # Jinja2: cache=None disables the template cache
 from app.auth import router as auth_router
 app.include_router(auth_router)
 
-if oauth_router:
-    app.include_router(oauth_router)
+# Mount Social Login (OAuth2) and Two-Factor Authentication (TOTP)
+app.include_router(oauth_router)
+app.include_router(totp_router)
+
 if reviews_router:
     app.include_router(reviews_router)
 if gdpr_router:
     app.include_router(gdpr_router)
-if totp_router:
-    app.include_router(totp_router)
 if resume_ml_router:
     app.include_router(resume_ml_router)
 

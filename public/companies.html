@@ -317,11 +317,79 @@
       return base + (isFollowed ? 1 : 0);
     }
 
+    const KNOWN_COMPANY_DOMAINS = {
+      'reddit': 'reddit.com',
+      'figma': 'figma.com',
+      'robinhood': 'robinhood.com',
+      'anthropic': 'anthropic.com',
+      'openai': 'openai.com',
+      'notion': 'notion.so',
+      'linear': 'linear.app',
+      'discord': 'discord.com',
+      'lyft': 'lyft.com',
+      'gusto': 'gusto.com',
+      'chime': 'chime.com',
+      'ramp': 'ramp.com',
+      'verkada': 'verkada.com',
+      'paytm': 'paytm.com',
+      'meesho': 'meesho.com',
+      'razorpay': 'razorpay.com',
+      'cred': 'cred.club',
+      'resend': 'resend.com',
+      'railway': 'railway.app',
+      'typeform': 'typeform.com',
+      'checkr': 'checkr.com',
+      'attentive': 'attentive.com',
+      'browserstack': 'browserstack.com',
+      'depot': 'depot.dev',
+      'nango': 'nango.dev',
+      'infracost': 'infracost.io',
+      'freshworks': 'freshworks.com',
+      'okta': 'okta.com',
+      'asana': 'asana.com',
+      'mongodb': 'mongodb.com',
+      'gitlab': 'gitlab.com',
+      'pinterest': 'pinterest.com',
+      'kong': 'konghq.com',
+      'stripe': 'stripe.com',
+      'airbnb': 'airbnb.com',
+      'coinbase': 'coinbase.com',
+      'brex': 'brex.com',
+      'datadog': 'datadoghq.com',
+      'databricks': 'databricks.com',
+      'elastic': 'elastic.co',
+      'samsara': 'samsara.com',
+      'cloudflare': 'cloudflare.com'
+    };
+
+    function resolveGenuineCompanyDomain(companyName, currentDomain, sampleUrl) {
+      const clean = (companyName || '').replace(/\(YC\s+[^)]+\)/gi, '').trim().toLowerCase();
+      if (KNOWN_COMPANY_DOMAINS[clean]) {
+        return KNOWN_COMPANY_DOMAINS[clean];
+      }
+      const atsDomains = ['greenhouse.io', 'lever.co', 'ashbyhq.com', 'workday.com', 'careerpuck.com', 'smartrecruiters.com', 'jobvite.com', 'ycombinator.com', 'weworkremotely.com', 'arbeitnow.com'];
+      if (currentDomain && !atsDomains.some(ats => currentDomain.toLowerCase().includes(ats))) {
+        return currentDomain;
+      }
+      if (sampleUrl) {
+        try {
+          const u = new URL(sampleUrl);
+          const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
+          if (parts.length > 0 && parts[0] && parts[0] !== 'jobs' && parts[0] !== 'embed') {
+            const slug = parts[0].toLowerCase();
+            if (KNOWN_COMPANY_DOMAINS[slug]) return KNOWN_COMPANY_DOMAINS[slug];
+          }
+        } catch (_) {}
+      }
+      const slugClean = clean.replace(/[^a-z0-9]/g, '');
+      return slugClean ? `${slugClean}.com` : 'tech.com';
+    }
+
     async function loadCompanies() {
       try {
         let jobs = [];
         try {
-          const res = await fetch('/data/jobs.json?v=20261116-v3');
+          const res = await fetch('/data/jobs.json?v=20261116-v4-genuine-logos');
           const data = await res.json();
           jobs = data.jobs || data || [];
         } catch (_) {
@@ -334,16 +402,19 @@
         jobs.forEach(j => {
           const name = (j.company || 'Unknown').trim();
           if (!name || name.toLowerCase() === 'unknown') return;
+          const genuineDom = resolveGenuineCompanyDomain(name, j.domain, j.url);
           if (!map[name]) {
             map[name] = {
               name: name,
-              domain: j.domain || '',
-              logo: j.logo || '',
+              domain: genuineDom,
+              logo: `https://www.google.com/s2/favicons?domain=${encodeURIComponent(genuineDom)}&sz=128`,
               jobs: []
             };
           }
-          if (!map[name].domain && j.domain) map[name].domain = j.domain;
-          if (!map[name].logo && j.logo) map[name].logo = j.logo;
+          if (map[name].domain.includes('greenhouse.io') || !map[name].domain) {
+            map[name].domain = genuineDom;
+            map[name].logo = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(genuineDom)}&sz=128`;
+          }
           map[name].jobs.push(j);
         });
 
@@ -425,7 +496,8 @@
         const moreCount = c.jobs.length - 3;
         const isFollow = followed.includes(c.name);
         const verified = isCompanyVerified(c);
-        const logoUrl = c.domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(c.domain)}&sz=64` : '';
+        const genuineDom = resolveGenuineCompanyDomain(c.name, c.domain, (c.jobs[0] && c.jobs[0].url) || '');
+        const logoUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(genuineDom)}&sz=128`;
 
         return `
           <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between group">
@@ -532,15 +604,17 @@
       }
 
       const initials = c.name.substring(0, 2).toUpperCase();
-      const logoUrl = c.domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(c.domain)}&sz=128` : '';
+      const genuineDom = resolveGenuineCompanyDomain(c.name, c.domain, (c.jobs[0] && c.jobs[0].url) || '');
+      const logoUrl = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(genuineDom)}&sz=128`;
       if (logoUrl) {
         logoEl.innerHTML = `<img src="${logoUrl}" alt="${c.name}" class="w-14 h-14 object-contain" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-black text-blue-600 text-2xl\'>${initials}</span>'">`;
       } else {
         logoEl.innerHTML = `<span class="font-black text-blue-600 text-2xl">${initials}</span>`;
       }
 
-      if (c.domain) {
-        domainEl.innerHTML = `<a href="https://${c.domain}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">${c.domain} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`;
+      const displayDom = genuineDom || c.domain;
+      if (displayDom) {
+        domainEl.innerHTML = `<a href="https://${displayDom}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">${displayDom} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`;
       } else {
         domainEl.textContent = 'Tech Company';
       }

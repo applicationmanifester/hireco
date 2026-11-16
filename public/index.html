@@ -6260,9 +6260,14 @@
         const safeSkills = escapeAttr(Array.isArray(job.skills) ? job.skills.join(', ') : (job.skills || ''));
         const cleanDesc = cleanDescText(job.description || '');
 
-        // Company Logo with Fallback
-        const logoHtml = job.logo ? `
-          <img src="${escapeAttr(job.logo)}" alt="${safeCompany}" class="w-full h-full object-contain p-1 rounded-xl" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-bold text-xs\'>${initials}</span>'">
+        // Company Logo with Genuine Brand Resolver & Fallback
+        let activeLogo = job.logo;
+        if (activeLogo && activeLogo.includes('greenhouse.io') && safeCompany) {
+          const compSlug = safeCompany.toLowerCase().replace(/[^a-z0-9]/g, '');
+          activeLogo = `https://www.google.com/s2/favicons?domain=${compSlug}.com&sz=128`;
+        }
+        const logoHtml = activeLogo ? `
+          <img src="${escapeAttr(activeLogo)}" alt="${safeCompany}" class="w-full h-full object-contain p-1 rounded-xl" loading="lazy" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-bold text-xs\'>${initials}</span>'">
         ` : `<span class="font-bold text-xs">${initials}</span>`;
 
         // Experience Badge

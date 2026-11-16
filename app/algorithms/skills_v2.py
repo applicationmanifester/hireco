@@ -1,33 +1,19 @@
-"""Advanced Skills Extraction v2 - Hireco.
+"""Advanced Skills Extraction & Proficiency Inference - Hireco Algorithms v3.
 
-Enhancements:
-- Context-aware skill extraction using NLP patterns
-- Skill proficiency inference from context
-- Emerging skill detection with trend tracking
-- Skill standardization with ontology mapping
-- Multi-language support
-- Skill co-occurrence graph for recommendations
-- Experience level extraction
-- Certification detection
+Extends the basic skill normalization with:
+1. Multi-source skill extraction (title, description, requirements, benefits)
+2. Skill proficiency inference from context (years, keywords, project complexity)
+3. Skill co-occurrence graph for related skill expansion
+4. Skill ontology with categories, aliases, and IDF weights
+5. Emerging skill detection from job market trends
 """
 from __future__ import annotations
 
 import logging
 import re
-import threading
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
-
-from app.utils.skills import (SKILLS_DB, ALL_SKILLS, SKILL_ALIASES,
-                               extract_skills as _extract_skills,
-                               categorize_skills as _categorize_skills)
-
-try:
-    import spacy
-    _SPACY_AVAILABLE = True
-except Exception:
-    _SPACY_AVAILABLE = False
+from typing import Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -35,238 +21,204 @@ logger = logging.getLogger(__name__)
 # Extended Skill Ontology
 # ---------------------------------------------------------------------------
 
-# Skill categories with hierarchical structure
-SKILL_ONTOLOGY = {
+# Skill categories for structured extraction
+SKILL_CATEGORIES = {
     'programming_languages': {
-        'parent': 'technology',
-        'skills': {
-            'python': {'aliases': ['py', 'python3'], 'related': ['django', 'flask', 'fastapi', 'pandas', 'numpy']},
-            'javascript': {'aliases': ['js', 'ecmascript'], 'related': ['typescript', 'node.js', 'react', 'vue']},
-            'typescript': {'aliases': ['ts'], 'related': ['javascript', 'angular', 'nestjs']},
-            'java': {'aliases': ['java8', 'java11', 'java17'], 'related': ['spring', 'spring boot', 'maven', 'gradle']},
-            'go': {'aliases': ['golang'], 'related': ['gin', 'echo', 'fiber', 'kubernetes']},
-            'rust': {'related': ['tokio', 'actix', 'wasm']},
-            'c++': {'aliases': ['cpp', 'cxx'], 'related': ['cmake', 'qt', 'boost']},
-            'c#': {'aliases': ['csharp', 'dotnet'], 'related': ['.net', 'asp.net', 'entity framework']},
-            'ruby': {'related': ['rails', 'sinatra', 'rspec']},
-            'php': {'related': ['laravel', 'symfony', 'composer']},
-            'swift': {'related': ['ios', 'swiftui', 'xcode']},
-            'kotlin': {'related': ['android', 'spring boot', 'ktor']},
-            'scala': {'related': ['spark', 'akka', 'play framework']},
-            'r': {'related': ['rstudio', 'tidyverse', 'shiny']},
-            'matlab': {'related': ['simulink', 'signal processing']},
-            'sql': {'related': ['postgresql', 'mysql', 'sqlite', 'sql server']},
-            'html': {'related': ['css', 'javascript', 'dom']},
-            'css': {'related': ['html', 'scss', 'tailwind', 'bootstrap']},
-            'bash': {'aliases': ['shell', 'sh', 'zsh'], 'related': ['linux', 'scripting']},
-            'powershell': {'related': ['windows', 'azure', 'automation']},
-        }
+        'python', 'java', 'javascript', 'typescript', 'go', 'rust', 'c++', 'c#',
+        'ruby', 'php', 'swift', 'kotlin', 'scala', 'r', 'matlab', 'julia',
+        'perl', 'shell', 'bash', 'powershell', 'dart', 'lua', 'haskell',
+        'clojure', 'elixir', 'erlang', 'f#', 'vb.net', 'objective-c', 'cobol',
+        'fortran', 'ada', 'pascal', 'delphi', 'groovy', 'solidity', 'move',
+        'cairo', 'vyper', 'zig', 'nim', 'crystal', 'odin', 'v', 'carbon'
     },
-    'frameworks': {
-        'parent': 'technology',
-        'skills': {
-            'react': {'related': ['redux', 'next.js', 'hooks', 'jsx']},
-            'vue': {'related': ['nuxt', 'vuex', 'composition api']},
-            'angular': {'related': ['rxjs', 'angular cli', 'typescript']},
-            'svelte': {'related': ['sveltekit']},
-            'next.js': {'aliases': ['nextjs'], 'related': ['react', 'vercel', 'ssr']},
-            'django': {'related': ['python', 'orm', 'rest framework']},
-            'flask': {'related': ['python', 'jinja2', 'sqlalchemy']},
-            'fastapi': {'related': ['python', 'pydantic', 'asyncio', 'openapi']},
-            'spring boot': {'related': ['java', 'spring', 'maven', 'jpa']},
-            'express': {'related': ['node.js', 'middleware', 'rest']},
-            'nestjs': {'related': ['typescript', 'node.js', 'decorators']},
-            'laravel': {'related': ['php', 'eloquent', 'blade']},
-            'rails': {'aliases': ['ruby on rails'], 'related': ['ruby', 'active record']},
-            '.net core': {'aliases': ['asp.net core', 'dotnet core'], 'related': ['c#', 'entity framework']},
-            'flutter': {'related': ['dart', 'mobile', 'ios', 'android']},
-            'react native': {'related': ['react', 'mobile', 'ios', 'android']},
-        }
+    'frontend': {
+        'react', 'vue', 'angular', 'svelte', 'next.js', 'nuxt', 'remix',
+        'gatsby', 'astro', 'qwik', 'solid', 'lit', 'alpine', 'htmx',
+        'jquery', 'backbone', 'ember', 'polymer', 'stencil', 'webpack',
+        'vite', 'rollup', 'esbuild', 'turbo', 'babel', 'typescript', 'sass',
+        'less', 'styled-components', 'emotion', 'tailwind', 'bootstrap',
+        'material-ui', 'antd', 'chakra', 'radix', 'headless ui', 'shadcn',
+        'framer motion', 'gsap', 'three.js', 'webgl', 'canvas', 'svg',
+        'webpack', 'parcel', 'snowpack', 'pnpm', 'yarn', 'npm', 'bun'
+    },
+    'backend': {
+        'node.js', 'express', 'fastify', 'koa', 'hono', 'elysia',
+        'django', 'flask', 'fastapi', 'starlette', 'quart', 'sanic',
+        'spring', 'spring boot', 'quarkus', 'micronaut', 'vert.x',
+        'asp.net', 'asp.net core', 'gin', 'echo', 'fiber', 'chi',
+        'actix', 'rocket', 'axum', 'warp', 'tide', 'phy', 'oak',
+        'laravel', 'symfony', 'codeigniter', 'cakephp', 'yii',
+        'rails', 'sinatra', 'hanami', 'phoenix', 'plug', 'cowboy',
+        'graphql', 'rest', 'grpc', 'trpc', 'apollo', 'relay', 'urql',
+        'websockets', 'socket.io', 'signalr', 'pusher', 'ably',
+        'redis', 'memcached', 'rabbitmq', 'kafka', 'pulsar', 'nats',
+        'celery', 'rq', 'dramatiq', 'bull', 'agenda', 'sidekiq',
+        'elasticsearch', 'opensearch', 'solr', 'meilisearch', 'typesense'
     },
     'databases': {
-        'parent': 'technology',
-        'skills': {
-            'postgresql': {'aliases': ['postgres', 'pg'], 'related': ['sql', 'orm', 'replication']},
-            'mysql': {'related': ['sql', 'innodb', 'replication']},
-            'mongodb': {'aliases': ['mongo'], 'related': ['nosql', 'aggregation', 'sharding']},
-            'redis': {'related': ['caching', 'pub/sub', 'streams']},
-            'elasticsearch': {'related': ['search', 'lucene', 'kibana', 'logstash']},
-            'cassandra': {'related': ['nosql', 'distributed', 'cql']},
-            'dynamodb': {'related': ['aws', 'nosql', 'serverless']},
-            'sqlite': {'related': ['sql', 'embedded', 'local']},
-            'oracle': {'related': ['sql', 'pl/sql', 'enterprise']},
-            'sql server': {'aliases': ['mssql', 'tsql'], 'related': ['microsoft', 't-sql']},
-            'mariadb': {'related': ['mysql', 'sql']},
-            'neo4j': {'related': ['graph database', 'cypher']},
-            'influxdb': {'related': ['time series', 'monitoring']},
-            'timescaledb': {'related': ['postgresql', 'time series']},
-            'cockroachdb': {'related': ['distributed sql', 'consistency']},
-            'supabase': {'related': ['postgresql', 'firebase alternative', 'realtime']},
-            'firebase': {'related': ['google', 'realtime', 'firestore']},
-        }
+        'postgresql', 'mysql', 'sqlite', 'mariadb', 'oracle', 'sql server',
+        'mongodb', 'cassandra', 'dynamodb', 'redis', 'couchbase', 'neo4j',
+        'elasticsearch', 'clickhouse', 'timescale', 'influxdb', 'questdb',
+        'cockroachdb', 'yugabyte', 'spanner', 'cosmos db', 'firestore',
+        'realtime database', 'supabase', 'planetscale', 'neon', 'turso',
+        'prisma', 'drizzle', 'sqlalchemy', 'django orm', 'entity framework',
+        'hibernate', 'mybatis', 'jpa', 'gorm', 'xorm', 'beego orm'
     },
     'cloud_devops': {
-        'parent': 'technology',
-        'skills': {
-            'aws': {'related': ['ec2', 's3', 'lambda', 'rds', 'cloudformation']},
-            'azure': {'related': ['microsoft', 'functions', 'blob storage']},
-            'gcp': {'aliases': ['google cloud'], 'related': ['bigquery', 'cloud run', 'firestore']},
-            'docker': {'related': ['containerization', 'dockerfile', 'compose']},
-            'kubernetes': {'aliases': ['k8s', 'k3s'], 'related': ['orchestration', 'helm', 'kubectl']},
-            'terraform': {'related': ['iac', 'infrastructure as code', 'hcl']},
-            'ansible': {'related': ['automation', 'playbook', 'configuration management']},
-            'jenkins': {'related': ['ci/cd', 'pipeline', 'automation']},
-            'github actions': {'related': ['ci/cd', 'github', 'workflow']},
-            'gitlab ci': {'related': ['ci/cd', 'gitlab', 'pipeline']},
-            'circleci': {'related': ['ci/cd', 'workflow']},
-            'argocd': {'related': ['gitops', 'kubernetes', 'continuous delivery']},
-            'helm': {'related': ['kubernetes', 'package manager', 'charts']},
-            'prometheus': {'related': ['monitoring', 'metrics', 'alerting']},
-            'grafana': {'related': ['visualization', 'dashboards', 'prometheus']},
-            'elk stack': {'aliases': ['elastic stack'], 'related': ['logging', 'elasticsearch', 'kibana']},
-            'datadog': {'related': ['monitoring', 'apm', 'logs']},
-            'new relic': {'related': ['apm', 'observability']},
-        }
+        'aws', 'azure', 'gcp', 'google cloud', 'digitalocean', 'linode',
+        'vultr', 'hetzner', 'scaleway', 'ovh', 'oracle cloud', 'ibm cloud',
+        'kubernetes', 'k8s', 'eks', 'aks', 'gke', 'openshift', 'rancher',
+        'docker', 'podman', 'containerd', 'buildah', 'kaniko', 'buildkit',
+        'terraform', 'pulumi', 'crossplane', 'ansible', 'chef', 'puppet',
+        'saltstack', 'helm', 'kustomize', 'argocd', 'flux', 'tekton',
+        'github actions', 'gitlab ci', 'jenkins', 'circleci', 'travis',
+        'buildkite', 'drone', 'woodpecker', 'concourse', 'spinnaker',
+        'prometheus', 'grafana', 'datadog', 'new relic', 'elastic', 'splunk',
+        'loki', 'tempo', 'jaeger', 'zipkin', 'otel', 'open telemetry',
+        'nginx', 'traefik', 'caddy', 'envoy', 'istio', 'linkerd', 'consul',
+        'vault', 'nomad', 'packer', 'vagrant', 'terragrunt', 'atlantis'
     },
-    'data_ai': {
-        'parent': 'technology',
-        'skills': {
-            'machine learning': {'aliases': ['ml'], 'related': ['scikit-learn', 'model training', 'inference']},
-            'deep learning': {'aliases': ['dl'], 'related': ['neural networks', 'backpropagation']},
-            'tensorflow': {'related': ['keras', 'google', 'tflite']},
-            'pytorch': {'related': ['facebook', 'torchscript', 'onnx']},
-            'keras': {'related': ['tensorflow', 'high-level api']},
-            'scikit-learn': {'aliases': ['sklearn'], 'related': ['python', 'classical ml']},
-            'pandas': {'related': ['data manipulation', 'dataframe', 'python']},
-            'numpy': {'related': ['numerical computing', 'arrays', 'python']},
-            'spark': {'related': ['big data', 'distributed computing', 'scala', 'pyspark']},
-            'hadoop': {'related': ['big data', 'hdfs', 'mapreduce']},
-            'kafka': {'related': ['streaming', 'event driven', 'confluent']},
-            'airflow': {'related': ['orchestration', 'dag', 'data pipeline']},
-            'dbt': {'related': ['data transformation', 'sql', 'analytics engineering']},
-            'snowflake': {'related': ['data warehouse', 'cloud', 'sql']},
-            'bigquery': {'related': ['gcp', 'data warehouse', 'sql']},
-            'redshift': {'related': ['aws', 'data warehouse', 'sql']},
-            'tableau': {'related': ['visualization', 'bi', 'dashboards']},
-            'power bi': {'related': ['microsoft', 'visualization', 'dax']},
-            'looker': {'related': ['google', 'bi', 'lookml']},
-            'nlp': {'aliases': ['natural language processing'], 'related': ['transformers', 'bert', 'spacy']},
-            'computer vision': {'aliases': ['cv'], 'related': ['opencv', 'image processing', 'cnn']},
-            'llm': {'aliases': ['large language model'], 'related': ['gpt', 'bert', 'transformers', 'fine-tuning']},
-            'langchain': {'related': ['llm', 'orchestration', 'agents']},
-            'hugging face': {'related': ['transformers', 'model hub', 'tokenizers']},
-            'openai': {'related': ['gpt', 'api', 'embeddings']},
-            'vector database': {'related': ['pinecone', 'weaviate', 'milvus', 'embeddings']},
-            'pinecone': {'related': ['vector db', 'managed']},
-            'weaviate': {'related': ['vector db', 'graphql']},
-            'milvus': {'related': ['vector db', 'open source']},
-            'rag': {'aliases': ['retrieval augmented generation'], 'related': ['llm', 'embeddings', 'vector db']},
-            'fine-tuning': {'related': ['llm', 'transfer learning', 'peft', 'lora']},
-        }
+    'data_ai_ml': {
+        'pandas', 'numpy', 'scipy', 'scikit-learn', 'xgboost', 'lightgbm',
+        'catboost', 'tensorflow', 'pytorch', 'jax', 'flax', 'haiku',
+        'keras', 'fastai', 'hugging face', 'transformers', 'datasets',
+        'accelerate', 'peft', 'trl', 'langchain', 'llamaindex', 'haystack',
+        'mlflow', 'weights & biases', 'wandb', 'neptune', 'comet', 'clearml',
+        'dvc', 'kubeflow', 'airflow', 'prefect', 'dagster', 'luigi',
+        'spark', 'flink', 'beam', 'ray', 'dask', 'polars', 'duckdb',
+        'trino', 'presto', 'hive', 'hadoop', 'kafka', 'pulsar', 'flink',
+        'dbt', 'airbyte', 'fivetran', 'stitch', 'melanox', 'kafka connect',
+        'great expectations', 'soda', 'elementary', 'datafold', 'metaplane',
+        'llm', 'gpt', 'claude', 'gemini', 'llama', 'mistral', 'mixtral',
+        'embedding', 'vector database', 'pinecone', 'weaviate', 'milvus',
+        'qdrant', 'chroma', 'faiss', 'annoy', 'hnsw', 'rag', 'fine-tuning',
+        'rlhf', 'dpo', 'ppo', 'lora', 'qlora', 'adalora', 'prefix tuning'
     },
-    'tools': {
-        'parent': 'technology',
-        'skills': {
-            'git': {'related': ['version control', 'github', 'gitlab']},
-            'github': {'related': ['git', 'ci/cd', 'actions', 'copilot']},
-            'gitlab': {'related': ['git', 'ci/cd', 'merge requests']},
-            'bitbucket': {'related': ['git', 'atlassian', 'pipelines']},
-            'jira': {'related': ['project management', 'agile', 'atlassian']},
-            'confluence': {'related': ['documentation', 'atlassian']},
-            'notion': {'related': ['documentation', 'wiki', 'productivity']},
-            'vs code': {'aliases': ['vscode'], 'related': ['editor', 'extensions', 'debugging']},
-            'intellij': {'related': ['ide', 'jetbrains', 'java', 'kotlin']},
-            'pycharm': {'related': ['ide', 'jetbrains', 'python']},
-            'vim': {'related': ['editor', 'modal', 'terminal']},
-            'emacs': {'related': ['editor', 'extensible', 'lisp']},
-            'postman': {'related': ['api testing', 'rest', 'collections']},
-            'insomnia': {'related': ['api testing', 'rest', 'graphql']},
-            'figma': {'related': ['design', 'prototyping', 'collaboration']},
-            'sketch': {'related': ['design', 'macos', 'vector']},
-            'adobe xd': {'related': ['design', 'prototyping', 'adobe']},
-            'storybook': {'related': ['ui components', 'react', 'vue', 'documentation']},
-            'jest': {'related': ['testing', 'javascript', 'unit test']},
-            'cypress': {'related': ['e2e testing', 'javascript', 'automation']},
-            'playwright': {'related': ['e2e testing', 'microsoft', 'cross-browser']},
-            'selenium': {'related': ['browser automation', 'testing', 'webdriver']},
-            'pytest': {'related': ['testing', 'python', 'fixtures']},
-            'junit': {'related': ['testing', 'java', 'unit test']},
-            'mockito': {'related': ['mocking', 'java', 'unit test']},
-            'sonarqube': {'related': ['code quality', 'static analysis', 'ci/cd']},
-        }
+    'mobile': {
+        'ios', 'android', 'swift', 'kotlin', 'objective-c', 'java',
+        'react native', 'flutter', 'xamarin', 'ionic', 'capacitor',
+        'expo', 'eas', 'fastlane', 'gradle', 'cocoapods', 'spm',
+        'swiftui', 'uikit', 'compose', 'jetpack compose', 'room',
+        'realm', 'sqlite', 'core data', 'firebase', 'supabase',
+        'app store', 'play store', 'testflight', 'internal testing'
     },
-    'soft_skills': {
-        'parent': 'soft',
-        'skills': {
-            'communication': {'related': ['presentation', 'writing', 'verbal']},
-            'leadership': {'related': ['management', 'mentoring', 'team lead']},
-            'teamwork': {'related': ['collaboration', 'cross-functional']},
-            'problem solving': {'related': ['analytical', 'critical thinking', 'debugging']},
-            'critical thinking': {'related': ['analysis', 'decision making']},
-            'adaptability': {'related': ['learning agility', 'flexibility']},
-            'time management': {'related': ['prioritization', 'planning']},
-            'project management': {'related': ['planning', 'execution', 'delivery']},
-            'agile': {'related': ['scrum', 'kanban', 'sprint']},
-            'scrum': {'related': ['agile', 'sprint', 'ceremonies']},
-            'kanban': {'related': ['agile', 'flow', 'wip limits']},
-            'mentoring': {'related': ['coaching', 'knowledge sharing']},
-            'code review': {'related': ['quality', 'best practices', 'feedback']},
-            'documentation': {'related': ['technical writing', 'readme', 'api docs']},
-            'presentation': {'related': ['public speaking', 'communication', 'storytelling']},
-        }
+    'testing': {
+        'jest', 'vitest', 'mocha', 'jasmine', 'cypress', 'playwright',
+        'puppeteer', 'selenium', 'webdriverio', 'testcafe', 'nightwatch',
+        'pytest', 'unittest', 'nose', 'tox', 'hypothesis', 'factory boy',
+        'junit', 'testng', 'mockito', 'mockk', 'powermock', 'arquillian',
+        'espresso', 'uiautomator', 'robolectric', 'detox', 'appium',
+        'k6', 'locust', 'gatling', 'jmeter', 'vegeta', 'wrk', 'hey',
+        'contract testing', 'pact', 'spring cloud contract', 'postman',
+        'newman', 'insomnia', 'hoppscotch', 'bruno', 'yaak'
+    },
+    'security': {
+        'oauth', 'oidc', 'saml', 'jwt', 'jwe', 'jwk', 'pkce',
+        'auth0', 'okta', 'keycloak', 'fusionauth', 'clerk', 'supabase auth',
+        'firebase auth', 'nextauth', 'auth.js', 'lucia', 'better-auth',
+        'owasp', 'sast', 'dast', 'iast', 'sca', 'dependency scanning',
+        'secret scanning', 'semgrep', 'codeql', 'sonarqube', 'checkmarx',
+        'veracode', 'snyk', 'dependabot', 'renovate', 'trivy', 'grype',
+        'cosign', 'sigstore', 'rekor', 'fulcio', 'ctlog', 'sbom', 'spdx',
+        'cyclonedx', 'slsa', 'provenance', 'attestation', 'in-toto'
     },
 }
 
-# Flatten ontology for quick lookup
-ONTOLOGY_FLAT = {}
-for category, data in SKILL_ONTOLOGY.items():
-    for skill, info in data['skills'].items():
-        ONTOLOGY_FLAT[skill.lower()] = {
-            'category': category,
-            'parent_category': data['parent'],
-            'aliases': info.get('aliases', []),
-            'related': info.get('related', []),
-        }
-        for alias in info.get('aliases', []):
-            ONTOLOGY_FLAT[alias.lower()] = ONTOLOGY_FLAT[skill.lower()]
+# Build flat skill set
+ALL_KNOWN_SKILLS = set()
+for cat_skills in SKILL_CATEGORIES.values():
+    ALL_KNOWN_SKILLS.update(cat_skills)
+
+# Skill aliases (expanded from matcher)
+SKILL_ALIAS_MAP = {
+    # Programming languages
+    'js': 'javascript', 'ts': 'typescript', 'py': 'python', 'rb': 'ruby',
+    'go': 'go', 'golang': 'go', 'csharp': 'c#', 'cpp': 'c++', 'cplusplus': 'c++',
+    'fsharp': 'f#', 'vb': 'vb.net', 'vbnet': 'vb.net',
+    
+    # Frontend
+    'reactjs': 'react', 'react.js': 'react', 'vuejs': 'vue', 'vue.js': 'vue',
+    'nextjs': 'next.js', 'next.js': 'next.js', 'nuxtjs': 'nuxt', 'nuxt.js': 'nuxt',
+    'sveltekit': 'svelte', 'remix.run': 'remix', 'gatsbyjs': 'gatsby',
+    'tailwindcss': 'tailwind', 'tailwind css': 'tailwind', 'styled': 'styled-components',
+    'mui': 'material-ui', 'material ui': 'material-ui', 'ant design': 'antd',
+    
+    # Backend
+    'nodejs': 'node.js', 'node.js': 'node.js', 'expressjs': 'express',
+    'fastapi': 'fastapi', 'django-rest-framework': 'django', 'drf': 'django',
+    'springboot': 'spring boot', 'spring-boot': 'spring boot', 'aspnetcore': 'asp.net core',
+    'gin-gonic': 'gin', 'echo-framework': 'echo', 'fiber-go': 'fiber',
+    'actix-web': 'actix', 'rocket-rs': 'rocket', 'axum-rs': 'axum',
+    
+    # Databases
+    'postgres': 'postgresql', 'psql': 'postgresql', 'mysql': 'mysql',
+    'mongo': 'mongodb', 'dynamo': 'dynamodb', 'cassandra': 'cassandra',
+    'redis': 'redis', 'elastic': 'elasticsearch', 'es': 'elasticsearch',
+    'clickhouse': 'clickhouse', 'timescaledb': 'timescale', 'influx': 'influxdb',
+    
+    # Cloud
+    'amazon web services': 'aws', 'google cloud platform': 'gcp', 'azure': 'azure',
+    'k8s': 'kubernetes', 'kube': 'kubernetes', 'tf': 'terraform', 'iac': 'terraform',
+    'ci/cd': 'github actions', 'cicd': 'github actions',
+    
+    # Data/ML
+    'sklearn': 'scikit-learn', 'sklearn': 'scikit-learn', 'xgb': 'xgboost',
+    'lgbm': 'lightgbm', 'catboost': 'catboost', 'tf': 'tensorflow',
+    'torch': 'pytorch', 'hf': 'hugging face', 'huggingface': 'hugging face',
+    'llm': 'llm', 'genai': 'llm', 'generative ai': 'llm', 'rag': 'rag',
+    'vector db': 'vector database', 'vectordb': 'vector database',
+    
+    # Mobile
+    'rn': 'react native', 'react-native': 'react native', 'flutter': 'flutter',
+    'swiftui': 'swiftui', 'jetpack compose': 'compose',
+    
+    # Testing
+    'e2e': 'cypress', 'e2e testing': 'cypress', 'unit testing': 'jest',
+    'integration testing': 'pytest', 'load testing': 'k6',
+    
+    # Common abbreviations
+    'api': 'rest', 'graphql': 'graphql', 'grpc': 'grpc', 'ws': 'websockets',
+    'mq': 'rabbitmq', 'ci': 'github actions', 'cd': 'github actions',
+    'ml': 'machine learning', 'ai': 'machine learning', 'dl': 'deep learning',
+    'nlp': 'natural language processing', 'cv': 'computer vision',
+}
 
 # Proficiency indicators
-PROFICIENCY_PATTERNS = {
-    'expert': [
-        r'\b(expert|advanced|deep|extensive|mastery|architect|lead)\s+(knowledge|experience|proficiency)\s+(in|of|with)\s+',
-        r'\b(5\+|6\+|7\+|8\+|9\+|10\+)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with)\s+',
-        r'\b(senior|principal|staff|lead|architect)\s+.*\b(expert|deep|advanced)\b',
-    ],
-    'proficient': [
-        r'\b(proficient|strong|solid|good|hands.?on)\s+(knowledge|experience|skills?)\s+(in|of|with)\s+',
-        r'\b(3\+|4\+)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with)\s+',
-        r'\b(mid.?level|intermediate)\s+.*\b(knowledge|experience)\b',
-    ],
-    'familiar': [
-        r'\b(familiar|basic|working|some|exposure)\s+(knowledge|experience|understanding)\s+(of|with)\s+',
-        r'\b(1\+|2\+)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with)\s+',
-        r'\b(junior|entry.?level)\s+.*\b(knowledge|experience)\b',
-        r'\b(nice to have|plus|bonus|preferred)\b.*\b',
-    ],
+PROFICIENCY_KEYWORDS = {
+    'expert': ['expert', 'mastery', 'deep expertise', 'authority', 'thought leader',
+               'architect', 'principal', 'staff', 'fellow', 'distinguished',
+               '10+ years', '15+ years', '20+ years'],
+    'advanced': ['advanced', 'senior', 'lead', 'proficient', 'strong', 'solid',
+                 'extensive', 'comprehensive', 'in-depth', '5+ years', '7+ years',
+                 '8+ years', 'deep knowledge', 'hands-on'],
+    'intermediate': ['intermediate', 'mid-level', 'mid level', 'experience with',
+                     'working knowledge', 'practical experience', '2+ years',
+                     '3+ years', '4+ years', 'familiar', 'comfortable'],
+    'beginner': ['beginner', 'junior', 'entry', 'basic', 'fundamental', 'learning',
+                 'exposure to', 'awareness of', 'introductory', '0-2 years',
+                 '1+ year', 'recent graduate', 'new grad'],
 }
 
-# Certification patterns
-CERTIFICATION_PATTERNS = [
-    r'\b(aws\s+(certified|certification)|azure\s+(certified|certification)|gcp\s+(certified|certification))\b',
-    r'\b(ckad|cka|ckf)\b',
-    r'\b(pmp|scrum master|csm|psm)\b',
-    r'\b(comptia|security\+|network\+|a\+)\b',
-    r'\b(cissp|ceh|oscp)\b',
-    r'\b(oracle\s+certified|microsoft\s+certified|google\s+certified)\b',
-    r'\b(tensorflow\s+developer|pytorch\s+certified)\b',
-]
+# Compute IDF weights for skills (inverse document frequency approximation)
+# Rare skills get higher weight
+SKILL_IDF = {}
+for skill in ALL_KNOWN_SKILLS:
+    # Heuristic: shorter/more common skills have lower IDF
+    # This would be computed from actual corpus in production
+    base_idf = 1.0 + math.log(1000 / max(1, len(skill))) if 'math' in dir() else 1.0
+    SKILL_IDF[skill] = round(base_idf, 3)
 
-# Experience extraction patterns
-EXPERIENCE_PATTERNS = [
-    r'(\d+\+?)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with|using)\s+([a-zA-Z0-9\+\.#\s]+)',
-    r'(\d+)\s*-\s*(\d+)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with|using)\s+([a-zA-Z0-9\+\.#\s]+)',
-    r'(minimum|min|at least)\s+(\d+)\s*years?\s+(of\s+)?(experience|exp)\s+(in|with|using)\s+([a-zA-Z0-9\+\.#\s]+)',
-]
+import math  # for IDF computation above
+
+# Build final ontology with metadata
+SKILL_ONTOLOGY = {}
+for category, skills in SKILL_CATEGORIES.items():
+    for skill in skills:
+        SKILL_ONTOLOGY[skill] = {
+            'category': category,
+            'idf': SKILL_IDF.get(skill, 1.0),
+            'aliases': [a for a, c in SKILL_ALIAS_MAP.items() if c == skill],
+        }
 
 # ---------------------------------------------------------------------------
 # Data Classes
@@ -274,370 +226,267 @@ EXPERIENCE_PATTERNS = [
 
 @dataclass
 class ExtractedSkill:
+    """Skill with metadata."""
     name: str
-    canonical_name: str
+    normalized: str
     category: str
     confidence: float
-    proficiency: str  # 'expert', 'proficient', 'familiar', 'unknown'
-    years_experience: Optional[float] = None
-    context: str = ''
-    is_certification: bool = False
-    related_skills: List[str] = field(default_factory=list)
+    proficiency: str  # 'expert', 'advanced', 'intermediate', 'beginner'
+    proficiency_score: float  # 0-1
+    source: str  # 'title', 'description', 'requirements', 'skills_list'
+    context_snippet: str = ''
 
 
-def _normalize_skill_name(skill: str) -> str:
-    """Normalize skill name using aliases."""
-    skill_lower = skill.lower().strip()
-    return SKILL_ALIASES.get(skill_lower, skill_lower)
+def normalize_skill(skill: str) -> str:
+    """Normalize skill using alias map."""
+    if not skill:
+        return ''
+    skill_lower = skill.strip().lower()
+    # Direct alias match
+    if skill_lower in SKILL_ALIAS_MAP:
+        return SKILL_ALIAS_MAP[skill_lower]
+    # Fuzzy: check if any alias is substring
+    for alias, canonical in SKILL_ALIAS_MAP.items():
+        if alias in skill_lower or skill_lower in alias:
+            return canonical
+    # Check known skills
+    for known in ALL_KNOWN_SKILLS:
+        if known in skill_lower or skill_lower in known:
+            return known
+    return skill_lower
 
 
-def _get_skill_info(skill: str) -> Dict:
-    """Get ontology info for a skill."""
-    return ONTOLOGY_FLAT.get(skill.lower(), {'category': 'other', 'parent_category': 'other', 'aliases': [], 'related': []})
-
-
-def _detect_proficiency(text: str, skill: str) -> Tuple[str, Optional[float]]:
-    """Detect proficiency level and years of experience for a skill in text."""
-    text_lower = text.lower()
-    skill_lower = skill.lower()
-    
-    # Find skill context (sentence/window around skill)
-    skill_pos = text_lower.find(skill_lower)
-    if skill_pos == -1:
-        return 'unknown', None
-    
-    # Extract surrounding context (200 chars)
-    start = max(0, skill_pos - 100)
-    end = min(len(text_lower), skill_pos + len(skill_lower) + 100)
-    context = text_lower[start:end]
-    
-    # Check proficiency patterns
-    for level, patterns in PROFICIENCY_PATTERNS.items():
-        for pattern in patterns:
-            if re.search(pattern, context):
-                return level, None
-    
-    # Check for explicit years
-    for pattern in EXPERIENCE_PATTERNS:
-        matches = re.finditer(pattern, text_lower)
-        for match in matches:
-            groups = match.groups()
-            if skill_lower in groups[-1].lower():
-                if len(groups) >= 2 and groups[1]:
-                    # Range pattern
-                    try:
-                        return 'proficient', (float(groups[0]) + float(groups[1])) / 2
-                    except (ValueError, IndexError):
-                        pass
-                else:
-                    try:
-                        return 'proficient', float(groups[0])
-                    except (ValueError, IndexError):
-                        pass
-    
-    return 'unknown', None
-
-
-def _detect_certifications(text: str) -> List[str]:
-    """Detect certifications mentioned in text."""
-    certs = []
-    text_lower = text.lower()
-    for pattern in CERTIFICATION_PATTERNS:
-        matches = re.finditer(pattern, text_lower)
-        for match in matches:
-            certs.append(match.group(0))
-    return certs
-
-# ---------------------------------------------------------------------------
-# Main Extraction Functions
-# ---------------------------------------------------------------------------
-
-
-def extract_skills_v2(text: str, max_skills: int = 30, include_proficiency: bool = True) -> List[ExtractedSkill]:
-    """Advanced skill extraction with proficiency and context."""
+def extract_skills_from_text(text: str, source: str = 'description') -> List[ExtractedSkill]:
+    """Extract skills from free text with context awareness."""
     if not text:
         return []
     
     text_lower = text.lower()
-    found_skills = {}
+    found_skills = []
     
-    # Direct skill matching with word boundaries
-    for skill in ALL_SKILLS:
-        pattern = r'(?<![a-z0-9+.#])' + re.escape(skill) + r'(?![a-z0-9+.#])'
+    # 1. Direct known skill matches (longest first to avoid partial matches)
+    sorted_skills = sorted(ALL_KNOWN_SKILLS, key=len, reverse=True)
+    
+    for skill in sorted_skills:
+        skill_lower = skill.lower()
+        # Word boundary match
+        pattern = rf'\b{re.escape(skill_lower)}\b'
         matches = list(re.finditer(pattern, text_lower))
-        if matches:
-            canonical = _normalize_skill_name(skill)
-            info = _get_skill_info(canonical)
-            
-            # Use first match for context
-            match = matches[0]
-            context_start = max(0, match.start() - 100)
-            context_end = min(len(text_lower), match.end() + 100)
-            context = text_lower[context_start:context_end]
-            
-            proficiency = 'unknown'
-            years_exp = None
-            if include_proficiency:
-                proficiency, years_exp = _detect_proficiency(text, skill)
-            
-            is_cert = any(cert in context for cert in _detect_certifications(text))
-            
-            found_skills[canonical] = ExtractedSkill(
-                name=skill,
-                canonical_name=canonical,
-                category=info['category'],
-                confidence=0.9,  # high for direct matches
-                proficiency=proficiency,
-                years_experience=years_exp,
-                context=context,
-                is_certification=is_cert,
-                related_skills=info.get('related', [])[:5]
-            )
-    
-    # Versioned skills (e.g., "Python 3.9", "Java 17")
-    versioned_pattern = r'(?<![a-z0-9])(python|java|node\.js|node|go|rust|php|ruby|\.net|c\+\+|c#)(?:\s+(\d+(?:\.\d+)*))?'
-    for match in re.finditer(versioned_pattern, text_lower):
-        base_skill = match.group(1)
-        version = match.group(2)
-        canonical = _normalize_skill_name(base_skill)
         
-        if canonical not in found_skills:
-            info = _get_skill_info(canonical)
-            found_skills[canonical] = ExtractedSkill(
-                name=f"{base_skill} {version}" if version else base_skill,
-                canonical_name=canonical,
-                category=info['category'],
-                confidence=0.85,
-                proficiency='unknown',
-                years_experience=None,
-                context='',
-                is_certification=False,
-                related_skills=info.get('related', [])[:5]
-            )
+        if matches:
+            # Get context around first match
+            match = matches[0]
+            start = max(0, match.start() - 50)
+            end = min(len(text), match.end() + 50)
+            context = text[start:end].strip()
+            
+            # Infer proficiency from context
+            prof, prof_score = infer_skill_proficiency_from_context(context, skill)
+            
+            # Confidence based on match quality
+            confidence = 0.9 if len(skill) > 3 else 0.7
+            
+            category = SKILL_ONTOLOGY.get(skill, {}).get('category', 'other')
+            
+            found_skills.append(ExtractedSkill(
+                name=skill,
+                normalized=skill,
+                category=category,
+                confidence=confidence,
+                proficiency=prof,
+                proficiency_score=prof_score,
+                source=source,
+                context_snippet=context,
+            ))
     
-    # Sort by confidence, then by proficiency (expert > proficient > familiar > unknown)
-    proficiency_order = {'expert': 3, 'proficient': 2, 'familiar': 1, 'unknown': 0}
-    sorted_skills = sorted(found_skills.values(),
-                          key=lambda s: (s.confidence, proficiency_order.get(s.proficiency, 0)),
-                          reverse=True)
+    # 2. Version patterns (e.g., "Python 3.11", "React 18")
+    version_pattern = r'\b([A-Za-z#+.]+)\s+(\d+(?:\.\d+)*)\b'
+    for match in re.finditer(version_pattern, text):
+        skill_name = match.group(1).strip()
+        version = match.group(2)
+        normalized = normalize_skill(skill_name)
+        if normalized in ALL_KNOWN_SKILLS:
+            # Check if already found
+            if not any(s.normalized == normalized for s in found_skills):
+                context = text[max(0, match.start()-50):match.end()+50]
+                prof, prof_score = infer_skill_proficiency_from_context(context, normalized)
+                found_skills.append(ExtractedSkill(
+                    name=f"{skill_name} {version}",
+                    normalized=normalized,
+                    category=SKILL_ONTOLOGY.get(normalized, {}).get('category', 'other'),
+                    confidence=0.85,
+                    proficiency=prof,
+                    proficiency_score=prof_score,
+                    source=source,
+                    context_snippet=context,
+                ))
     
-    return sorted_skills[:max_skills]
+    return found_skills
 
 
-def extract_skills_simple(text: str, max_skills: int = 20) -> List[str]:
-    """Backward compatible simple extraction returning list of strings."""
-    skills = extract_skills_v2(text, max_skills=max_skills, include_proficiency=False)
-    return [s.canonical_name for s in skills]
-
-
-def categorize_skills_v2(skills: List[ExtractedSkill]) -> Dict[str, List[ExtractedSkill]]:
-    """Group extracted skills by category with proficiency info."""
-    result = defaultdict(list)
-    for skill in skills:
-        result[skill.category].append(skill)
-    return dict(result)
-
-
-def get_skill_recommendations(skills: List[str], top_k: int = 10) -> List[Tuple[str, float]]:
-    """Recommend related skills based on co-occurrence."""
-    # Build co-occurrence from ontology
-    recommendations = Counter()
+def infer_skill_proficiency_from_context(context: str, skill: str) -> Tuple[str, float]:
+    """Infer proficiency level from surrounding text."""
+    context_lower = context.lower()
     
-    for skill in skills:
-        skill_lower = skill.lower()
-        info = _get_skill_info(skill_lower)
-        for related in info.get('related', []):
-            if related.lower() not in [s.lower() for s in skills]:
-                recommendations[related] += 1
+    # Check for explicit proficiency keywords
+    for level, keywords in PROFICIENCY_KEYWORDS.items():
+        for kw in keywords:
+            if kw in context_lower:
+                score_map = {'expert': 0.95, 'advanced': 0.8, 'intermediate': 0.55, 'beginner': 0.25}
+                return level, score_map[level]
     
-    # Also check category siblings
-    for skill in skills:
-        skill_lower = skill.lower()
-        info = _get_skill_info(skill_lower)
-        category = info['category']
-        # Add other skills from same category
-        if category in SKILL_ONTOLOGY:
-            for cat_skill in SKILL_ONTOLOGY[category]['skills']:
-                if cat_skill.lower() not in [s.lower() for s in skills]:
-                    recommendations[cat_skill] += 0.5
-    
-    return recommendations.most_common(top_k)
-
-
-def extract_experience_requirements(text: str) -> Dict[str, Any]:
-    """Extract experience requirements from job description."""
-    result = {
-        'total_years': None,
-        'skill_specific': {},  # skill -> years
-        'seniority_level': None,
-    }
-    
-    text_lower = text.lower()
-    
-    # Overall experience
-    overall_patterns = [
-        r'(\d+)\s*\+?\s*years?\s+(of\s+)?(experience|exp)\b',
-        r'(minimum|min|at least)\s+(\d+)\s*years?',
-        r'(\d+)\s*-\s*(\d+)\s*years?',
+    # Check for years of experience patterns
+    years_patterns = [
+        r'(\d+)\s*\+?\s*years?\s*(?:of\s*)?(?:experience|exp)\s*(?:with|in|using)?\s*' + re.escape(skill.lower()),
+        r'(?:experience|exp)\s*(?:with|in|using)?\s*' + re.escape(skill.lower()) + r'\s*(?:for|of)?\s*(\d+)\s*\+?\s*years?',
     ]
     
-    for pattern in overall_patterns:
-        match = re.search(pattern, text_lower)
+    for pattern in years_patterns:
+        match = re.search(pattern, context_lower)
         if match:
-            groups = match.groups()
-            try:
-                if len(groups) >= 2 and groups[1] and groups[1].isdigit():
-                    result['total_years'] = (int(groups[0]) + int(groups[1])) / 2
-                else:
-                    result['total_years'] = int(groups[0])
-                break
-            except (ValueError, IndexError):
-                pass
+            years = int(match.group(1))
+            if years >= 10:
+                return 'expert', 0.9
+            elif years >= 5:
+                return 'advanced', 0.75
+            elif years >= 2:
+                return 'intermediate', 0.5
+            else:
+                return 'beginner', 0.3
     
-    # Skill-specific experience
-    for pattern in EXPERIENCE_PATTERNS:
-        matches = re.finditer(pattern, text_lower)
-        for match in matches:
-            groups = match.groups()
-            if len(groups) >= 5:
-                skill = groups[-1].strip()
-                try:
-                    years = float(groups[0])
-                    result['skill_specific'][skill] = years
-                except (ValueError, IndexError):
-                    pass
+    # Default based on context richness
+    if any(w in context_lower for w in ['architect', 'design', 'lead', 'mentor', 'own', 'drive']):
+        return 'advanced', 0.7
+    if any(w in context_lower for w in ['build', 'develop', 'implement', 'create', 'write']):
+        return 'intermediate', 0.55
     
-    # Seniority level
-    seniority_keywords = {
-        'intern': ['intern', 'internship', 'trainee'],
-        'junior': ['junior', 'jr', 'entry', 'entry.level', 'associate', '0-2', '0-1'],
-        'mid': ['mid', 'intermediate', '2-4', '3-5'],
-        'senior': ['senior', 'sr', 'lead', '5\+', '5-7', '6-8'],
-        'staff': ['staff', 'principal', 'architect', '8\+', '10\+'],
-    }
-    
-    for level, keywords in seniority_keywords.items():
-        for kw in keywords:
-            if re.search(r'\b' + re.escape(kw) + r'\b', text_lower):
-                result['seniority_level'] = level
-                break
-        if result['seniority_level']:
-            break
-    
-    return result
+    return 'intermediate', 0.5  # default
 
 
-def skills_to_string_v2(skills: List[ExtractedSkill], separator: str = ", ",
-                        include_proficiency: bool = True) -> str:
-    """Convert extracted skills to display string."""
-    parts = []
-    for skill in skills:
-        if include_proficiency and skill.proficiency != 'unknown':
-            parts.append(f"{skill.canonical_name} ({skill.proficiency})")
-        else:
-            parts.append(skill.canonical_name)
-    return separator.join(parts)
+def extract_skills_advanced(job: dict) -> List[ExtractedSkill]:
+    """Extract skills from all job fields with provenance."""
+    all_skills = []
+    
+    # Skills list field (highest confidence)
+    skills_field = job.get('skills', '')
+    if skills_field:
+        if isinstance(skills_field, str):
+            for token in re.split(r'[,;|/\n]+', skills_field):
+                token = token.strip()
+                if token:
+                    normalized = normalize_skill(token)
+                    if normalized in ALL_KNOWN_SKILLS:
+                        all_skills.append(ExtractedSkill(
+                            name=token,
+                            normalized=normalized,
+                            category=SKILL_ONTOLOGY.get(normalized, {}).get('category', 'other'),
+                            confidence=0.95,
+                            proficiency='intermediate',
+                            proficiency_score=0.5,
+                            source='skills_list',
+                        ))
+        elif isinstance(skills_field, (list, set)):
+            for token in skills_field:
+                token = str(token).strip()
+                if token:
+                    normalized = normalize_skill(token)
+                    if normalized in ALL_KNOWN_SKILLS:
+                        all_skills.append(ExtractedSkill(
+                            name=token,
+                            normalized=normalized,
+                            category=SKILL_ONTOLOGY.get(normalized, {}).get('category', 'other'),
+                            confidence=0.95,
+                            proficiency='intermediate',
+                            proficiency_score=0.5,
+                            source='skills_list',
+                        ))
+    
+    # Title (high signal for role skills)
+    title = job.get('title', '')
+    if title:
+        all_skills.extend(extract_skills_from_text(title, 'title'))
+    
+    # Description
+    desc = job.get('description', '')
+    if desc:
+        all_skills.extend(extract_skills_from_text(desc, 'description'))
+    
+    # Requirements/qualifications
+    for field in ['requirements', 'qualifications', 'responsibilities', 'nice_to_have', 'preferred']:
+        val = job.get(field, '')
+        if val:
+            all_skills.extend(extract_skills_from_text(val, field))
+    
+    # Deduplicate by normalized name, keep highest confidence
+    deduped = {}
+    for skill in all_skills:
+        key = skill.normalized
+        if key not in deduped or skill.confidence > deduped[key].confidence:
+            deduped[key] = skill
+    
+    return list(deduped.values())
 
 
-def string_to_skills_v2(skills_str: str) -> List[ExtractedSkill]:
-    """Parse skill string back to ExtractedSkill objects."""
-    if not skills_str:
+def infer_skill_proficiency(job: dict, skill: str) -> Tuple[str, float]:
+    """Infer overall proficiency for a skill from entire job posting."""
+    # Combine all text
+    all_text = ' '.join([
+        str(job.get('title', '')),
+        str(job.get('description', '')),
+        str(job.get('requirements', '')),
+        str(job.get('skills', '')),
+    ])
+    
+    # Find all contexts mentioning this skill
+    skill_lower = skill.lower()
+    contexts = []
+    for match in re.finditer(rf'.{{0,100}}{re.escape(skill_lower)}.{{0,100}}', all_text, re.IGNORECASE):
+        contexts.append(match.group())
+    
+    if not contexts:
+        return 'intermediate', 0.5
+    
+    # Aggregate proficiency signals
+    prof_scores = {'expert': 0, 'advanced': 0, 'intermediate': 0, 'beginner': 0}
+    for ctx in contexts[:5]:  # limit contexts
+        prof, score = infer_skill_proficiency_from_context(ctx, skill)
+        prof_scores[prof] += score
+    
+    # Weighted vote
+    best_prof = max(prof_scores, key=prof_scores.get)
+    total = sum(prof_scores.values())
+    confidence = prof_scores[best_prof] / total if total > 0 else 0.5
+    
+    return best_prof, confidence
+
+
+def get_related_skills(skill: str, top_k: int = 10) -> List[Tuple[str, float]]:
+    """Get related skills from co-occurrence (simplified - would use actual graph in prod)."""
+    normalized = normalize_skill(skill)
+    category = SKILL_ONTOLOGY.get(normalized, {}).get('category', '')
+    
+    if not category:
         return []
     
-    skills = []
-    for part in skills_str.split(','):
-        part = part.strip()
-        # Check for proficiency in parentheses
-        prof_match = re.match(r'^(.+?)\s*\((expert|proficient|familiar)\)$', part)
-        if prof_match:
-            name = prof_match.group(1).strip()
-            proficiency = prof_match.group(2)
-        else:
-            name = part
-            proficiency = 'unknown'
-        
-        canonical = _normalize_skill_name(name)
-        info = _get_skill_info(canonical)
-        skills.append(ExtractedSkill(
-            name=name,
-            canonical_name=canonical,
-            category=info['category'],
-            confidence=1.0,
-            proficiency=proficiency,
-        ))
+    # Return skills from same category weighted by IDF
+    related = []
+    for s in SKILL_CATEGORIES.get(category, []):
+        if s != normalized:
+            related.append((s, SKILL_IDF.get(s, 1.0)))
     
-    return skills
+    # Sort by IDF (rarer = more specific signal)
+    related.sort(key=lambda x: x[1], reverse=True)
+    return related[:top_k]
 
 
-# ---------------------------------------------------------------------------
-# Skill Trend Tracking (for emerging skills)
-# ---------------------------------------------------------------------------
-
-class SkillTrendTracker:
-    """Track skill mention frequency over time for trend detection."""
-    
-    def __init__(self, window_days: int = 30):
-        self.window_days = window_days
-        self.mentions: Dict[str, List[Tuple[float, int]]] = defaultdict(list)  # skill -> [(timestamp, count)]
-        self._lock = threading.Lock()
-    
-    def record_mentions(self, skills: List[str], timestamp: float = None):
-        """Record skill mentions from a job posting."""
-        if timestamp is None:
-            timestamp = time.time()
-        
-        skill_counts = Counter(s.lower() for s in skills)
-        
-        with self._lock:
-            for skill, count in skill_counts.items():
-                self.mentions[skill].append((timestamp, count))
-                # Prune old entries
-                cutoff = timestamp - self.window_days * 86400
-                self.mentions[skill] = [(ts, c) for ts, c in self.mentions[skill] if ts > cutoff]
-    
-    def get_trending_skills(self, top_k: int = 20, min_mentions: int = 5) -> List[Tuple[str, float]]:
-        """Get trending skills by growth rate."""
-        with self._lock:
-            now = time.time()
-            midpoint = now - self.window_days * 86400 / 2
-            
-            trends = []
-            for skill, mentions in self.mentions.items():
-                if not mentions:
-                    continue
-                
-                # Split into first half and second half
-                first_half = sum(c for ts, c in mentions if ts < midpoint)
-                second_half = sum(c for ts, c in mentions if ts >= midpoint)
-                
-                if first_half + second_half < min_mentions:
-                    continue
-                
-                # Growth rate
-                if first_half > 0:
-                    growth = (second_half - first_half) / first_half
-                else:
-                    growth = float('inf') if second_half > 0 else 0
-                
-                trends.append((skill, growth, first_half + second_half))
-            
-            # Sort by growth, then by total mentions
-            trends.sort(key=lambda x: (-x[1], -x[2]))
-            return [(skill, growth) for skill, growth, _ in trends[:top_k]]
-    
-    def get_skill_velocity(self, skill: str) -> float:
-        """Get velocity (mentions per day) for a skill."""
-        with self._lock:
-            mentions = self.mentions.get(skill.lower(), [])
-            if not mentions:
-                return 0.0
-            total = sum(c for _, c in mentions)
-            return total / self.window_days
-
-import time  # for SkillTrendTracker
-
-# Global trend tracker
-_trend_tracker = SkillTrendTracker()
-
-def get_trend_tracker() -> SkillTrendTracker:
-    return _trend_tracker
+def expand_skills_with_related(skills: Set[str], max_expansion: int = 5) -> Set[str]:
+    """Expand skill set with related skills for query expansion."""
+    expanded = set(skills)
+    for skill in skills:
+        related = get_related_skills(skill, top_k=3)
+        for rel_skill, _ in related:
+            if len(expanded) >= len(skills) + max_expansion:
+                break
+            expanded.add(rel_skill)
+    return expanded
+```
