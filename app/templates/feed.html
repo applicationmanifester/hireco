@@ -99,7 +99,7 @@
         </button>
       </div>
       <div class="card-body" id="filter-form">
-        <form method="GET" action="/feed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4" id="feed-filter-form">
+        <form method="GET" action="/feed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4" id="feed-filter-form">
           <div class="sm:col-span-2 lg:col-span-2 relative">
             <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--color-text-tertiary);" aria-hidden="true"></i>
             <input type="text" name="q" value="{{ active_query }}" placeholder="Search by job title, skill, or company..."
@@ -136,6 +136,18 @@
             </select>
           </div>
 
+          <div>
+            <label for="experience" class="form-label fs-xs">Experience</label>
+            <select name="experience" id="experience" class="form-select" aria-label="Filter by experience">
+              <option value="">Any Experience</option>
+              <option value="0" {% if active_experience == '0' %}selected{% endif %}>Entry Level (0-1 yr)</option>
+              <option value="2" {% if active_experience == '2' %}selected{% endif %}>Junior (1-3 yrs)</option>
+              <option value="4" {% if active_experience == '4' %}selected{% endif %}>Mid Level (3-6 yrs)</option>
+              <option value="7" {% if active_experience == '7' %}selected{% endif %}>Senior (6+ yrs)</option>
+              <option value="10" {% if active_experience == '10' %}selected{% endif %}>Lead/Principal (10+ yrs)</option>
+            </select>
+          </div>
+
           <div class="lg:col-span-1 d-flex align-items-end">
             <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i> Apply</button>
           </div>
@@ -158,11 +170,15 @@
           <option value="salary_asc" {% if active_sort == 'salary_asc' %}selected{% endif %}>Salary: Low to High</option>
           <option value="company" {% if active_sort == 'company' %}selected{% endif %}>Company A-Z</option>
           <option value="verified" {% if active_sort == 'verified' %}selected{% endif %}>Verified First</option>
+          <option value="experience_desc" {% if active_sort == 'experience_desc' %}selected{% endif %}>Experience: High to Low</option>
+          <option value="experience_asc" {% if active_sort == 'experience_asc' %}selected{% endif %}>Experience: Low to High</option>
+          <option value="applications_desc" {% if active_sort == 'applications_desc' %}selected{% endif %}>Most Applications</option>
+          <option value="response_rate_desc" {% if active_sort == 'response_rate_desc' %}selected{% endif %}>Best Response Rate</option>
         </select>
       </div>
 
       <div class="d-flex items-center gap-2">
-        <span class="fs-sm" style="color: var(--color-text-secondary);">{{ jobs | length }} results</span>
+        <span class="fs-sm" style="color: var(--color-text-secondary);" id="results-count">{{ jobs | length }} results</span>
         <div class="btn-group" role="group" aria-label="View mode">
           <button type="button" class="btn btn-outline btn-sm view-btn active" data-view="grid" aria-pressed="true" title="Grid view"><i class="fa-solid fa-th-large"></i></button>
           <button type="button" class="btn btn-outline btn-sm view-btn" data-view="list" aria-pressed="false" title="List view"><i class="fa-solid fa-list"></i></button>
@@ -171,9 +187,9 @@
       </div>
     </div>
 
-    <!-- Tabs for Verified / All -->
+    <!-- Tabs for Verified / All / Remote / Saved -->
     <div class="tabs" role="tablist" aria-label="Post type filters" id="feed-tabs">
-      <button role="tab" aria-selected="{{ active_tab != 'verified' }}" class="tab {{ 'active' if active_tab != 'verified' else '' }}" data-tab="all">
+      <button role="tab" aria-selected="{{ active_tab == 'all' }}" class="tab {{ 'active' if active_tab == 'all' else '' }}" data-tab="all">
         <i class="fa-solid fa-list" aria-hidden="true"></i> All Posts
         <span class="tab-count">{{ jobs | length }}</span>
       </button>
@@ -182,41 +198,88 @@
         <span class="tab-count">{{ verified_count }}</span>
       </button>
       <button role="tab" aria-selected="{{ active_tab == 'remote' }}" class="tab {{ 'active' if active_tab == 'remote' else '' }}" data-tab="remote">
-        <i class="fa-solid fa-laptop-house" aria-hidden="true"></i> Remote
+        <i class="fa-solid fa-laptop-house" aria-hidden="true"></i> Remote Only
         <span class="tab-count">{{ remote_count }}</span>
+      </button>
+      <button role="tab" aria-selected="{{ active_tab == 'promoted' }}" class="tab {{ 'active' if active_tab == 'promoted' else '' }}" data-tab="promoted">
+        <i class="fa-solid fa-star" aria-hidden="true"></i> Promoted
+        <span class="tab-count">{{ promoted_count|default(0) }}</span>
+      </button>
+      <button role="tab" aria-selected="{{ active_tab == 'saved' }}" class="tab {{ 'active' if active_tab == 'saved' else '' }}" data-tab="saved">
+        <i class="fa-solid fa-bookmark" aria-hidden="true"></i> Saved
+        <span class="tab-count" id="saved-count">0</span>
       </button>
     </div>
 
-    <!-- Job Listings -->
-    <section aria-labelledby="feed-jobs-heading">
-      <div class="mb-4">
-        <h2 id="feed-jobs-heading" class="section-title">Direct Postings</h2>
-        <p class="section-subtitle">{{ jobs | length }} opportunities from direct employers</p>
-      </div>
-
-      {% if jobs %}
-      <div class="job-grid" id="job-grid" data-view="grid" role="list" aria-label="Direct job postings">
+    <!-- Job Feed Grid -->
+    <section aria-label="Job listings" id="job-feed">
+      <div class="job-grid" data-view="grid" role="list">
+        {% if jobs %}
         {% for job in jobs %}
         {% include 'partials/job_card.html' with context %}
         {% endfor %}
       </div>
 
-      <!-- Load More / Pagination -->
-      <div class="text-center mt-8" id="load-more-container">
-        <button type="button" class="btn btn-outline btn-lg" id="load-more-btn" style="display: none;">
+      <!-- Pagination -->
+      {% if total_pages > 1 %}
+      <nav class="pagination" aria-label="Pagination" data-current-page="{{ current_page }}" data-total-pages="{{ total_pages }}">
+        {% if has_prev %}
+        <a href="?{{ request.query_params | urlencode_without('page') }}&page={{ current_page - 1 }}" class="pagination-btn" aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></a>
+        {% else %}
+        <button type="button" class="pagination-btn" disabled aria-label="Previous page"><i class="fa-solid fa-chevron-left"></i></button>
+        {% endif %}
+
+        {% set start_page = [1, current_page - 2] | max %}
+        {% set end_page = [total_pages, current_page + 2] | min %}
+
+        {% if start_page > 1 %}
+        <a href="?{{ request.query_params | urlencode_without('page') }}&page=1" class="pagination-btn">1</a>
+        {% if start_page > 2 %}
+        <span class="pagination-ellipsis" aria-hidden="true">...</span>
+        {% endif %}
+        {% endif %}
+
+        {% for page_num in range(start_page, end_page + 1) %}
+        {% if page_num == current_page %}
+        <button type="button" class="pagination-btn active" aria-current="page" aria-label="Page {{ page_num }}">{{ page_num }}</button>
+        {% else %}
+        <a href="?{{ request.query_params | urlencode_without('page') }}&page={{ page_num }}" class="pagination-btn" aria-label="Page {{ page_num }}">{{ page_num }}</a>
+        {% endif %}
+        {% endfor %}
+
+        {% if end_page < total_pages %}
+        {% if end_page < total_pages - 1 %}
+        <span class="pagination-ellipsis" aria-hidden="true">...</span>
+        {% endif %}
+        <a href="?{{ request.query_params | urlencode_without('page') }}&page={{ total_pages }}" class="pagination-btn">{{ total_pages }}</a>
+        {% endif %}
+
+        {% if has_next %}
+        <a href="?{{ request.query_params | urlencode_without('page') }}&page={{ current_page + 1 }}" class="pagination-btn" aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></a>
+        {% else %}
+        <button type="button" class="pagination-btn" disabled aria-label="Next page"><i class="fa-solid fa-chevron-right"></i></button>
+        {% endif %}
+
+        <span class="pagination-info">Page {{ current_page }} of {{ total_pages }} ({{ total_filtered }} jobs)</span>
+      </nav>
+      {% else %}
+      <!-- Load More / Infinite Scroll Fallback -->
+      <div class="load-more-container" id="load-more-container">
+        <button type="button" class="btn btn-outline btn-lg load-more-btn" id="load-more-btn" style="display: none;">
           <i class="fa-solid fa-chevron-down me-2"></i> Load More Jobs
         </button>
         <div class="loading-spinner" id="loading-spinner" style="display: none;">
           <i class="fa-solid fa-spinner fa-spin"></i> Loading...
         </div>
       </div>
+      {% endif %}
       {% else %}
       <!-- Empty State -->
       <div class="empty-state" role="status">
         <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-bolt"></i></div>
         <h3 class="empty-state-title">No direct posts found</h3>
-        <p class="empty-state-message">{% if active_query or active_category or active_mode %}Try adjusting your filters or search terms.{% else %}Be the first to post a direct job listing or check back later for new opportunities.{% endif %}</p>
-        {% if active_query or active_category or active_mode %}
+        <p class="empty-state-message">{% if active_query or active_category or active_mode or active_job_type or active_experience %}Try adjusting your filters or search terms.{% else %}Be the first to post a direct job listing or check back later for new opportunities.{% endif %}</p>
+        {% if active_query or active_category or active_mode or active_job_type or active_experience %}
         <a href="/feed" class="btn btn-outline"><i class="fa-solid fa-rotate-left me-1"></i> Clear Filters</a>
         {% else %}
         <a href="/post-job" class="btn btn-primary"><i class="fa-solid fa-plus me-1"></i> Post a Job</a>

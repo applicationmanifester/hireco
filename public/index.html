@@ -5336,6 +5336,16 @@
 
   <!-- Global JavaScript -->
   <script>
+    // Global Safe Escaping Utilities
+    function escapeAttr(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+    function cleanDescText(s) {
+      if (!s) return '';
+      return String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
     // Theme Management
     (function() {
       const toggle = document.getElementById('theme-toggle');
@@ -5370,9 +5380,17 @@
         applyTheme('light');
       }
 
-      toggle.addEventListener('click', () => {
-        const isCurrentlyDark = html.classList.contains('dark') || html.getAttribute('data-theme') === 'dark';
-        applyTheme(isCurrentlyDark ? 'light' : 'dark');
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const isCurrentlyDark = html.classList.contains('dark') || html.getAttribute('data-theme') === 'dark';
+          applyTheme(isCurrentlyDark ? 'light' : 'dark');
+        });
+      }
+      document.querySelectorAll('.theme-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isCurrentlyDark = html.classList.contains('dark') || html.getAttribute('data-theme') === 'dark';
+          applyTheme(isCurrentlyDark ? 'light' : 'dark');
+        });
       });
 
       // Listen for system theme changes if user hasn't explicitly chosen

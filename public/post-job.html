@@ -135,6 +135,36 @@
 
     <!-- Posting Form Card -->
     <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden p-6 sm:p-10 mb-12">
+            <!-- EJ-05: Quick Role Templates -->
+      <div class="mb-8 p-4 rounded-2xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200/80 dark:border-blue-900/60">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-bold text-blue-900 dark:text-blue-300 flex items-center gap-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles text-blue-600"></i> Auto-Fill Role Template
+          </span>
+          <span class="text-[11px] text-blue-600 dark:text-blue-400 font-medium">Click to pre-populate form</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="applyJobTemplate('backend')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            🚀 Backend Engineer
+          </button>
+          <button type="button" onclick="applyJobTemplate('frontend')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            ⚡ Frontend Engineer
+          </button>
+          <button type="button" onclick="applyJobTemplate('fullstack')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            🛠️ Full Stack Engineer
+          </button>
+          <button type="button" onclick="applyJobTemplate('product')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            🎯 Product Manager
+          </button>
+          <button type="button" onclick="applyJobTemplate('devops')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            ☁️ DevOps / SRE
+          </button>
+          <button type="button" onclick="applyJobTemplate('aiml')" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:text-blue-600 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs transition">
+            🤖 AI / ML Engineer
+          </button>
+        </div>
+      </div>
+
       <form id="post-job-form" onsubmit="submitJob(event)" class="space-y-6">
 
         <!-- Role Core Info -->
@@ -149,7 +179,7 @@
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Job Title <span class="text-rose-500">*</span>
               </label>
-              <input type="text" id="job-title" required placeholder="e.g. Senior Full Stack Engineer (React / Python)"
+              <input type="text" id="job-title" oninput="updateLivePreview()" required placeholder="e.g. Senior Full Stack Engineer (React / Python)"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
 
@@ -158,7 +188,7 @@
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Company Name <span class="text-rose-500">*</span>
               </label>
-              <input type="text" id="job-company" required placeholder="e.g. Acme Tech, Stripe, or Startup Name"
+              <input type="text" id="job-company" oninput="updateLivePreview()" required placeholder="e.g. Acme Tech, Stripe, or Startup Name"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
 
@@ -167,7 +197,7 @@
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Location <span class="text-rose-500">*</span>
               </label>
-              <input type="text" id="job-location" required placeholder="e.g. Bangalore, Mumbai, Remote (India)"
+              <input type="text" id="job-location" oninput="updateLivePreview()" required placeholder="e.g. Bangalore, Mumbai, Remote (India)"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
 
@@ -192,7 +222,7 @@
             <!-- Work Mode -->
             <div>
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Work Mode</label>
-              <select id="job-work-mode" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <select id="job-work-mode" onchange="updateLivePreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="remote">Remote</option>
                 <option value="hybrid">Hybrid</option>
                 <option value="onsite">Onsite</option>
@@ -213,7 +243,56 @@
             <!-- Salary -->
             <div>
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Salary Range (optional)</label>
-              <input type="text" id="job-salary" placeholder="e.g. ₹15–28 LPA or $80k-$120k"
+              <input type="text" id="job-salary" oninput="updateLivePreview()" placeholder="e.g. ₹15–28 LPA or $80k-$120k"
+                     class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <!-- EJ-02: Experience Level -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Experience Level <span class="text-rose-500">*</span></label>
+              <select id="job-experience" onchange="updateLivePreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="Junior (0-2 yrs)">Junior (0-2 yrs)</option>
+                <option value="Mid-Level (2-5 yrs)" selected>Mid-Level (2-5 yrs)</option>
+                <option value="Senior (5-8 yrs)">Senior (5-8 yrs)</option>
+                <option value="Lead / Staff (8+ yrs)">Lead / Staff (8+ yrs)</option>
+                <option value="Intern">Intern / Entry</option>
+              </select>
+            </div>
+
+            <!-- EJ-02: Number of Openings -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Number of Openings</label>
+              <select id="job-openings" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="1" selected>1 Position</option>
+                <option value="2-4">2–4 Positions (Team Hiring)</option>
+                <option value="5+">5+ Positions (Mass Scaling)</option>
+              </select>
+            </div>
+
+            <!-- EJ-02: Visa Sponsorship -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Visa Sponsorship</label>
+              <select id="job-visa" onchange="updateLivePreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="No" selected>No (Direct Work Authorization Required)</option>
+                <option value="Yes">Yes (Visa Sponsorship Available)</option>
+              </select>
+            </div>
+
+            <!-- EJ-02: Equity Range -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Equity / Stock Options (optional)</label>
+              <select id="job-equity" onchange="updateLivePreview()" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="None" selected>None / Cash Only</option>
+                <option value="0.05% - 0.25%">0.05% – 0.25% Equity</option>
+                <option value="0.25% - 1.0%">0.25% – 1.0% Equity</option>
+                <option value="1.0%+">1.0%+ (Founding Team / Exec)</option>
+              </select>
+            </div>
+
+            <!-- EJ-02: Company Website / Domain -->
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Company Website / Domain</label>
+              <input type="text" id="job-company-domain" oninput="updateLivePreview()" placeholder="e.g. acme.com or gitlab.com (Used for official logo and verified portal)"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           </div>
@@ -231,7 +310,7 @@
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                 Key Skills / Tech Stack (comma separated)
               </label>
-              <input type="text" id="job-skills" placeholder="e.g. Python, React, PostgreSQL, Docker, AWS"
+              <input type="text" id="job-skills" oninput="updateLivePreview()" placeholder="e.g. Python, React, PostgreSQL, Docker, AWS"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
 
@@ -265,6 +344,90 @@
               <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Hiring Contact Email (optional)</label>
               <input type="email" id="job-contact-email" placeholder="hiring@company.com"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- EJ-03: Real-Time Live Preview Before Publish -->
+        <div class="pt-4">
+          <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-100 dark:border-slate-800">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i class="fa-solid fa-eye text-purple-600"></i> Live Card Preview
+            </h2>
+            <span class="text-xs text-slate-500 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Updates live as you type
+            </span>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+            <div id="live-preview-card" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-3.5">
+                  <div id="preview-logo-box" class="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center p-1.5 border border-slate-200 dark:border-slate-700 shrink-0">
+                    <span id="preview-initials" class="font-black text-blue-600 text-base">H</span>
+                  </div>
+                  <div>
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span id="preview-company" class="font-bold text-slate-900 dark:text-white text-sm">Your Company Name</span>
+                      <span class="text-blue-500 text-xs" title="Verified Employer"><i class="fa-solid fa-circle-check"></i></span>
+                    </div>
+                    <h3 id="preview-title" class="font-black text-slate-900 dark:text-white text-base mt-0.5">Senior Full Stack Engineer</h3>
+                  </div>
+                </div>
+                <span id="preview-fit-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                  ⚡ 95% Fit
+                </span>
+              </div>
+
+              <!-- Metadata pills -->
+              <div class="flex items-center gap-2 flex-wrap text-xs">
+                <span id="preview-exp-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                  Mid-Level (2-5 yrs)
+                </span>
+                <span id="preview-mode-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                  Remote
+                </span>
+                <span id="preview-location-badge" class="text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                  <i class="fa-solid fa-location-dot text-[10px]"></i> <span id="preview-location-text">Bangalore, India</span>
+                </span>
+                <span id="preview-salary-badge" class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                  <i class="fa-solid fa-money-bill-wave text-[10px]"></i> <span id="preview-salary-text">₹18–28 LPA</span>
+                </span>
+                <span id="preview-visa-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-950 dark:text-purple-300">
+                  Visa Sponsor
+                </span>
+                <span id="preview-equity-badge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                  Equity
+                </span>
+              </div>
+
+              <!-- Skills tags preview -->
+              <div id="preview-skills-container" class="flex flex-wrap gap-1.5 pt-1">
+                <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">React</span>
+                <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">Python</span>
+                <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">AWS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- EJ-05: Distribution Clarity Checklist -->
+        <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-2">
+          <div class="font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <i class="fa-solid fa-share-nodes text-blue-600"></i> Distribution Channels for this Opening
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px] text-slate-600 dark:text-slate-300">
+            <div class="flex items-center gap-1.5">
+              <i class="fa-solid fa-check text-emerald-500"></i>
+              <span>Instant Live Search Indexing</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <i class="fa-solid fa-check text-emerald-500"></i>
+              <span>Community Feed (#WeAreHiring)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <i class="fa-solid fa-check text-emerald-500"></i>
+              <span>Matched Candidate Alerts</span>
             </div>
           </div>
         </div>
@@ -720,7 +883,156 @@ Apply directly: ${payload.url}`,
       }
     }
 
+
+    // EJ-05: Ready-Made Role Templates
+    const JOB_TEMPLATES = {
+      backend: {
+        title: 'Senior Backend Engineer (Python / Distributed Systems)',
+        category: 'engineering',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Senior (5-8 yrs)',
+        salary: '₹28–45 LPA',
+        skills: 'Python, FastAPI, PostgreSQL, Docker, AWS, Redis',
+        description: 'We are seeking an experienced Backend Engineer to design, build, and optimize scalable microservices handling high-concurrency workloads. You will architect robust distributed systems, optimize database query performance, and lead core API integrations.'
+      },
+      frontend: {
+        title: 'Frontend Engineer (React / TypeScript / Next.js)',
+        category: 'engineering',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Mid-Level (2-5 yrs)',
+        salary: '₹18–32 LPA',
+        skills: 'React, TypeScript, Next.js, Tailwind CSS, REST APIs, GraphQL',
+        description: 'We are looking for a skilled Frontend Engineer passionate about crafting pixel-perfect, accessible, and high-performance web applications. You will collaborate closely with product design to build interactive user experiences.'
+      },
+      fullstack: {
+        title: 'Full Stack Engineer (React / Node.js / Cloud)',
+        category: 'engineering',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Mid-Level (2-5 yrs)',
+        salary: '₹22–36 LPA',
+        skills: 'TypeScript, React, Node.js, PostgreSQL, Docker, CI/CD',
+        description: 'Join our agile engineering team to build end-to-end user-facing products. You will work across the modern JavaScript/TypeScript stack from frontend component design to backend database architecture and cloud infrastructure.'
+      },
+      product: {
+        title: 'Senior Technical Product Manager (Platform & Growth)',
+        category: 'product',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Senior (5-8 yrs)',
+        salary: '₹30–50 LPA',
+        skills: 'Product Strategy, Agile / Scrum, SQL, System Architecture, User Research, Roadmapping',
+        description: 'We are hiring a technical Product Manager to drive product strategy, feature prioritization, and engineering execution. You will bridge customer discovery with engineering roadmaps to deliver high-impact platform capabilities.'
+      },
+      devops: {
+        title: 'DevOps & Cloud Infrastructure Engineer',
+        category: 'engineering',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Mid-Level (2-5 yrs)',
+        salary: '₹24–40 LPA',
+        skills: 'Kubernetes, Docker, Terraform, AWS, Prometheus, GitHub Actions',
+        description: 'We are looking for a DevOps Engineer to own our cloud infrastructure, automated CI/CD pipelines, and observability platform. You will implement GitOps practices, multi-region fault tolerance, and cost-effective cloud scaling.'
+      },
+      aiml: {
+        title: 'AI / Machine Learning Engineer (LLMs & RAG)',
+        category: 'data',
+        work_mode: 'remote',
+        job_type: 'full-time',
+        experience: 'Senior (5-8 yrs)',
+        salary: '₹32–55 LPA',
+        skills: 'Python, PyTorch, LangChain, Vector Databases, Transformers, MLOps',
+        description: 'Join our AI team to research, build, and deploy production-grade LLM applications, retrieval-augmented generation pipelines, and agentic workflows. You will optimize inference latency and production model evaluation.'
+      }
+    };
+
+    function applyJobTemplate(type) {
+      const t = JOB_TEMPLATES[type];
+      if (!t) return;
+      document.getElementById('job-title').value = t.title;
+      document.getElementById('job-category').value = t.category;
+      document.getElementById('job-work-mode').value = t.work_mode;
+      document.getElementById('job-type').value = t.job_type;
+      document.getElementById('job-experience').value = t.experience;
+      document.getElementById('job-salary').value = t.salary;
+      document.getElementById('job-skills').value = t.skills;
+      document.getElementById('job-description').value = t.description;
+      updateLivePreview();
+    }
+
+    // EJ-03: Real-Time Live Preview Updating
+    function updateLivePreview() {
+      const title = document.getElementById('job-title').value.trim() || 'Senior Full Stack Engineer';
+      const company = document.getElementById('job-company').value.trim() || 'Your Company Name';
+      const location = document.getElementById('job-location').value.trim() || 'Bangalore, India';
+      const workMode = document.getElementById('job-work-mode').value;
+      const salary = document.getElementById('job-salary').value.trim() || '₹18–28 LPA';
+      const experience = document.getElementById('job-experience').value;
+      const visa = document.getElementById('job-visa').value;
+      const equity = document.getElementById('job-equity').value;
+      const domain = document.getElementById('job-company-domain').value.trim();
+      const rawSkills = document.getElementById('job-skills').value.trim();
+
+      // Update text
+      const pTitle = document.getElementById('preview-title');
+      const pCompany = document.getElementById('preview-company');
+      const pLocation = document.getElementById('preview-location-text');
+      const pSalary = document.getElementById('preview-salary-text');
+      const pExp = document.getElementById('preview-exp-badge');
+      const pMode = document.getElementById('preview-mode-badge');
+      const pVisa = document.getElementById('preview-visa-badge');
+      const pEquity = document.getElementById('preview-equity-badge');
+      const logoBox = document.getElementById('preview-logo-box');
+      const skillsContainer = document.getElementById('preview-skills-container');
+
+      if (pTitle) pTitle.textContent = title;
+      if (pCompany) pCompany.textContent = company;
+      if (pLocation) pLocation.textContent = location;
+      if (pSalary) pSalary.textContent = salary;
+      if (pExp) pExp.textContent = experience;
+      if (pMode) pMode.textContent = workMode.charAt(0).toUpperCase() + workMode.slice(1);
+
+      if (pVisa) {
+        if (visa === 'Yes') {
+          pVisa.classList.remove('hidden');
+        } else {
+          pVisa.classList.add('hidden');
+        }
+      }
+
+      if (pEquity) {
+        if (equity && equity !== 'None') {
+          pEquity.textContent = `Stock: ${equity}`;
+          pEquity.classList.remove('hidden');
+        } else {
+          pEquity.classList.add('hidden');
+        }
+      }
+
+      // Update Logo / Initials
+      const initials = (company.substring(0, 2) || 'H').toUpperCase();
+      if (domain) {
+        const cleanDomain = domain.replace(/^https?:\/\//, '').split('/')[0];
+        logoBox.innerHTML = `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(cleanDomain)}&sz=64" alt="${company}" class="w-full h-full object-contain" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-black text-blue-600 text-base\'>${initials}</span>'">`;
+      } else {
+        logoBox.innerHTML = `<span id="preview-initials" class="font-black text-blue-600 text-base">${initials}</span>`;
+      }
+
+      // Update Skills Pills
+      if (skillsContainer) {
+        const skillsList = rawSkills ? rawSkills.split(',').map(s => s.trim()).filter(Boolean) : ['React', 'Python', 'AWS'];
+        skillsContainer.innerHTML = skillsList.slice(0, 5).map(s => `
+          <span class="px-2 py-0.5 rounded text-[11px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
+            ${s}
+          </span>
+        `).join('');
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+      updateLivePreview();
       checkEmployerAuth();
       const jobs = getEmployerJobs();
       const badge = document.getElementById('tab-dashboard-badge');
