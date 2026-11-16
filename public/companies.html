@@ -385,6 +385,20 @@
       return slugClean ? `${slugClean}.com` : 'tech.com';
     }
 
+    function sanitizeJobApplyUrl(url, company) {
+      if (!url) return '#';
+      let clean = String(url).trim();
+      const compLower = String(company || '').toLowerCase();
+      if (clean.includes('instacart.careers') || compLower === 'instacart') {
+        const m = clean.match(/gh_jid=([0-9]+)/) || clean.match(/\/([0-9]{5,})/);
+        if (m) {
+          return `https://job-boards.greenhouse.io/embed/job_app?for=instacart&token=${m[1]}`;
+        }
+        return 'https://job-boards.greenhouse.io/instacart';
+      }
+      return clean;
+    }
+
     async function loadCompanies() {
       try {
         let jobs = [];
@@ -540,7 +554,7 @@
               <!-- Top Roles -->
               <div class="space-y-1.5 mb-4">
                 ${topJobs.map(j => `
-                  <a href="${j.url || '/'}" target="_blank" rel="noopener" class="text-xs text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 truncate block py-0.5">
+                  <a href="${sanitizeJobApplyUrl(j.url, c.name)}" target="_blank" rel="noopener" class="text-xs text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 truncate block py-0.5">
                     <i class="fa-solid fa-angle-right text-[10px] text-slate-400 mr-1"></i>${j.title}
                   </a>
                 `).join('')}
@@ -734,7 +748,7 @@
               </div>
 
               <div class="shrink-0 flex items-center gap-2">
-                <a href="${j.url || '/'}" target="_blank" rel="noopener" onclick="trackJobApply('${j.id || ''}', '${j.title.replace(/'/g, "\\'")}')"
+                <a href="${sanitizeJobApplyUrl(j.url, c.name)}" target="_blank" rel="noopener" onclick="trackJobApply('${j.id || ''}', '${j.title.replace(/'/g, "\\'")}')"
                    class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition flex items-center gap-1.5">
                   <span>Apply Directly</span>
                   <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>

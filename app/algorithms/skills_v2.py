@@ -489,4 +489,3 @@ def expand_skills_with_related(skills: Set[str], max_expansion: int = 5) -> Set[
                 break
             expanded.add(rel_skill)
     return expanded
-```

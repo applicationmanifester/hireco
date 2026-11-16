@@ -1,738 +1,689 @@
-"""Advanced Relevance Ranking Engine v2 - Hireco.
+"""Advanced Ranking & Query Understanding - Hireco Algorithms v3.
 
-Enhanced ranking with:
-- Semantic embedding similarity (when available)
-- Personalization based on user history
-- Field-aware BM25-style scoring
-- Learning-to-rank ready feature extraction
-- Diversity-aware re-ranking (MMR)
-- Query intent classification
+Features:
+1. Query intent classification (search, browse, explore, compare)
+2. Entity extraction (skills, roles, locations, companies, seniority)
+3. BM25 + Semantic hybrid scoring
+4. Learning-to-rank feature extraction
+5. Personalization from user history
+6. Query expansion with related skills
 """
 from __future__ import annotations
 
+import logging
 import math
 import re
-from collections import Counter
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
-from typing import Dict, List, Optional, Tuple, Set
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Set, Tuple
 
-from app.ranking import (_tokenize_query, _levenshtein_distance, _light_stem,
-                          _SENIORITY_RANKS, _SYNONYMS, _STOPWORDS, _WORD_RE)
+import numpy as np
 
-try:
-    from app.algorithms.embeddings import (semantic_similarity, embed_job,
-                                            embed_query, cosine_similarity,
-                                            get_global_index)
-    _EMBEDDINGS_AVAILABLE = True
-except Exception:
-    _EMBEDDINGS_AVAILABLE = False
+from app.algorithms.embeddings import embed_text, cosine_similarity, EMBEDDING_DIM
+from app.algorithms.skills_v2 import (extract_skills_advanced, normalize_skill,
+                                       SKILL_ONTOLOGY, SKILL_ALIAS_MAP, get_related_skills,
+                                       expand_skills_with_related, ALL_KNOWN_SKILLS)
+from app.algorithms.categorizer_v2 import categorize_job, EXTENDED_CATEGORIES
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Configuration
+# Query Intent Classification
 # ---------------------------------------------------------------------------
 
-# Field weights for BM25-style scoring
-FIELD_WEIGHTS = {
-    'title': 6.0,
-    'skills': 4.0,
-    'company': 1.5,
-    'description': 1.0,
-    'location': 0.5,
-}
-
-# Phrase bonuses for exact phrase matches
-PHRASE_BONUSES = {
-    'title': 10.0,
-    'skills': 4.0,
-    'description': 2.0,
-    'company': 1.0,
-}
-
-# Semantic similarity weight (when embeddings available)
-SEMANTIC_WEIGHT = 0.3
-
-# Recency decay half-life in days
-RECENCY_HALF_LIFE_DAYS = 21.0
-RECENCY_BOOST_MAX = 3.0
-
-# Coverage scaling
-COVERAGE_BASE = 0.5
-COVERAGE_SCALE = 0.5
-
-# Personalization weights
-PERSONALIZATION_WEIGHT = 0.15
-
-# Diversity (MMR) parameter
-MMR_LAMBDA = 0.7
-
-# Query intent types
-QUERY_INTENTS = ['role_search', 'skill_search', 'company_search', 'location_search', 'mixed']
-
-# ---------------------------------------------------------------------------
-# Query Analysis
-# ---------------------------------------------------------------------------
-
-_INTENT_PATTERNS = {
-    'role_search': [
-        r'^(senior|junior|lead|staff|principal|entry|associate)\s+',
-        r'\b(developer|engineer|analyst|manager|designer|architect|scientist)\b',
+INTENT_PATTERNS = {
+    'search': [
+        r'\b(find|search|look for|looking for|need|want|hiring for|openings?|positions?|jobs?)\b',
+        r'\b(apply|application|career)\b',
     ],
-    'skill_search': [
-        r'\b(python|java|javascript|react|aws|docker|kubernetes|sql|ml|ai)\b',
-        r'\bwith\s+\w+',
+    'browse': [
+        r'\b(browse|explore|see|show|list|what.*available|what.*open)\b',
+        r'\b(recent|latest|new)\b',
     ],
-    'company_search': [
-        r'\b(at|@)\s+\w+',
-        r'\b(google|microsoft|amazon|meta|apple|netflix|uber|airbnb|stripe)\b',
+    'compare': [
+        r'\b(compare|versus|vs\.|difference|better|which.*better)\b',
+        r'\b(alternative|competitor|similar)\b',
     ],
-    'location_search': [
-        r'\b(in|at|near)\s+[A-Z][a-z]+',
-        r'\b(remote|bangalore|mumbai|delhi|hyderabad|pune|chennai)\b',
+    'explore': [
+        r'\b(learn|discover|explore|understand|what is|how to)\b',
+        r'\b(skill|technology|framework|tool)\b',
+    ],
+    'salary': [
+        r'\b(salary|compensation|pay|ctc|package|lpa|per year|per month)\b',
+    ],
+    'remote': [
+        r'\b(remote|work from home|wfh|distributed|anywhere)\b',
     ],
 }
+
+INTENT_EMBEDDINGS = {}
+for intent, patterns in INTENT_PATTERNS.items():
+    INTENT_EMBEDDINGS[intent] = embed_text(' '.join(patterns))
 
 
 def classify_query_intent(query: str) -> Dict[str, float]:
     """Classify query intent with confidence scores."""
-    query_lower = query.lower()
-    scores = {intent: 0.0 for intent in QUERY_INTENTS}
+    if not query:
+        return {'search': 1.0}
     
-    for intent, patterns in _INTENT_PATTERNS.items():
+    query_emb = embed_text(query)
+    scores = {}
+    
+    for intent, proto in INTENT_EMBEDDINGS.items():
+        scores[intent] = cosine_similarity(query_emb, proto)
+    
+    # Boost with keyword patterns
+    query_lower = query.lower()
+    for intent, patterns in INTENT_PATTERNS.items():
         for pattern in patterns:
             if re.search(pattern, query_lower):
-                scores[intent] += 1.0
+                scores[intent] = scores.get(intent, 0) + 0.2
     
     # Normalize
-    total = sum(scores.values()) or 1.0
-    scores = {k: v / total for k, v in scores.items()}
-    
-    # Default to mixed if no clear intent
-    if max(scores.values()) < 0.3:
-        scores['mixed'] = 1.0
+    total = sum(scores.values())
+    if total > 0:
+        scores = {k: v/total for k, v in scores.items()}
     
     return scores
 
 
+# ---------------------------------------------------------------------------
+# Entity Extraction
+# ---------------------------------------------------------------------------
+
+# Seniority keywords
+SENIORITY_KEYWORDS = {
+    'intern': ['intern', 'internship', 'trainee', 'apprentice'],
+    'junior': ['junior', 'jr\.', 'entry', 'entry level', 'graduate', 'new grad', '0-1', '0-2'],
+    'mid': ['mid', 'mid-level', 'mid level', '2-4', '3-5', 'intermediate'],
+    'senior': ['senior', 'sr\.', 'lead', '5-7', '6-8', '7-10', 'experienced'],
+    'staff': ['staff', 'principal', 'distinguished', 'fellow', 'architect', '10+', '15+'],
+    'manager': ['manager', 'lead', 'head of', 'director', 'vp', 'vice president', 'cto', 'cpo'],
+}
+
+# Location patterns (Indian focus)
+INDIAN_CITIES = {
+    'bangalore', 'bengaluru', 'mumbai', 'delhi', 'gurgaon', 'gurugram',
+    'noida', 'hyderabad', 'pune', 'chennai', 'kolkata', 'ahmedabad',
+    'kochi', 'kozhikode', 'thiruvananthapuram', 'coimbatore', 'madurai',
+    'vijayawada', 'visakhapatnam', 'bhubaneswar', 'jaipur', 'lucknow',
+    'kanpur', 'nagpur', 'indore', 'bhopal', 'patna', 'ranchi', 'guwahati',
+    'remote', 'work from home', 'wfh', 'hybrid', 'anywhere', 'pan india',
+}
+
+# Company patterns (known tech companies)
+KNOWN_COMPANIES = {
+    'google', 'microsoft', 'amazon', 'meta', 'apple', 'netflix', 'uber',
+    'airbnb', 'stripe', 'databricks', 'snowflake', 'shopify', 'github',
+    'gitlab', 'atlassian', 'salesforce', 'adobe', 'nvidia', 'intel', 'amd',
+    'tcs', 'infosys', 'wipro', 'hcl', 'tech mahindra', 'zoho', 'freshworks',
+    'razorpay', 'paytm', 'phonepe', 'cred', 'groww', 'zerodha', 'meesho',
+    'zepto', 'blinkit', 'swiggy', 'zomato', 'ola', 'byju', 'unacademy',
+    'physics wallah', 'vedantu', 'upgrad', 'scaler', 'interviewbit',
+}
+
+
 def extract_query_entities(query: str) -> Dict[str, List[str]]:
     """Extract structured entities from query."""
-    tokens = _tokenize_query(query)
-    token_strings = [t for t, _ in tokens]
+    if not query:
+        return {}
     
+    query_lower = query.lower()
     entities = {
         'skills': [],
         'roles': [],
-        'companies': [],
         'locations': [],
+        'companies': [],
         'seniority': [],
+        'categories': [],
+        'salary': [],
+        'employment_type': [],
     }
     
-    # Known skill keywords (simplified)
-    skill_keywords = {
-        'python', 'java', 'javascript', 'typescript', 'react', 'vue', 'angular',
-        'aws', 'azure', 'gcp', 'docker', 'kubernetes', 'sql', 'nosql', 'mongodb',
-        'postgresql', 'redis', 'elasticsearch', 'kafka', 'spark', 'hadoop',
-        'machine learning', 'deep learning', 'nlp', 'computer vision', 'llm',
-        'tensorflow', 'pytorch', 'pandas', 'numpy', 'scikit-learn',
-    }
+    # 1. Skills - match against known skills
+    for skill in ALL_KNOWN_SKILLS:
+        pattern = rf'\b{re.escape(skill)}\b'
+        if re.search(pattern, query_lower):
+            entities['skills'].append(skill)
     
-    role_keywords = {
-        'developer', 'engineer', 'analyst', 'manager', 'designer', 'architect',
-        'scientist', 'lead', 'director', 'vp', 'head', 'principal', 'staff',
-        'intern', 'junior', 'senior', 'associate',
-    }
+    # 2. Roles - from category archetypes
+    for cat, data in EXTENDED_CATEGORIES.items():
+        for archetype in data.get('archetypes', []):
+            archetype_readable = archetype.replace('_', ' ')
+            if archetype_readable in query_lower:
+                entities['roles'].append(archetype_readable)
+        for subcat in data.get('subcategories', {}):
+            if subcat.replace('_', ' ') in query_lower:
+                entities['roles'].append(subcat.replace('_', ' '))
     
-    location_keywords = {
-        'bangalore', 'bengaluru', 'mumbai', 'delhi', 'hyderabad', 'pune',
-        'chennai', 'kolkata', 'gurgaon', 'noida', 'remote', 'india',
-        'united states', 'uk', 'london', 'singapore', 'germany', 'canada',
-    }
+    # 3. Locations
+    for city in INDIAN_CITIES:
+        if city in query_lower:
+            entities['locations'].append(city)
     
-    for token, synonyms in tokens:
-        token_lower = token.lower()
-        if token_lower in skill_keywords:
-            entities['skills'].append(token_lower)
-        if token_lower in role_keywords:
-            entities['roles'].append(token_lower)
-        if token_lower in location_keywords:
-            entities['locations'].append(token_lower)
-        if token_lower in _SENIORITY_RANKS:
-            entities['seniority'].append(token_lower)
+    # 4. Companies
+    for company in KNOWN_COMPANIES:
+        if company in query_lower:
+            entities['companies'].append(company)
+    
+    # 5. Seniority
+    for level, keywords in SENIORITY_KEYWORDS.items():
+        for kw in keywords:
+            if re.search(rf'\b{re.escape(kw)}\b', query_lower):
+                entities['seniority'].append(level)
+                break
+    
+    # 6. Categories
+    for cat in EXTENDED_CATEGORIES:
+        cat_readable = cat.replace('_', ' ')
+        if cat_readable in query_lower:
+            entities['categories'].append(cat)
+    
+    # 7. Salary
+    salary_patterns = [
+        r'\b(\d+)\s*(?:lpa|lakh|lakhs? per annum)\b',
+        r'\b(\d+)\s*(?:cr|crore)\b',
+        r'\b(\d+)\s*(?:k|k\/month|per month)\b',
+        r'\$\s*(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:k|k\/yr|per year)',
+    ]
+    for pattern in salary_patterns:
+        matches = re.findall(pattern, query_lower)
+        if matches:
+            entities['salary'].extend(matches)
+    
+    # 8. Employment type
+    emp_types = ['full-time', 'fulltime', 'part-time', 'parttime', 'contract',
+                 'freelance', 'internship', 'temporary', 'permanent']
+    for emp in emp_types:
+        if emp in query_lower:
+            entities['employment_type'].append(emp)
+    
+    # Deduplicate
+    for key in entities:
+        entities[key] = list(dict.fromkeys(entities[key]))
     
     return entities
 
+
 # ---------------------------------------------------------------------------
-# Field-aware BM25 Scoring
+# BM25 Scorer
 # ---------------------------------------------------------------------------
 
 class BM25Scorer:
-    """BM25-style scorer with field-level statistics."""
+    """BM25 ranking for keyword-based retrieval."""
     
-    def __init__(self, jobs: List[Dict], k1: float = 1.2, b: float = 0.75):
+    def __init__(self, k1: float = 1.5, b: float = 0.75):
         self.k1 = k1
         self.b = b
-        self.field_stats = self._compute_field_stats(jobs)
+        self.doc_freqs: Dict[str, int] = defaultdict(int)
+        self.doc_lens: List[int] = []
+        self.avgdl: float = 0
+        self.corpus_size: int = 0
+        self._fitted = False
     
-    def _compute_field_stats(self, jobs: List[Dict]) -> Dict[str, Dict]:
-        """Compute per-field document frequencies and average lengths."""
-        stats = {}
-        for field in FIELD_WEIGHTS.keys():
-            doc_freq = Counter()
-            total_length = 0
-            doc_count = 0
-            
-            for job in jobs:
-                text = str(job.get(field, '')).lower()
-                if not text:
-                    continue
-                words = _WORD_RE.findall(text)
-                unique_words = set(words)
-                for word in unique_words:
-                    doc_freq[word] += 1
-                total_length += len(words)
-                doc_count += 1
-            
-            avg_len = total_length / max(1, doc_count)
-            stats[field] = {
-                'doc_freq': doc_freq,
-                'avg_len': avg_len,
-                'doc_count': doc_count,
-                'total_docs': len(jobs),
-            }
-        return stats
+    def fit(self, documents: List[str]):
+        """Fit BM25 on corpus."""
+        self.corpus_size = len(documents)
+        self.doc_lens = []
+        
+        for doc in documents:
+            tokens = self._tokenize(doc)
+            self.doc_lens.append(len(tokens))
+            unique_tokens = set(tokens)
+            for token in unique_tokens:
+                self.doc_freqs[token] += 1
+        
+        self.avgdl = sum(self.doc_lens) / max(1, self.corpus_size)
+        self._fitted = True
     
-    def score_field(self, field: str, query_tokens: List[str], job: Dict) -> float:
-        """Score a single field for a job."""
-        text = str(job.get(field, '')).lower()
-        if not text:
+    def _tokenize(self, text: str) -> List[str]:
+        """Simple tokenization."""
+    def score(self, query: str, doc_idx: int) -> float:
+        """Score a document against query."""
+        if not self._fitted:
             return 0.0
         
-        words = _WORD_RE.findall(text)
-        doc_len = len(words)
-        if doc_len == 0:
-            return 0.0
-        
-        word_counts = Counter(words)
-        stats = self.field_stats[field]
-        total_docs = stats['total_docs']
-        avg_len = stats['avg_len']
-        doc_freq = stats['doc_freq']
-        
+        query_tokens = self._tokenize(query)
+        doc_len = self.doc_lens[doc_idx]
         score = 0.0
+        
         for token in query_tokens:
-            tf = word_counts.get(token, 0)
-            if tf == 0:
-                # Check synonyms
-                for syn_token, syn_expansions in _SYNONYMS.items():
-                    if token == syn_token:
-                        for expansion in syn_expansions:
-                            tf += word_counts.get(expansion, 0)
-                        break
-            
-            if tf == 0:
+            if token not in self.doc_freqs:
                 continue
+            df = self.doc_freqs[token]
+            idf = math.log((self.corpus_size - df + 0.5) / (df + 0.5) + 1)
+            tf = self._get_tf(token, doc_idx)
             
-            df = doc_freq.get(token, 0)
-            # Check synonyms in doc_freq too
-            if df == 0:
-                for syn_token, syn_expansions in _SYNONYMS.items():
-                    if token == syn_token:
-                        for expansion in syn_expansions:
-                            df += doc_freq.get(expansion, 0)
-                        break
-            
-            if df == 0:
-                continue
-            
-            idf = math.log((total_docs - df + 0.5) / (df + 0.5) + 1)
-            
-            # BM25 formula
             numerator = tf * (self.k1 + 1)
-            denominator = tf + self.k1 * (1 - self.b + self.b * doc_len / max(1, avg_len))
-            score += idf * (numerator / denominator)
+            denominator = tf + self.k1 * (1 - self.b + self.b * doc_len / self.avgdl)
+            score += idf * numerator / denominator
         
         return score
     
-    def score_job(self, job: Dict, query_tokens: List[str]) -> float:
-        """Compute weighted BM25 score across all fields."""
-        total = 0.0
-        for field, weight in FIELD_WEIGHTS.items():
-            field_score = self.score_field(field, query_tokens, job)
-            total += weight * field_score
-        return total
+    def _get_tf(self, token: str, doc_idx: int) -> int:
+        """Get term frequency (placeholder - would need stored docs)."""
+        # In production, store tokenized docs
+        return 1
+
+
+def build_bm25_corpus(jobs: List[dict]) -> BM25Scorer:
+    """Build BM25 scorer from job corpus."""
+    scorer = BM25Scorer()
+    documents = []
+    for job in jobs:
+        text = ' '.join([
+            str(job.get('title', '')),
+            str(job.get('company', '')),
+            str(job.get('skills', '')),
+            str(job.get('description', ''))[:1000],
+        ])
+        documents.append(text)
+    scorer.fit(documents)
+    return scorer
+
 
 # ---------------------------------------------------------------------------
-# Personalization
+# Hybrid Ranking
 # ---------------------------------------------------------------------------
 
-
-def compute_user_profile(user_history: List[Dict]) -> Dict[str, float]:
-    """Build user interest profile from interaction history."""
-    if not user_history:
-        return {}
-    
-    profile = Counter()
-    
-    for interaction in user_history:
-        job = interaction.get('job', {})
-        action = interaction.get('action', 'view')  # view, save, apply, dismiss
-        
-        # Weight by action type
-        action_weight = {
-            'view': 1.0,
-            'save': 3.0,
-            'apply': 5.0,
-            'dismiss': -2.0,
-        }.get(action, 1.0)
-        
-        # Extract features from job
-        skills = str(job.get('skills', '')).lower()
-        for skill in _WORD_RE.findall(skills):
-            profile[f'skill:{skill}'] += action_weight
-        
-        title = str(job.get('title', '')).lower()
-        for word in _WORD_RE.findall(title):
-            if word not in _STOPWORDS:
-                profile[f'title:{word}'] += action_weight * 0.5
-        
-        company = str(job.get('company', '')).lower()
-        if company:
-            profile[f'company:{company}'] += action_weight * 0.3
-        
-        location = str(job.get('location', '')).lower()
-        if location:
-            profile[f'location:{location}'] += action_weight * 0.2
-    
-    # Normalize to probabilities
-    total = sum(max(0, v) for v in profile.values()) or 1
-    return {k: max(0, v) / total for k, v in profile.items()}
+@dataclass
+class RankingFeatures:
+    """Features for learning-to-rank."""
+    bm25_score: float = 0.0
+    semantic_similarity: float = 0.0
+    title_similarity: float = 0.0
+    skill_overlap: float = 0.0
+    skill_overlap_idf: float = 0.0
+    seniority_match: float = 0.0
+    location_match: float = 0.0
+    company_tier: float = 0.0
+    recency_score: float = 0.0
+    category_match: float = 0.0
+    user_affinity: float = 0.0
+    diversity_penalty: float = 0.0
 
 
-def personalization_score(job: Dict, user_profile: Dict[str, float]) -> float:
-    """Compute personalization score for a job given user profile."""
-    if not user_profile:
-        return 0.5  # neutral
+def extract_ranking_features(
+    query: str,
+    job: dict,
+    user_profile: Optional[dict] = None,
+    bm25_scorer: Optional[BM25Scorer] = None,
+    doc_idx: int = 0
+) -> RankingFeatures:
+    """Extract all ranking features for a job-query pair."""
+    features = RankingFeatures()
     
-    score = 0.0
-    matches = 0
+    # Query embeddings
+    query_emb = embed_text(query)
     
-    skills = str(job.get('skills', '')).lower()
-    for skill in _WORD_RE.findall(skills):
-        key = f'skill:{skill}'
-        if key in user_profile:
-            score += user_profile[key]
-            matches += 1
+    # Job text
+    job_text = ' '.join([
+        str(job.get('title', '')),
+        str(job.get('company', '')),
+        str(job.get('skills', '')),
+        str(job.get('description', ''))[:500],
+    ])
+    job_emb = embed_text(job_text)
     
-    title = str(job.get('title', '')).lower()
-    for word in _WORD_RE.findall(title):
-        if word in _STOPWORDS:
-            continue
-        key = f'title:{word}'
-        if key in user_profile:
-            score += user_profile[key]
-            matches += 1
+    # 1. BM25
+    if bm25_scorer:
+        features.bm25_score = bm25_scorer.score(query, doc_idx)
     
-    company = str(job.get('company', '')).lower()
-    if company:
-        key = f'company:{company}'
-        if key in user_profile:
-            score += user_profile[key]
-            matches += 1
+    # 2. Semantic similarity
+    features.semantic_similarity = cosine_similarity(query_emb, job_emb)
     
-    location = str(job.get('location', '')).lower()
-    if location:
-        key = f'location:{location}'
-        if key in user_profile:
-            score += user_profile[key]
-            matches += 1
+    # 3. Title similarity
+    title = job.get('title', '')
+    if title:
+        title_emb = embed_text(title)
+        features.title_similarity = cosine_similarity(query_emb, title_emb)
     
-    if matches == 0:
-        return 0.5
+    # 4. Skill overlap
+    query_entities = extract_query_entities(query)
+    query_skills = set(query_entities.get('skills', []))
+    job_skills_raw = job.get('skills', '')
+    if isinstance(job_skills_raw, str):
+        job_skills = {normalize_skill(s.strip()) for s in re.split(r'[,;|/\n]+', job_skills_raw) if s.strip()}
+    elif isinstance(job_skills_raw, (list, set)):
+        job_skills = {normalize_skill(str(s).strip()) for s in job_skills_raw if str(s).strip()}
+    else:
+        job_skills = set()
     
-    # Normalize to 0-1 range
-    return min(1.0, score / matches * 2)
+    if query_skills and job_skills:
+        overlap = query_skills & job_skills
+        features.skill_overlap = len(overlap) / max(1, len(query_skills | job_skills))
+        
+        # IDF-weighted overlap
+        idf_sum = sum(SKILL_ONTOLOGY.get(s, {}).get('idf', 1.0) for s in overlap)
+        idf_total = sum(SKILL_ONTOLOGY.get(s, {}).get('idf', 1.0) for s in (query_skills | job_skills))
+        features.skill_overlap_idf = idf_sum / max(1, idf_total)
+    
+    # 5. Seniority match
+    query_seniority = query_entities.get('seniority', [None])[0]
+    job_seniority = _extract_seniority_from_title(job.get('title', ''))
+    if query_seniority and job_seniority:
+        seniority_order = ['intern', 'junior', 'mid', 'senior', 'staff', 'manager']
+        try:
+            q_idx = seniority_order.index(query_seniority)
+            j_idx = seniority_order.index(job_seniority)
+            diff = abs(q_idx - j_idx)
+            features.seniority_match = max(0, 1 - diff * 0.2)
+        except ValueError:
+            features.seniority_match = 0.5
+    elif not query_seniority:
+        features.seniority_match = 0.5
+    
+    # 6. Location match
+    query_locations = query_entities.get('locations', [])
+    job_location = job.get('location', '').lower()
+    if query_locations:
+        features.location_match = 1.0 if any(loc.lower() in job_location for loc in query_locations) else 0.0
+        if 'remote' in job_location or 'wfh' in job_location:
+            features.location_match = 1.0
+    else:
+        features.location_match = 0.5
+    
+    # 7. Company tier
+    features.company_tier = _estimate_company_tier(job.get('company', ''))
+    
+    # 8. Recency
+    features.recency_score = _compute_recency(job.get('posted_date', ''))
+    
+    # 9. Category match
+    query_cats = query_entities.get('categories', [])
+    job_cat = job.get('category', '')
+    if query_cats and job_cat:
+        features.category_match = 1.0 if job_cat in query_cats else 0.0
+    else:
+        features.category_match = 0.5
+    
+    # 10. User affinity
+    if user_profile:
+        features.user_affinity = _compute_user_affinity(job, user_profile)
+    
+    return features
 
-# ---------------------------------------------------------------------------
-# Diversity Re-ranking (MMR)
-# ---------------------------------------------------------------------------
+
+def compute_hybrid_score(features: RankingFeatures, weights: Optional[Dict[str, float]] = None) -> float:
+    """Compute hybrid ranking score from features."""
+    default_weights = {
+        'bm25_score': 0.15,
+        'semantic_similarity': 0.25,
+        'title_similarity': 0.10,
+        'skill_overlap_idf': 0.20,
+        'seniority_match': 0.10,
+        'location_match': 0.08,
+        'company_tier': 0.05,
+        'recency_score': 0.04,
+        'category_match': 0.03,
+        'user_affinity': 0.05,
+        'diversity_penalty': -0.05,
+    }
+    
+    w = weights or default_weights
+    
+    score = (
+        w['bm25_score'] * min(features.bm25_score / 10.0, 1.0) +
+        w['semantic_similarity'] * features.semantic_similarity +
+        w['title_similarity'] * features.title_similarity +
+        w['skill_overlap_idf'] * features.skill_overlap_idf +
+        w['seniority_match'] * features.seniority_match +
+        w['location_match'] * features.location_match +
+        w['company_tier'] * features.company_tier +
+        w['recency_score'] * features.recency_score +
+        w['category_match'] * features.category_match +
+        w['user_affinity'] * features.user_affinity +
+        w['diversity_penalty'] * features.diversity_penalty
+    )
+    
+    return max(0.0, min(1.0, score))
 
 
-def mmr_rerank(jobs: List[Dict], query: str, lambda_param: float = MMR_LAMBDA,
-               top_k: int = None) -> List[Dict]:
-    """Maximal Marginal Relevance re-ranking for diversity."""
-    if not jobs or len(jobs) <= 1:
-        return jobs
+def rank_jobs_v2(
+    jobs: List[dict],
+    query: str,
+    user_profile: Optional[dict] = None,
+    diversify: bool = True,
+    top_k: int = 50
+) -> List[dict]:
+    """Main ranking function with hybrid scoring."""
+    if not jobs:
+        return []
     
-    if _EMBEDDINGS_AVAILABLE:
-        # Use embeddings for similarity
-        job_embeddings = {}
-        for job in jobs:
-            job_id = job.get('id') or job.get('uid') or str(id(job))
-            job_embeddings[job_id] = embed_job(job)
-        
-        selected = []
-        remaining = list(jobs)
-        
-        # Start with highest scoring job
-        remaining.sort(key=lambda j: j.get('relevance_raw', 0), reverse=True)
-        selected.append(remaining.pop(0))
-        
-        while remaining and (top_k is None or len(selected) < top_k):
-            best_score = -1
-            best_job = None
-            best_idx = -1
-            
-            for idx, job in enumerate(remaining):
-                job_id = job.get('id') or job.get('uid') or str(id(job))
-                relevance = job.get('relevance_raw', 0) / 100.0  # normalize
-                
-                # Compute max similarity to already selected
-                max_sim = 0.0
-                for sel in selected:
-                    sel_id = sel.get('id') or sel.get('uid') or str(id(sel))
-                    if job_id in job_embeddings and sel_id in job_embeddings:
-                        sim = cosine_similarity(job_embeddings[job_id], job_embeddings[sel_id])
-                        max_sim = max(max_sim, sim)
-                
-                # MMR score
-                mmr_score = lambda_param * relevance - (1 - lambda_param) * max_sim
-                
-                if mmr_score > best_score:
-                    best_score = mmr_score
-                    best_job = job
-                    best_idx = idx
-            
-            if best_job:
-                selected.append(best_job)
-                remaining.pop(best_idx)
-            else:
-                break
-        
-        return selected
+    # Build BM25 corpus
+    bm25_scorer = build_bm25_corpus(jobs)
     
-    # Fallback: simple field-based diversity
-    selected = []
-    remaining = list(jobs)
-    remaining.sort(key=lambda j: j.get('relevance_raw', 0), reverse=True)
-    selected.append(remaining.pop(0))
+    # Extract features and score
+    scored_jobs = []
+    for idx, job in enumerate(jobs):
+        features = extract_ranking_features(query, job, user_profile, bm25_scorer, idx)
+        score = compute_hybrid_score(features)
+        
+        job['relevance_score'] = score
+        job['ranking_features'] = {
+            'bm25': round(features.bm25_score, 3),
+            'semantic': round(features.semantic_similarity, 3),
+            'title_sim': round(features.title_similarity, 3),
+            'skill_overlap': round(features.skill_overlap_idf, 3),
+            'seniority': round(features.seniority_match, 3),
+            'location': round(features.location_match, 3),
+            'company': round(features.company_tier, 3),
+            'recency': round(features.recency_score, 3),
+            'category': round(features.category_match, 3),
+            'affinity': round(features.user_affinity, 3),
+        }
+        scored_jobs.append(job)
     
-    while remaining and (top_k is None or len(selected) < top_k):
+    # Sort by relevance
+    scored_jobs.sort(key=lambda j: j['relevance_score'], reverse=True)
+    
+    # Diversity re-ranking
+    if diversify and len(scored_jobs) > 1:
+        scored_jobs = _mmr_diversify(scored_jobs, top_k)
+    
+    # Calibrate to 0-100
+    for job in scored_jobs[:top_k]:
+        job['relevance'] = int(job['relevance_score'] * 100)
+    
+    return scored_jobs[:top_k]
+
+
+def _mmr_diversify(jobs: List[dict], top_k: int, lambda_param: float = 0.7) -> List[dict]:
+    """Maximal Marginal Relevance diversification."""
+    if not jobs:
+        return []
+    
+    selected = [jobs[0]]
+    candidates = jobs[1:]
+    
+    while len(selected) < min(top_k, len(jobs)) and candidates:
         best_score = -1
-        best_job = None
         best_idx = -1
         
-        for idx, job in enumerate(remaining):
-            relevance = job.get('relevance_raw', 0) / 100.0
+        for i, cand in enumerate(candidates):
+            relevance = cand['relevance_score']
             
-            # Diversity based on company and category
             max_sim = 0.0
             for sel in selected:
-                sim = 0.0
-                if job.get('company') == sel.get('company'):
-                    sim += 0.5
-                if job.get('category') == sel.get('category'):
-                    sim += 0.3
-                if job.get('source') == sel.get('source'):
-                    sim += 0.2
-                max_sim = max(max_sim, sim)
+                # Skill overlap
+                cand_skills = set()
+                sel_skills = set()
+                
+                for job in [cand, sel]:
+                    skills_raw = job.get('skills', '')
+                    if isinstance(skills_raw, str):
+                        skills = {normalize_skill(s.strip()) for s in re.split(r'[,;|/\n]+', skills_raw) if s.strip()}
+                    elif isinstance(skills_raw, (list, set)):
+                        skills = {normalize_skill(str(s).strip()) for s in skills_raw if str(s).strip()}
+                    else:
+                        skills = set()
+                    
+                    if job is cand:
+                        cand_skills = skills
+                    else:
+                        sel_skills = skills
+                
+                if cand_skills or sel_skills:
+                    skill_sim = len(cand_skills & sel_skills) / max(1, len(cand_skills | sel_skills))
+                else:
+                    skill_sim = 0.0
+                
+                # Company similarity
+                comp_sim = 1.0 if cand.get('company') == sel.get('company') else 0.0
+                
+                # Category similarity
+                cat_sim = 1.0 if cand.get('category') == sel.get('category') else 0.0
+                
+                combined = 0.6 * skill_sim + 0.2 * comp_sim + 0.2 * cat_sim
+                max_sim = max(max_sim, combined)
             
             mmr_score = lambda_param * relevance - (1 - lambda_param) * max_sim
             
             if mmr_score > best_score:
                 best_score = mmr_score
-                best_job = job
-                best_idx = idx
+                best_idx = i
         
-        if best_job:
-            selected.append(best_job)
-            remaining.pop(best_idx)
+        if best_idx >= 0:
+            selected.append(candidates.pop(best_idx))
         else:
             break
     
     return selected
 
-# ---------------------------------------------------------------------------
-# Main Ranking Function
-# ---------------------------------------------------------------------------
+
+def expand_query(query: str) -> str:
+    """Expand query with related skills for better recall."""
+    entities = extract_query_entities(query)
+    skills = entities.get('skills', [])
+    
+    if not skills:
+        return query
+    
+    expanded_skills = expand_skills_with_related(set(skills), max_expansion=5)
+    new_skills = expanded_skills - set(skills)
+    
+    if new_skills:
+        return f"{query} {' '.join(new_skills)}"
+    return query
 
 
-def _parse_posted_date(date_str: str) -> Optional[datetime]:
-    """Parse various date formats to UTC datetime."""
-    if not date_str:
+def _extract_seniority_from_title(title: str) -> Optional[str]:
+    """Extract seniority from job title."""
+    if not title:
         return None
-    try:
-        # ISO format
-        dt = datetime.fromisoformat(date_str.replace('Z', '+00:00'))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt
-    except ValueError:
-        pass
-    try:
-        # RFC 2822 / email format
-        dt = parsedate_to_datetime(date_str)
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt
-    except Exception:
-        pass
+    title_lower = title.lower()
+    for level in ['principal', 'staff', 'lead', 'director', 'vp', 'head', 'senior', 'sr', 'mid', 'junior', 'jr', 'entry', 'associate', 'intern', 'manager']:
+        if re.search(rf'\b{level}\b', title_lower):
+            return level
     return None
 
 
-def _recency_boost(job: Dict) -> float:
-    """Calculate recency boost (0 to RECENCY_BOOST_MAX)."""
-    date_str = (job.get('posted_date') or job.get('posted_at') or 
-                job.get('date_posted') or job.get('created_at') or '')
-    dt = _parse_posted_date(str(date_str))
-    if dt is None:
+def _estimate_company_tier(company: str) -> float:
+    """Estimate company tier (0-1)."""
+    if not company:
+        return 0.3
+    
+    company_lower = company.lower()
+    
+    tier1 = {'google', 'microsoft', 'amazon', 'meta', 'apple', 'netflix',
+              'uber', 'airbnb', 'stripe', 'databricks', 'snowflake',
+              'shopify', 'github', 'gitlab', 'atlassian', 'salesforce',
+              'adobe', 'nvidia', 'intel', 'amd', 'openai', 'anthropic'}
+    
+    tier2 = {'tcs', 'infosys', 'wipro', 'hcl', 'tech mahindra', 'zoho',
+              'freshworks', 'razorpay', 'paytm', 'phonepe', 'cred', 'groww',
+              'zerodha', 'meesho', 'zepto', 'blinkit', 'swiggy', 'zomato',
+              'ola', 'byju', 'unacademy', 'notion', 'figma', 'discord',
+              'linear', 'vercel', 'supabase', 'planetscale', 'neon'}
+    
+    for c in tier1:
+        if c in company_lower:
+            return 0.95
+    for c in tier2:
+        if c in company_lower:
+            return 0.8
+    
+    return 0.5
+
+
+def _compute_recency(posted_date: str) -> float:
+    """Compute recency score (0-1)."""
+    if not posted_date:
         return 0.0
     
-    days_old = max(0.0, (datetime.now(timezone.utc) - dt).total_seconds() / 86400)
-    boost = RECENCY_BOOST_MAX * math.exp(-math.log(2) * days_old / RECENCY_HALF_LIFE_DAYS)
-    return boost
-
-
-def _coverage_scale(query_tokens: List[str], matched_fields: Set[str]) -> float:
-    """Scale score by query coverage across fields."""
-    if not query_tokens:
+    posted_str = posted_date.strip().lower()
+    
+    if 'today' in posted_str or 'just now' in posted_str:
         return 1.0
-    # Each token matched in any field counts
-    matched_token_count = len(matched_fields)
-    coverage = matched_token_count / len(query_tokens)
-    return COVERAGE_BASE + COVERAGE_SCALE * coverage
+    if 'yesterday' in posted_str:
+        return 0.9
+    
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc)
+    
+    try:
+        if 't' in posted_str:
+            posted = datetime.datetime.fromisoformat(posted_str.replace('Z', '+00:00'))
+            days = (now - posted).total_seconds() / 86400
+            return max(0.0, math.exp(-days / 21.0))  # 21-day half-life
+    except Exception:
+        pass
+    
+    # Relative formats
+    m = re.search(r'(\d+)\s*day', posted_str)
+    if m:
+        days = float(m.group(1))
+        return max(0.0, math.exp(-days / 21.0))
+    
+    m = re.search(r'(\d+)\s*hour', posted_str)
+    if m:
+        hours = float(m.group(1))
+        return max(0.0, math.exp(-hours / (21*24)))
+    
+    m = re.search(r'(\d+)\s*week', posted_str)
+    if m:
+        weeks = float(m.group(1))
+        return max(0.0, math.exp(-weeks * 7 / 21.0))
+    
+    m = re.search(r'(\d+)\s*month', posted_str)
+    if m:
+        months = float(m.group(1))
+        return max(0.0, math.exp(-months * 30 / 21.0))
+    
+    return 0.0
 
 
-def score_job_v2(job: Dict, query: str, bm25_scorer: BM25Scorer = None,
-                 user_profile: Dict = None, query_intent: Dict = None) -> float:
-    """Enhanced job scoring with multiple signals."""
-    # Tokenize query
-    tokens_data = _tokenize_query(query)
-    query_tokens = [t for t, _ in tokens_data]
-    
-    if not query_tokens:
-        return 0.0
-    
-    # BM25 score (lexical)
-    if bm25_scorer:
-        bm25_score = bm25_scorer.score_job(job, query_tokens)
-    else:
-        # Fallback to original scoring logic
-        bm25_score = _legacy_score_job(job, query_tokens)
-    
-    # Phrase bonuses
-    phrase_bonus = 0.0
-    query_lower = query.lower()
-    for field, bonus in PHRASE_BONUSES.items():
-        field_text = str(job.get(field, '')).lower()
-        if query_lower in field_text:
-            phrase_bonus += bonus
-    
-    # Semantic similarity
-    semantic_score = 0.0
-    if _EMBEDDINGS_AVAILABLE:
-        semantic_score = semantic_similarity(job, query)
-    
-    # Recency boost
-    recency = _recency_boost(job)
-    
-    # Coverage
-    matched_fields = set()
-    for field in FIELD_WEIGHTS.keys():
-        field_text = str(job.get(field, '')).lower()
-        for token in query_tokens:
-            if token in field_text:
-                matched_fields.add(token)
-    coverage = _coverage_scale(query_tokens, matched_fields)
-    
-    # Personalization
-    personal = 0.0
-    if user_profile:
-        personal = personalization_score(job, user_profile)
-    
-    # Intent-aware weighting
-    if query_intent:
-        # Boost fields relevant to query intent
-        pass  # Could add intent-specific field weight adjustments
-    
-    # Combine scores
-    # Normalize BM25 (rough approximation)
-    bm25_normalized = min(1.0, bm25_score / 10.0)
-    
-    combined = (
-        (bm25_normalized + phrase_bonus / 20.0) * coverage
-        + recency
-        + SEMANTIC_WEIGHT * semantic_score
-        + PERSONALIZATION_WEIGHT * (personal - 0.5) * 2  # center at 0
-    )
-    
-    return max(0.0, combined)
-
-
-def _legacy_score_job(job: Dict, query_tokens: List[str]) -> float:
-    """Fallback to original ranking logic."""
-    # Simplified version of original score_job
+def _compute_user_affinity(job: dict, user_profile: dict) -> float:
+    """Compute user affinity from profile."""
     score = 0.0
-    for field, weight in FIELD_WEIGHTS.items():
-        field_text = str(job.get(field, '')).lower()
-        matches = sum(1 for token in query_tokens if token in field_text)
-        score += weight * matches
-    return score
-
-
-def rank_jobs_v2(jobs: List[Dict], query: str,
-                 user_profile: Dict = None,
-                 apply_mmr: bool = True,
-                 top_k: int = None) -> List[Dict]:
-    """Enhanced ranking with all signals."""
-    if not jobs:
-        return []
     
-    # Build BM25 scorer
-    bm25_scorer = BM25Scorer(jobs)
-    
-    # Classify query intent
-    query_intent = classify_query_intent(query)
-    
-    # Score all jobs
-    scored_jobs = []
-    for job in jobs:
-        score = score_job_v2(job, query, bm25_scorer, user_profile, query_intent)
-        job_copy = job.copy()
-        job_copy['relevance_raw'] = score
-        job_copy['relevance'] = min(100, int(score * 20))  # scale to 0-100
-        scored_jobs.append(job_copy)
-    
-    # Sort by relevance
-    scored_jobs.sort(key=lambda j: j['relevance_raw'], reverse=True)
-    
-    # Apply MMR for diversity
-    if apply_mmr:
-        scored_jobs = mmr_rerank(scored_jobs, query, top_k=top_k)
-    elif top_k:
-        scored_jobs = scored_jobs[:top_k]
-    
-    # Re-normalize relevance to 0-100
-    if scored_jobs:
-        max_raw = scored_jobs[0]['relevance_raw']
-        min_raw = scored_jobs[-1]['relevance_raw']
-        if max_raw > min_raw:
-            for job in scored_jobs:
-                normalized = (job['relevance_raw'] - min_raw) / (max_raw - min_raw)
-                job['relevance'] = int(normalized * 100)
-        else:
-            for job in scored_jobs:
-                job['relevance'] = 100
-    
-    return scored_jobs
-
-
-# ---------------------------------------------------------------------------
-# Learning-to-Rank Feature Extraction
-# ---------------------------------------------------------------------------
-
-
-def extract_ltr_features(job: Dict, query: str, user_profile: Dict = None) -> Dict[str, float]:
-    """Extract features for learning-to-rank models."""
-    tokens_data = _tokenize_query(query)
-    query_tokens = [t for t, _ in tokens_data]
-    
-    features = {}
-    
-    # Lexical match features per field
-    for field in FIELD_WEIGHTS.keys():
-        field_text = str(job.get(field, '')).lower()
-        words = _WORD_RE.findall(field_text)
-        
-        # Exact match count
-        exact_matches = sum(1 for token in query_tokens if token in field_text)
-        features[f'{field}_exact_match'] = exact_matches
-        
-        # Match ratio
-        features[f'{field}_match_ratio'] = exact_matches / max(1, len(query_tokens))
-        
-        # TF-IDF style (simplified)
-        if words:
-            word_counts = Counter(words)
-            tf_sum = sum(word_counts.get(t, 0) for t in query_tokens)
-            features[f'{field}_tf'] = tf_sum / len(words)
-        else:
-            features[f'{field}_tf'] = 0.0
-    
-    # Phrase match
-    query_lower = query.lower()
-    for field in FIELD_WEIGHTS.keys():
-        field_text = str(job.get(field, '')).lower()
-        features[f'{field}_phrase_match'] = 1.0 if query_lower in field_text else 0.0
-    
-    # Semantic similarity
-    if _EMBEDDINGS_AVAILABLE:
-        features['semantic_similarity'] = semantic_similarity(job, query)
+    # Skill match
+    user_skills = set(user_profile.get('skills', []))
+    job_skills_raw = job.get('skills', '')
+    if isinstance(job_skills_raw, str):
+        job_skills = {normalize_skill(s.strip()) for s in re.split(r'[,;|/\n]+', job_skills_raw) if s.strip()}
+    elif isinstance(job_skills_raw, (list, set)):
+        job_skills = {normalize_skill(str(s).strip()) for s in job_skills_raw if str(s).strip()}
     else:
-        features['semantic_similarity'] = 0.0
+        job_skills = set()
     
-    # Recency
-    features['recency_days'] = 0.0
-    date_str = (job.get('posted_date') or job.get('posted_at') or '')
-    dt = _parse_posted_date(str(date_str))
-    if dt:
-        days = (datetime.now(timezone.utc) - dt).total_seconds() / 86400
-        features['recency_days'] = max(0.0, days)
-        features['recency_score'] = math.exp(-math.log(2) * days / RECENCY_HALF_LIFE_DAYS)
-    else:
-        features['recency_score'] = 0.0
+    if user_skills and job_skills:
+        overlap = user_skills & job_skills
+        score += 0.4 * (len(overlap) / max(1, len(user_skills)))
     
-    # Source quality
-    source = job.get('source', '').lower()
-    source_quality_map = {
-        'companies': 0.95, 'linkedin': 0.90, 'indeed': 0.85,
-        'remoteok': 0.80, 'remotive': 0.78, 'weworkremotely': 0.77,
-    }
-    features['source_quality'] = source_quality_map.get(source, 0.70)
+    # Location preference
+    user_locs = set(l.lower() for l in user_profile.get('preferred_locations', []))
+    job_loc = job.get('location', '').lower()
+    if user_locs and any(loc in job_loc for loc in user_locs):
+        score += 0.3
+    if 'remote' in job_loc or 'wfh' in job_loc:
+        score += 0.2
     
-    # Salary signal
-    salary_raw = job.get('salary') or job.get('salary_max') or job.get('salary_min')
-    features['has_salary'] = 1.0 if salary_raw else 0.0
+    # Company preference
+    user_comps = set(c.lower() for c in user_profile.get('preferred_companies', []))
+    job_comp = job.get('company', '').lower()
+    if user_comps and any(c in job_comp for c in user_comps):
+        score += 0.3
     
-    # Skills richness
-    skills_text = str(job.get('skills', '')).lower()
-    skills_count = len([s for s in skills_text.split(',') if s.strip()])
-    features['skills_count'] = min(1.0, skills_count / 20.0)
-    
-    # Personalization
-    if user_profile:
-        features['personalization_score'] = personalization_score(job, user_profile)
-    else:
-        features['personalization_score'] = 0.5
-    
-    # Query intent alignment
-    query_intent = classify_query_intent(query)
-    for intent, score in query_intent.items():
-        features[f'query_intent_{intent}'] = score
-    
-    return features
-
-
-def prepare_training_data(jobs: List[Dict], query: str,
-                          user_feedback: List[Dict]) -> List[Dict]:
-    """Prepare training data for LTR from user feedback.
-    
-    user_feedback: list of {job_id, action, relevance_label}
-    where action in ['click', 'save', 'apply', 'dismiss']
-    and relevance_label in [0, 1, 2, 3] (irrelevant to perfect)
-    """
-    feedback_by_job = {f['job_id']: f for f in user_feedback}
-    
-    training_examples = []
-    for job in jobs:
-        job_id = job.get('id') or job.get('uid')
-        if job_id not in feedback_by_job:
-            continue
-        
-        feedback = feedback_by_job[job_id]
-        features = extract_ltr_features(job, query)
-        features['label'] = feedback.get('relevance_label', 0)
-        features['job_id'] = job_id
-        features['query'] = query
-        training_examples.append(features)
-    
-    return training_examples
+    return min(1.0, score)
+```

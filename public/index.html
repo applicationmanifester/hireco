@@ -5982,7 +5982,7 @@
       async function executeStaticSearch() {
         try {
           if (!window._cachedStaticJobs) {
-            const staticRes = await fetch('/data/jobs.json?v=20261116-v3');
+            const staticRes = await fetch('/data/jobs.json?v=20261116-v5-instacart-fix');
             const staticData = await staticRes.json();
             const baseJobs = staticData.jobs || [];
             let directPosts = [];
@@ -6043,8 +6043,22 @@
     }
 
     // Render Cards in Grid
+    function sanitizeJobApplyUrl(url, company) {
+      if (!url) return '';
+      let clean = String(url).trim();
+      const compLower = String(company || '').toLowerCase();
+      if (clean.includes('instacart.careers') || compLower === 'instacart') {
+        const m = clean.match(/gh_jid=([0-9]+)/) || clean.match(/\/([0-9]{5,})/);
+        if (m) {
+          return `https://job-boards.greenhouse.io/embed/job_app?for=instacart&token=${m[1]}`;
+        }
+        return 'https://job-boards.greenhouse.io/instacart';
+      }
+      return clean;
+    }
+
     function getApplyButtonMarkup(job) {
-      const rawUrl = (job.url || '').trim();
+      const rawUrl = sanitizeJobApplyUrl(job.url || '', job.company);
       const email = (job.contact_email || job.user_email || '').trim();
       const isHttp = rawUrl.startsWith('http://') || rawUrl.startsWith('https://');
 
@@ -6070,7 +6084,7 @@
     }
 
     function getDrawerApplyMarkup(job) {
-      const rawUrl = (job.url || '').trim();
+      const rawUrl = sanitizeJobApplyUrl(job.url || '', job.company);
       const email = (job.contact_email || job.user_email || '').trim();
       const isHttp = rawUrl.startsWith('http://') || rawUrl.startsWith('https://');
 
