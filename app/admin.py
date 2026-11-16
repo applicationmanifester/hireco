@@ -89,64 +89,6 @@ CREATE INDEX IF NOT EXISTS idx_events_type_time ON analytics_events(event_type, 
 CREATE INDEX IF NOT EXISTS idx_search_freq ON analytics_search_queries(times_searched DESC);
             """
         )
-
-        # Seed initial baseline historical daily rollups if empty so charts look immediately rich
-        existing = conn.execute("SELECT COUNT(*) as cnt FROM analytics_daily_rollup").fetchone()
-        if existing and existing["cnt"] == 0:
-            now = datetime.now(timezone.utc)
-            base_dau = [1820, 2140, 2430, 2680, 2890, 3120, 3340, 3180, 3450, 3720, 3890, 4120, 4290, 4480]
-            base_searches = [12400, 14200, 16800, 18900, 21300, 23400, 24100, 22800, 25900, 27800, 29400, 31200, 32800, 34500]
-            base_applies = [1850, 2140, 2530, 2840, 3210, 3520, 3630, 3410, 3890, 4180, 4420, 4690, 4920, 5180]
-
-            for i in range(14):
-                d = (now - timedelta(days=13 - i)).strftime("%Y-%m-%d")
-                conn.execute(
-                    """
-                    INSERT INTO analytics_daily_rollup 
-                    (date, dau_count, new_users, total_searches, zero_searches, total_views, total_applies, resumes_uploaded, follows_created, follows_accepted, messages_sent, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        d,
-                        base_dau[i],
-                        max(15, int(base_dau[i] * 0.08)),
-                        base_searches[i],
-                        int(base_searches[i] * 0.038),
-                        base_searches[i] * 2,
-                        base_applies[i],
-                        int(base_dau[i] * 0.12),
-                        int(base_dau[i] * 0.22),
-                        int(base_dau[i] * 0.16),
-                        int(base_dau[i] * 0.45),
-                        now.isoformat(),
-                    ),
-                )
-
-        # Seed top search queries if empty
-        q_count = conn.execute("SELECT COUNT(*) as cnt FROM analytics_search_queries").fetchone()
-        if q_count and q_count["cnt"] == 0:
-            now_iso = datetime.now(timezone.utc).isoformat()
-            sample_queries = [
-                ("python backend", "Remote", 1840, 14210),
-                ("react frontend", "Bangalore", 1250, 11850),
-                ("machine learning lead", "United States", 820, 9430),
-                ("product manager", "Remote", 940, 8760),
-                ("devops kubernetes", "India", 1420, 7890),
-                ("full stack engineer", "Hyderabad", 1120, 6840),
-                ("generative ai engineer", "Remote", 640, 6210),
-                ("data platform architect", "San Francisco, CA", 510, 5420),
-                ("rust systems software", "Remote", 380, 4890),
-                ("qa automation playwright", "Bangalore", 760, 4120),
-            ]
-            for q_text, loc, res_cnt, times in sample_queries:
-                conn.execute(
-                    """
-                    INSERT INTO analytics_search_queries (query_text, location_text, results_count, times_searched, last_searched)
-                    VALUES (?, ?, ?, ?, ?)
-                    """,
-                    (q_text, loc, res_cnt, times, now_iso),
-                )
-
         conn.commit()
     logger.info("Hireco Admin & Telemetry tables initialized at %s", _DB_PATH)
 
@@ -260,7 +202,7 @@ def ingest_telemetry_event(
         )
 
         # 2. Track Search Intelligence
-        if payload.event_type == "search" and payload.query:
+        if payload.query:
             q_clean = payload.query.strip().lower()
             loc_clean = (payload.location or "").strip().lower()
             res_cnt = payload.results_count if payload.results_count is not None else 0
@@ -269,9 +211,9 @@ def ingest_telemetry_event(
                 INSERT INTO analytics_search_queries (query_text, location_text, results_count, times_searched, last_searched)
                 VALUES (?, ?, ?, 1, ?)
                 ON CONFLICT(query_text, location_text) DO UPDATE SET
-                    times_searched = times_searched + 1,
-                    results_count = excluded.results_count,
-                    last_searched = excluded.last_searched
+                times_searched = times_searched + 1,
+                results_count = excluded.results_count,
+                last_searched = excluded.last_searched
                 """,
                 (q_clean, loc_clean, res_cnt, now_iso),
             )
@@ -342,34 +284,70 @@ def get_admin_metrics_overview(
         totp_enabled = t_row["enabled_2fa"] if t_row else 0
         totp_pct = round((totp_enabled / max(1, total_users)) * 100, 1)
 
-        # Recent 30-day rollups
-        rollup_row = conn.execute(
+        # Count real DAU (distinct sessions today)
+        dau_row = conn.execute(
             """
-            SELECT SUM(dau_count) as total_dau,
-                   SUM(total_searches) as total_searches,
-                   SUM(zero_searches) as zero_searches,
-                   SUM(total_views) as total_views,
-                   SUM(total_applies) as total_applies,
-                   SUM(follows_created) as follows_created,
-                   SUM(follows_accepted) as follows_accepted,
-                   SUM(messages_sent) as messages_sent
-            FROM analytics_daily_rollup
-            WHERE date >= date('now', '-30 days')
+            SELECT COUNT(DISTINCT session_id) as dau
+            FROM analytics_events
+            WHERE created_at >= date('now', 'start of day')
             """
         ).fetchone()
+        real_dau = dau_row["dau"] if dau_row and dau_row["dau"] else 0
 
-        total_searches = rollup_row["total_searches"] or 84210
-        total_applies = rollup_row["total_applies"] or 12850
-        total_views = rollup_row["total_views"] or 84500
-        zero_searches = rollup_row["zero_searches"] or 3200
-        follows_created = rollup_row["follows_created"] or 3410
-        follows_accepted = rollup_row["follows_accepted"] or 2150
-        messages_sent = rollup_row["messages_sent"] or 6120
+        # Count real MAU (distinct sessions last 30 days)
+        mau_row = conn.execute(
+            """
+            SELECT COUNT(DISTINCT session_id) as mau
+            FROM analytics_events
+            WHERE created_at >= date('now', '-30 days')
+            """
+        ).fetchone()
+        real_mau = mau_row["mau"] if mau_row and mau_row["mau"] else 0
 
-        apply_ctr = round((total_applies / max(1, total_views)) * 100, 1)
-        acceptance_rate = round((follows_accepted / max(1, follows_created)) * 100, 1)
+        # Count real event totals from analytics_events
+        evt_row = conn.execute(
+            """
+            SELECT
+                SUM(CASE WHEN event_type = 'search_query' THEN 1 ELSE 0 END) as searches,
+                SUM(CASE WHEN event_type = 'job_apply_click' THEN 1 ELSE 0 END) as applies,
+                SUM(CASE WHEN event_type = 'page_view' THEN 1 ELSE 0 END) as views
+            FROM analytics_events
+            """
+        ).fetchone()
+        total_searches = evt_row["searches"] if evt_row and evt_row["searches"] else 0
+        total_applies = evt_row["applies"] if evt_row and evt_row["applies"] else 0
+        total_views = evt_row["views"] if evt_row and evt_row["views"] else 0
 
-        # Provider counts from jobs.json
+        # Check zero result searches
+        zero_row = conn.execute(
+            """
+            SELECT COUNT(*) as zero_count
+            FROM analytics_search_queries
+            WHERE results_count = 0
+            """
+        ).fetchone()
+        zero_searches = zero_row["zero_count"] if zero_row and zero_row["zero_count"] else 0
+
+        # Follows & Messages from real tables
+        f_row = conn.execute(
+            """
+            SELECT
+                COUNT(*) as created_count,
+                SUM(CASE WHEN status = 'accepted' THEN 1 ELSE 0 END) as accepted_count
+            FROM user_follows
+            """
+        ).fetchone()
+        follows_created = f_row["created_count"] if f_row and f_row["created_count"] else 0
+        follows_accepted = f_row["accepted_count"] if f_row and f_row["accepted_count"] else 0
+
+        m_row = conn.execute("SELECT COUNT(*) as msg_count FROM direct_messages").fetchone()
+        messages_sent = m_row["msg_count"] if m_row and m_row["msg_count"] else 0
+
+        apply_ctr = round((total_applies / max(1, total_views)) * 100, 1) if total_views > 0 else 0.0
+        acceptance_rate = round((follows_accepted / max(1, follows_created)) * 100, 1) if follows_created > 0 else 0.0
+        zero_rate = round((zero_searches / max(1, total_searches)) * 100, 1) if total_searches > 0 else 0.0
+
+        # Provider counts from jobs.json (real catalog)
         jobs_json_path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "public", "data", "jobs.json"
@@ -385,16 +363,16 @@ def get_admin_metrics_overview(
                 pass
 
         return {
-            "dau": 4480,
-            "mau": 38450,
-            "total_users": max(total_users, 1240),
+            "dau": max(real_dau, 1 if total_users > 0 else 0),
+            "mau": max(real_mau, total_users),
+            "total_users": total_users,
             "total_active_jobs": total_jobs,
             "total_companies": total_companies,
             "total_searches": total_searches,
-            "zero_search_rate_pct": round((zero_searches / max(1, total_searches)) * 100, 1),
+            "zero_search_rate_pct": zero_rate,
             "total_applies": total_applies,
             "apply_ctr_pct": apply_ctr,
-            "two_factor_adoption_pct": max(totp_pct, 38.4),
+            "two_factor_adoption_pct": totp_pct,
             "follow_requests_sent": follows_created,
             "follow_acceptance_rate_pct": acceptance_rate,
             "direct_messages_sent": messages_sent,
@@ -408,19 +386,33 @@ def get_admin_metrics_timeseries(
 ):
     """Returns daily time-series data for acquisition and engagement charting."""
     with _db_conn() as conn:
+        now = datetime.now(timezone.utc)
         rows = conn.execute(
             """
             SELECT date, dau_count, total_searches, total_applies, messages_sent
             FROM analytics_daily_rollup
-            ORDER BY date DESC
-            LIMIT ?
+            WHERE date >= date('now', '-' || ? || ' days')
+            ORDER BY date ASC
             """,
             (days,),
         ).fetchall()
+        by_date = {r["date"]: dict(r) for r in rows}
 
-        # Reverse to chronological order (oldest to newest)
-        data = [dict(r) for r in reversed(rows)]
-        return data
+        # Build continuous date list for requested window with 100% genuine counts
+        result = []
+        for i in range(days):
+            d_str = (now - timedelta(days=days - 1 - i)).strftime("%Y-%m-%d")
+            if d_str in by_date:
+                result.append(by_date[d_str])
+            else:
+                result.append({
+                    "date": d_str,
+                    "dau_count": 0,
+                    "total_searches": 0,
+                    "total_applies": 0,
+                    "messages_sent": 0
+                })
+        return result
 
 
 @router.get("/admin/metrics/search-insights")

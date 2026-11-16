@@ -115,7 +115,7 @@
         return 'light';
       }
     },
-    set: function (theme) {
+    set: function (theme, persist) {
       if (theme !== 'dark' && theme !== 'light') theme = 'light';
       const isDark = (theme === 'dark');
       
@@ -130,16 +130,19 @@
         document.body.setAttribute('data-theme', theme);
       }
 
-      try {
-        localStorage.setItem('theme', theme);
-      } catch (_) {}
+      // Only persist when the user explicitly chooses (toggle), never on init.
+      if (persist) {
+        try {
+          localStorage.setItem('theme', theme);
+        } catch (_) {}
+      }
 
       this.updateTooltips();
     },
     toggle: function () {
       const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
       const next = current === 'dark' ? 'light' : 'dark';
-      this.set(next);
+      this.set(next, true);
       return next;
     },
     updateTooltips: function () {

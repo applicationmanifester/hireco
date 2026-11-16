@@ -39,10 +39,11 @@
 .stat-icon-info { background: var(--color-blue-50); color: var(--color-blue-600); }
 .stat-icon-purple { background: var(--color-purple-50); color: var(--color-purple-600); }
 
-@media (prefers-color-scheme: dark) {
-  .stat-icon-info { background: var(--color-blue-900); color: var(--color-blue-300); }
-  .stat-icon-purple { background: var(--color-purple-900); color: var(--color-purple-300); }
-}
+.dark .stat-icon-info,
+[data-theme="dark"] .stat-icon-info { background: var(--color-blue-900); color: var(--color-blue-300); }
+
+.dark .stat-icon-purple,
+[data-theme="dark"] .stat-icon-purple { background: var(--color-purple-900); color: var(--color-purple-300); }
 
 .stat-value { font-variant-numeric: tabular-nums; }
 .stat-label { font-size: var(--text-xs); }
@@ -177,12 +178,11 @@
   color: var(--color-primary-foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  .tab-count {
+.dark .tab-count,
+[data-theme="dark"] .tab-count {
     background: var(--color-slate-800);
     color: var(--color-slate-400);
   }
-}
 
 /* ============ JOB GRID ============ */
 .job-grid {
@@ -533,24 +533,29 @@
   color: var(--color-primary-foreground);
 }
 
-@media (prefers-color-scheme: dark) {
-  .skill-tag {
+.dark .skill-tag,
+[data-theme="dark"] .skill-tag {
     background: var(--color-slate-800);
     color: var(--color-slate-300);
   }
-  .skill-tag:hover {
+
+.dark .skill-tag:hover,
+[data-theme="dark"] .skill-tag:hover {
     background: var(--color-blue-900);
     color: var(--color-blue-300);
   }
-  .skill-tag-more {
+
+.dark .skill-tag-more,
+[data-theme="dark"] .skill-tag-more {
     background: var(--color-blue-900);
     color: var(--color-blue-300);
   }
-  .skill-tag-more:hover {
+
+.dark .skill-tag-more:hover,
+[data-theme="dark"] .skill-tag-more:hover {
     background: var(--color-blue-600);
     color: var(--color-blue-50);
   }
-}
 
 .job-card-benefits {
   display: flex;
@@ -581,16 +586,17 @@
   color: var(--color-text-tertiary);
 }
 
-@media (prefers-color-scheme: dark) {
-  .benefit-tag {
+.dark .benefit-tag,
+[data-theme="dark"] .benefit-tag {
     background: var(--color-green-900);
     color: var(--color-green-300);
   }
-  .benefit-tag-more {
+
+.dark .benefit-tag-more,
+[data-theme="dark"] .benefit-tag-more {
     background: var(--color-slate-800);
     color: var(--color-slate-400);
   }
-}
 
 .job-card-insights {
   display: flex;

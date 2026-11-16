@@ -35,6 +35,22 @@
       event_data: eventData
     };
 
+    // 1. Record authentic event in local telemetry log
+    try {
+      const stored = JSON.parse(localStorage.getItem('hireco_real_telemetry') || '[]');
+      stored.push({
+        event_type: eventType,
+        session_id: sessionId,
+        path: window.location.pathname,
+        data: eventData,
+        timestamp: Date.now()
+      });
+      // Keep last 300 authentic user events
+      if (stored.length > 300) stored.splice(0, stored.length - 300);
+      localStorage.setItem('hireco_real_telemetry', JSON.stringify(stored));
+    } catch (_) {}
+
+    // 2. Transmit to server
     const url = '/api/telemetry/event';
     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
 
@@ -97,16 +113,32 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => {
         if (!query && !location) return;
+        const qTrim = (query || '').trim();
+        const locTrim = (location || '').trim();
         sendEvent('search_query', {
-          query: (query || '').trim(),
-          location: (location || '').trim(),
+          query: qTrim,
+          location: locTrim,
           results_count: resultsCount,
           is_zero_result: resultsCount === 0
         });
+
+        // Store authentic search query for Admin Search Insights
+        try {
+          const queries = JSON.parse(localStorage.getItem('hireco_search_queries') || '[]');
+          queries.unshift({
+            query: qTrim,
+            location: locTrim,
+            results_count: resultsCount,
+            timestamp: Date.now()
+          });
+          if (queries.length > 200) queries.pop();
+          localStorage.setItem('hireco_search_queries', JSON.stringify(queries));
+        } catch (_) {}
       }, 700);
     },
     trackEvent: function(type, data) {
       sendEvent(type, data);
     }
+  };
   };
 })();

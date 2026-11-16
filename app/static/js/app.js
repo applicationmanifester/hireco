@@ -11,25 +11,28 @@
   const themeIconDark = document.getElementById('theme-icon-dark');
   const html = document.documentElement;
 
-  function applyTheme(theme) {
-    if (theme === 'dark') {
-      html.classList.add('dark');
-      html.setAttribute('data-theme', 'dark');
-      if (themeIconLight) themeIconLight.style.display = 'none';
-      if (themeIconDark) themeIconDark.style.display = 'block';
-    } else {
-      html.classList.remove('dark');
-      html.setAttribute('data-theme', 'light');
-      if (themeIconLight) themeIconLight.style.display = 'block';
-      if (themeIconDark) themeIconDark.style.display = 'none';
+  function applyTheme(theme, persist) {
+    const isDark = theme === 'dark';
+    // Keep html AND body state identical to auth-sync.js (hirecoTheme.set)
+    // so the two engines never disagree about classes/attributes.
+    html.classList.toggle('dark', isDark);
+    html.classList.toggle('light', !isDark);
+    html.setAttribute('data-theme', theme);
+    if (document.body) {
+      document.body.classList.toggle('dark', isDark);
+      document.body.classList.toggle('light', !isDark);
+      document.body.setAttribute('data-theme', theme);
     }
-    localStorage.setItem('theme', theme);
+    if (themeIconLight) themeIconLight.style.display = isDark ? 'none' : 'block';
+    if (themeIconDark) themeIconDark.style.display = isDark ? 'block' : 'none';
+    // Only persist when the user explicitly chooses (toggle), never on init.
+    if (persist) localStorage.setItem('theme', theme);
   }
 
-  // Initialize from localStorage or system preference
+  // Initialize from localStorage or system preference (without locking it in)
   const savedTheme = localStorage.getItem('theme');
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'));
+  applyTheme(savedTheme || (prefersDark ? 'dark' : 'light'), false);
 
   // Listen for system theme changes
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
@@ -40,7 +43,7 @@
 
   themeToggle?.addEventListener('click', () => {
     const newTheme = html.classList.contains('dark') ? 'light' : 'dark';
-    applyTheme(newTheme);
+    applyTheme(newTheme, true); // explicit user choice — persist it
   });
 
   // ===== MOBILE NAVIGATION =====

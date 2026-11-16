@@ -72,7 +72,7 @@
       if (saved === 'dark' || saved === 'light') return saved;
       return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     },
-    set: function (theme) {
+    set: function (theme, persist) {
       const isDark = (theme === 'dark');
       document.documentElement.classList.toggle('dark', isDark);
       document.documentElement.classList.toggle('light', !isDark);
@@ -82,13 +82,14 @@
         document.body.classList.toggle('light', !isDark);
         document.body.setAttribute('data-theme', theme);
       }
-      localStorage.setItem('theme', theme);
+      // Only persist when the user explicitly chooses (toggle), never on init.
+      if (persist) localStorage.setItem('theme', theme);
       this.updateIcons();
     },
     toggle: function () {
       const current = this.get();
       const next = current === 'dark' ? 'light' : 'dark';
-      this.set(next);
+      this.set(next, true);
       return next;
     },
     updateIcons: function () {
