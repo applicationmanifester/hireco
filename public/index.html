@@ -5747,6 +5747,58 @@
     }
 
     // Render Cards in Grid
+    function getApplyButtonMarkup(job) {
+      const rawUrl = (job.url || '').trim();
+      const email = (job.contact_email || job.user_email || '').trim();
+      const isHttp = rawUrl.startsWith('http://') || rawUrl.startsWith('https://');
+
+      if (isHttp) {
+        return `<a href="${rawUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm rounded-xl py-1 px-3 text-xs font-semibold shadow-xs flex items-center gap-1">
+          <span>Apply</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+        </a>`;
+      }
+
+      if (email && email.includes('@') && !email.endsWith('.test')) {
+        const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Application: ' + (job.title || 'Role') + ' at ' + (job.company || 'Company'))}`;
+        return `<a href="${mailto}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm rounded-xl py-1 px-3 text-xs font-semibold shadow-xs flex items-center gap-1" title="Apply via Email (${email})">
+          <span>Apply via Email</span>
+          <i class="fa-solid fa-envelope text-[10px]"></i>
+        </a>`;
+      }
+
+      return `<button type="button" class="btn btn-primary btn-sm rounded-xl py-1 px-3 text-xs font-semibold shadow-xs flex items-center gap-1 quick-view-btn" data-job-id="${job.uid || job.id}" title="Preview Job Details">
+        <span>Apply</span>
+        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+      </button>`;
+    }
+
+    function getDrawerApplyMarkup(job) {
+      const rawUrl = (job.url || '').trim();
+      const email = (job.contact_email || job.user_email || '').trim();
+      const isHttp = rawUrl.startsWith('http://') || rawUrl.startsWith('https://');
+
+      if (isHttp) {
+        return `<a href="${rawUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm flex-1 rounded-xl py-2 justify-center text-xs font-semibold shadow-xs">
+          <span>Apply on ${job.source || 'Site'}</span>
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1"></i>
+        </a>`;
+      }
+
+      if (email && email.includes('@') && !email.endsWith('.test')) {
+        const mailto = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Application: ' + (job.title || 'Role') + ' at ' + (job.company || 'Company'))}`;
+        return `<a href="${mailto}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm flex-1 rounded-xl py-2 justify-center text-xs font-semibold shadow-xs">
+          <i class="fa-solid fa-envelope text-xs mr-1"></i>
+          <span>Send Resume (${email})</span>
+        </a>`;
+      }
+
+      return `<button type="button" onclick="alert('Direct application link not specified for this role. Please review the job description for submission details.')" class="btn btn-primary btn-sm flex-1 rounded-xl py-2 justify-center text-xs font-semibold shadow-xs">
+        <span>Apply Instructions</span>
+        <i class="fa-solid fa-circle-info text-[10px] ml-1"></i>
+      </button>`;
+    }
+
     function renderJobResults(data) {
       const jobs = data.jobs || [];
       const total = data.total || jobs.length;
@@ -5903,10 +5955,7 @@
                 </button>
               </div>
               <div class="flex items-center gap-1.5">
-                <a href="${job.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm rounded-xl py-1 px-3 text-xs font-semibold shadow-xs flex items-center gap-1">
-                  <span>Apply</span>
-                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                </a>
+                ${getApplyButtonMarkup(job)}
                 <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn" data-job-id="${job.uid}" title="Save job">
                   <i class="fa-regular fa-bookmark text-xs"></i>
                 </button>
@@ -6113,10 +6162,7 @@
         <button type="button" class="btn btn-secondary btn-sm flex-1 rounded-xl py-2 drawer-cl-btn text-xs font-semibold">
           <i class="fa-solid fa-wand-magic-sparkles text-indigo-600 dark:text-indigo-400 mr-1"></i> AI Letter
         </button>
-        <a href="${job.url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm flex-1 rounded-xl py-2 justify-center text-xs font-semibold shadow-xs">
-          <span>Apply on ${job.source || 'Site'}</span>
-          <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1"></i>
-        </a>
+        ${getDrawerApplyMarkup(job)}
       `;
 
       qvBackdrop.classList.remove('hidden');

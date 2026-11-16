@@ -124,10 +124,15 @@ async def api_post_job(request: Request):
                             status_code=400)
 
     url = (body.get("url") or "").strip()
+    contact_email = (body.get("contact_email") or "").strip()
     if url and url != "#" and not url.startswith(("http://", "https://")):
-        return JSONResponse({"success": False,
-                             "message": "Application URL must start with http:// or https://"},
-                            status_code=400)
+        url = "https://" + url
+
+    if not url or url == "#":
+        if contact_email and "@" in contact_email:
+            url = f"mailto:{contact_email}"
+        else:
+            url = ""
 
     raw = {
         "title": title,
@@ -138,13 +143,13 @@ async def api_post_job(request: Request):
         "category": body.get("category") or "other",
         "salary": body.get("salary") or "",
         "description": body.get("description") or "",
-        "url": url or "#",
+        "url": url,
         "source": "employer",
         "posted_date": datetime.now(timezone.utc).astimezone().strftime("%d %b %Y"),
     }
     job = _build_job_dict(raw)
     job["website"] = (body.get("website") or "").strip()
-    job["contact_email"] = (body.get("contact_email") or "").strip()
+    job["contact_email"] = contact_email
     with _JOB_CACHE_LOCK:
         JOB_CACHE[job["uid"]] = job
     db.add_posted_job(job)

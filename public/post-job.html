@@ -326,6 +326,11 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Publishing...';
 
+      let inputUrl = document.getElementById('job-url').value.trim();
+      if (inputUrl && !inputUrl.startsWith('http://') && !inputUrl.startsWith('https://')) {
+        inputUrl = 'https://' + inputUrl;
+      }
+
       const payload = {
         title: document.getElementById('job-title').value.trim(),
         company: document.getElementById('job-company').value.trim(),
@@ -336,7 +341,7 @@
         salary: document.getElementById('job-salary').value.trim(),
         skills: document.getElementById('job-skills').value.trim(),
         description: document.getElementById('job-description').value.trim(),
-        url: document.getElementById('job-url').value.trim(),
+        url: inputUrl,
         contact_email: document.getElementById('job-contact-email').value.trim() || user.email,
         source: 'employer',
         posted_date: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
