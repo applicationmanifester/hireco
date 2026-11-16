@@ -395,10 +395,30 @@
         if (jSource !== source) continue;
       }
 
-      // Location Filter
+      // Location Filter with Smart Regional Expansion
       if (loc) {
         const jLoc = (job.location || '').toLowerCase();
-        if (!jLoc.includes(loc)) continue;
+        const jMode = (job.work_mode || '').toLowerCase();
+        let matchesLoc = jLoc.includes(loc);
+
+        if (!matchesLoc) {
+          if (loc === 'remote') {
+            matchesLoc = jMode === 'remote' || jLoc.includes('anywhere') || jLoc.includes('worldwide');
+          } else if (loc === 'india' || loc === 'in') {
+            matchesLoc = jLoc.includes('bangalore') || jLoc.includes('bengaluru') || jLoc.includes('hyderabad') || jLoc.includes('mumbai') || jLoc.includes('pune') || jLoc.includes('delhi') || jLoc.includes('noida') || jLoc.includes('gurgaon') || jLoc.includes('gurugram') || jLoc.includes('chennai');
+          } else if (loc === 'united states' || loc === 'usa' || loc === 'us') {
+            matchesLoc = jLoc.includes('united states') || jLoc.includes('usa') || jLoc.includes(' us') || jLoc.endsWith('us') || jLoc.includes('san francisco') || jLoc.includes('new york') || jLoc.includes('austin') || jLoc.includes('seattle') || jLoc.includes('chicago') || jLoc.includes('california') || jLoc.includes('texas');
+          } else if (loc === 'united kingdom' || loc === 'uk') {
+            matchesLoc = jLoc.includes('united kingdom') || jLoc.includes('london') || jLoc.includes('manchester') || jLoc.includes('england');
+          } else if (loc === 'germany') {
+            matchesLoc = jLoc.includes('berlin') || jLoc.includes('munich') || jLoc.includes('frankfurt') || jLoc.includes('hamburg') || jLoc.includes('germany');
+          } else if (loc === 'canada') {
+            matchesLoc = jLoc.includes('toronto') || jLoc.includes('vancouver') || jLoc.includes('montreal') || jLoc.includes('ottawa') || jLoc.includes('canada');
+          } else if (loc === 'europe') {
+            matchesLoc = jLoc.includes('europe') || jLoc.includes('germany') || jLoc.includes('uk') || jLoc.includes('united kingdom') || jLoc.includes('france') || jLoc.includes('spain') || jLoc.includes('netherlands') || jLoc.includes('poland') || jLoc.includes('portugal') || jLoc.includes('berlin') || jLoc.includes('london') || jLoc.includes('lisbon');
+          }
+        }
+        if (!matchesLoc) continue;
       }
 
       // Keyword Query Matching

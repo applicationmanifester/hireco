@@ -346,6 +346,23 @@
         <span>Remote Only</span>
       </button>
     </div>
+
+    <!-- Quick Location Pills Sub-row -->
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-slate-800/60 mt-1">
+      <span class="text-slate-400 dark:text-slate-500 font-bold shrink-0 flex items-center gap-1 mr-1 text-[11px] uppercase tracking-wider">
+        <i class="fa-solid fa-location-dot text-blue-500 text-[10px]"></i> Location:
+      </span>
+      <button type="button" class="location-pill active" data-loc="" aria-label="All Locations">All</button>
+      <button type="button" class="location-pill" data-loc="remote">🌍 Remote</button>
+      <button type="button" class="location-pill" data-loc="india">🇮🇳 India</button>
+      <button type="button" class="location-pill" data-loc="united states">🇺🇸 USA</button>
+      <button type="button" class="location-pill" data-loc="united kingdom">🇬🇧 UK</button>
+      <button type="button" class="location-pill" data-loc="germany">🇩🇪 Germany</button>
+      <button type="button" class="location-pill" data-loc="canada">🇨🇦 Canada</button>
+      <button type="button" class="location-pill" data-loc="singapore">🇸🇬 Singapore</button>
+      <button type="button" class="location-pill" data-loc="europe">🇪🇺 Europe</button>
+      <button type="button" class="location-pill" data-loc="australia">🇦🇺 Australia</button>
+    </div>
   </div>
 </section>
 
@@ -399,7 +416,7 @@
 
     <!-- Structured Filter Bar -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 mb-6 shadow-xs transition-colors duration-200" id="filter-bar" role="search" aria-label="Job filters">
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 items-end">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
         <div class="filter-group col-span-1">
           <label for="filter-category" class="filter-label">Category</label>
           <div class="filter-select-wrapper">
@@ -440,6 +457,29 @@
               
               <option value="other" >Other</option>
               
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group col-span-1">
+          <label for="filter-location" class="filter-label flex items-center justify-between">
+            <span>Location</span>
+            <span class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold cursor-pointer hover:underline hidden" id="clear-location-shortcut" title="Reset location">clear</span>
+          </label>
+          <div class="filter-select-wrapper">
+            <select id="filter-location" name="location" class="form-select text-xs py-2 rounded-xl" aria-label="Job location">
+              <option value="">All Locations</option>
+              <option value="remote">🌍 Remote / Anywhere</option>
+              <option value="india">🇮🇳 India (Bangalore, Pune...)</option>
+              <option value="united states">🇺🇸 United States / USA</option>
+              <option value="united kingdom">🇬🇧 United Kingdom / London</option>
+              <option value="germany">🇩🇪 Germany (Berlin, Munich)</option>
+              <option value="canada">🇨🇦 Canada (Toronto, Vancouver)</option>
+              <option value="singapore">🇸🇬 Singapore</option>
+              <option value="europe">🇪🇺 Europe</option>
+              <option value="australia">🇦🇺 Australia</option>
+              <option value="philippines">🇵🇭 Philippines</option>
+              <option value="brazil">🇧🇷 Brazil</option>
             </select>
           </div>
         </div>
@@ -5450,6 +5490,8 @@
     const heroLocation = document.getElementById('hero-location');
     const heroSearchForm = document.getElementById('hero-search-form');
     const filterCategory = document.getElementById('filter-category');
+    const filterLocation = document.getElementById('filter-location');
+    const clearLocationShortcut = document.getElementById('clear-location-shortcut');
     const filterWorkMode = document.getElementById('filter-work-mode');
     const filterJobType = document.getElementById('filter-job-type');
     const filterSource = document.getElementById('filter-source');
@@ -5679,6 +5721,47 @@
         fetchJobsLive();
       });
     });
+
+    // Quick Location Pills
+    document.querySelectorAll('.location-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const loc = pill.dataset.loc || '';
+        syncLocationFilter(loc);
+        currentFilters.page = 1;
+        fetchJobsLive();
+      });
+    });
+
+    function syncLocationFilter(loc) {
+      currentFilters.location = loc || '';
+      if (heroLocation && heroLocation.value !== currentFilters.location) {
+        heroLocation.value = currentFilters.location;
+      }
+      if (filterLocation) {
+        let matched = false;
+        for (let i = 0; i < filterLocation.options.length; i++) {
+          if (filterLocation.options[i].value.toLowerCase() === currentFilters.location.toLowerCase()) {
+            filterLocation.selectedIndex = i;
+            matched = true;
+            break;
+          }
+        }
+        if (!matched && currentFilters.location) {
+          const opt = new Option(`📍 ${currentFilters.location}`, currentFilters.location, true, true);
+          filterLocation.add(opt);
+        } else if (!currentFilters.location) {
+          filterLocation.value = '';
+        }
+      }
+      if (clearLocationShortcut) {
+        clearLocationShortcut.classList.toggle('hidden', !currentFilters.location);
+      }
+      document.querySelectorAll('.location-pill').forEach(p => {
+        const pLoc = (p.dataset.loc || '').toLowerCase();
+        p.classList.toggle('active', pLoc === currentFilters.location.toLowerCase());
+      });
+      updateFilterChips();
+    }
 
     // Build Query String
     function getQueryString() {
@@ -5994,7 +6077,144 @@
       } else {
         paginationWrapper.innerHTML = '';
       }
+
+      // Update Filter Chips
+      updateFilterChips();
     }
+
+    // Filter Chips Management
+    function updateFilterChips() {
+      if (!filterChips) return;
+      let chipsHtml = '';
+
+      if (currentFilters.q) {
+        chipsHtml += `
+          <span class="filter-chip text-xs">
+            <i class="fa-solid fa-magnifying-glass text-[10px] text-blue-500"></i>
+            <span>"${currentFilters.q}"</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('q')" aria-label="Remove search query">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (currentFilters.location) {
+        chipsHtml += `
+          <span class="filter-chip text-xs bg-blue-50 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800">
+            <i class="fa-solid fa-location-dot text-[10px] text-blue-500"></i>
+            <span>${currentFilters.location}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('location')" aria-label="Remove location filter">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (currentFilters.category) {
+        chipsHtml += `
+          <span class="filter-chip text-xs">
+            <i class="fa-solid fa-briefcase text-[10px]"></i>
+            <span>${currentFilters.category}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('category')" aria-label="Remove category filter">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (currentFilters.work_mode) {
+        chipsHtml += `
+          <span class="filter-chip text-xs">
+            <i class="fa-solid fa-laptop text-[10px]"></i>
+            <span>${currentFilters.work_mode}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('work_mode')" aria-label="Remove work mode filter">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (currentFilters.job_type) {
+        chipsHtml += `
+          <span class="filter-chip text-xs">
+            <i class="fa-regular fa-clock text-[10px]"></i>
+            <span>${currentFilters.job_type}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('job_type')" aria-label="Remove job type filter">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (currentFilters.source) {
+        chipsHtml += `
+          <span class="filter-chip text-xs">
+            <i class="fa-solid fa-database text-[10px]"></i>
+            <span>${currentFilters.source}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('source')" aria-label="Remove source filter">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (userSkills) {
+        chipsHtml += `
+          <span class="filter-chip text-xs bg-indigo-50 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800">
+            <i class="fa-solid fa-bolt text-[10px] text-amber-500"></i>
+            <span>Skills: ${userSkills}</span>
+            <button type="button" class="chip-remove" onclick="removeFilter('skills')" aria-label="Remove skills match">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        `;
+      }
+
+      if (chipsHtml) {
+        chipsHtml += `
+          <button type="button" class="text-xs text-slate-500 hover:text-red-600 dark:hover:text-red-400 font-semibold ml-2 transition flex items-center gap-1 self-center" onclick="document.getElementById('clear-filters').click()">
+            <i class="fa-solid fa-trash-can text-[10px]"></i> Clear all
+          </button>
+        `;
+        filterChips.innerHTML = chipsHtml;
+        filterChips.classList.remove('hidden');
+      } else {
+        filterChips.innerHTML = '';
+        filterChips.classList.add('hidden');
+      }
+    }
+
+    // Global Filter Remover
+    window.removeFilter = function(filterKey) {
+      if (filterKey === 'q') {
+        currentFilters.q = '';
+        if (heroQuery) heroQuery.value = '';
+      } else if (filterKey === 'location') {
+        syncLocationFilter('');
+      } else if (filterKey === 'category') {
+        currentFilters.category = '';
+        if (filterCategory) filterCategory.value = '';
+        document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));
+        const allPill = document.querySelector('.category-pill[data-cat=""]');
+        if (allPill) allPill.classList.add('active');
+      } else if (filterKey === 'work_mode') {
+        currentFilters.work_mode = '';
+        if (filterWorkMode) filterWorkMode.value = '';
+      } else if (filterKey === 'job_type') {
+        currentFilters.job_type = '';
+        if (filterJobType) filterJobType.value = '';
+      } else if (filterKey === 'source') {
+        currentFilters.source = '';
+        if (filterSource) filterSource.value = '';
+      } else if (filterKey === 'skills') {
+        userSkills = '';
+        if (userSkillsInput) userSkillsInput.value = '';
+        localStorage.removeItem('hireco_user_skills');
+      }
+      currentFilters.page = 1;
+      fetchJobsLive();
+    };
 
     // Global page switcher
     window.goToPage = function(p) {
@@ -6008,7 +6228,8 @@
       clearTimeout(fetchDebounceTimer);
       fetchDebounceTimer = setTimeout(() => {
         currentFilters.q = heroQuery?.value?.trim() || '';
-        currentFilters.location = heroLocation?.value?.trim() || '';
+        const loc = heroLocation?.value?.trim() || '';
+        syncLocationFilter(loc);
         currentFilters.page = 1;
         fetchJobsLive();
       }, 250);
@@ -6020,7 +6241,8 @@
     heroSearchForm?.addEventListener('submit', (e) => {
       e.preventDefault();
       currentFilters.q = heroQuery?.value?.trim() || '';
-      currentFilters.location = heroLocation?.value?.trim() || '';
+      const loc = heroLocation?.value?.trim() || '';
+      syncLocationFilter(loc);
       currentFilters.page = 1;
       fetchJobsLive();
     });
@@ -6028,6 +6250,16 @@
     // Dropdown Filters
     filterCategory?.addEventListener('change', () => {
       currentFilters.category = filterCategory.value;
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
+    filterLocation?.addEventListener('change', () => {
+      syncLocationFilter(filterLocation.value);
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
+    clearLocationShortcut?.addEventListener('click', () => {
+      syncLocationFilter('');
       currentFilters.page = 1;
       fetchJobsLive();
     });
@@ -6056,7 +6288,7 @@
       e.preventDefault();
       currentFilters = { q: '', location: '', category: '', work_mode: '', job_type: '', source: '', sort: 'relevance', page: 1 };
       if (heroQuery) heroQuery.value = '';
-      if (heroLocation) heroLocation.value = '';
+      syncLocationFilter('');
       if (filterCategory) filterCategory.value = '';
       if (filterWorkMode) filterWorkMode.value = '';
       if (filterJobType) filterJobType.value = '';
@@ -6074,7 +6306,15 @@
       if (e.state) {
         currentFilters = e.state;
         if (heroQuery) heroQuery.value = currentFilters.q || '';
-        if (heroLocation) heroLocation.value = currentFilters.location || '';
+        syncLocationFilter(currentFilters.location || '');
+        if (filterCategory) filterCategory.value = currentFilters.category || '';
+        if (filterWorkMode) filterWorkMode.value = currentFilters.work_mode || '';
+        if (filterJobType) filterJobType.value = currentFilters.job_type || '';
+        if (filterSource) filterSource.value = currentFilters.source || '';
+        if (filterSort) filterSort.value = currentFilters.sort || 'relevance';
+        fetchJobsLive(false);
+      }
+    });
         if (filterCategory) filterCategory.value = currentFilters.category || '';
         if (filterWorkMode) filterWorkMode.value = currentFilters.work_mode || '';
         if (filterJobType) filterJobType.value = currentFilters.job_type || '';
@@ -6353,7 +6593,7 @@
 
     // Synchronize inputs with URL parameters
     if (heroQuery && currentFilters.q) heroQuery.value = currentFilters.q;
-    if (heroLocation && currentFilters.location) heroLocation.value = currentFilters.location;
+    syncLocationFilter(currentFilters.location || '');
     if (filterCategory && currentFilters.category) filterCategory.value = currentFilters.category;
     if (filterWorkMode && currentFilters.work_mode) filterWorkMode.value = currentFilters.work_mode;
     if (filterJobType && currentFilters.job_type) filterJobType.value = currentFilters.job_type;

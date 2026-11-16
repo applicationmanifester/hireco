@@ -315,8 +315,28 @@ def passes_filters(job: Dict[str, Any], tokens: List[str],
     haystack = job_haystack(job)
     if tokens and not any(token in haystack for token in tokens):
         return False
-    if location and location.lower() not in str(job.get('location', '')).lower():
-        return False
+    if location:
+        loc_str = str(job.get('location', '')).lower()
+        loc_req = location.lower().strip()
+        matches_loc = loc_req in loc_str
+        if not matches_loc:
+            mode_str = str(job.get('work_mode', '')).lower()
+            if loc_req == 'remote':
+                matches_loc = mode_str == 'remote' or 'anywhere' in loc_str or 'worldwide' in loc_str
+            elif loc_req in ('india', 'in'):
+                matches_loc = any(c in loc_str for c in ('bangalore', 'bengaluru', 'hyderabad', 'pune', 'mumbai', 'delhi', 'noida', 'gurgaon', 'gurugram', 'chennai', 'india'))
+            elif loc_req in ('united states', 'usa', 'us'):
+                matches_loc = any(c in loc_str for c in ('united states', 'usa', ' us', 'san francisco', 'new york', 'austin', 'seattle', 'chicago', 'california', 'texas')) or loc_str.endswith('us')
+            elif loc_req in ('united kingdom', 'uk'):
+                matches_loc = any(c in loc_str for c in ('united kingdom', 'uk', 'london', 'manchester', 'england'))
+            elif loc_req == 'germany':
+                matches_loc = any(c in loc_str for c in ('berlin', 'munich', 'frankfurt', 'hamburg', 'germany'))
+            elif loc_req == 'canada':
+                matches_loc = any(c in loc_str for c in ('toronto', 'vancouver', 'montreal', 'ottawa', 'canada'))
+            elif loc_req == 'europe':
+                matches_loc = any(c in loc_str for c in ('europe', 'germany', 'uk', 'united kingdom', 'france', 'spain', 'netherlands', 'poland', 'portugal', 'berlin', 'london', 'lisbon'))
+        if not matches_loc:
+            return False
     if job_type and str(job.get('job_type', '')).lower() != job_type.lower():
         return False
     if work_mode and str(job.get('work_mode', '')).lower() != work_mode.lower():

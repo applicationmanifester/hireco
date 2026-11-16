@@ -734,6 +734,8 @@ def home(
         "total": len(jobs_list),
         "filters": filters,
         "query": query or "",
+        "selected_location": location or "",
+        "location": location or "",
         "selected_category": category or "",
         "selected_work_mode": work_mode or "",
         "selected_job_type": job_type or "",
@@ -1125,4 +1127,5 @@ def api_ingest_run():
 # Register the user-facing routers (saved jobs, tracker, alerts, employer tools)
 from app import routes
 routes.init_app(app)
+
 

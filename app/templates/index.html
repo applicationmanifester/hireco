@@ -127,6 +127,23 @@
         <span>Remote Only</span>
       </button>
     </div>
+
+    <!-- Quick Location Pills Sub-row -->
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-slate-800/60 mt-1">
+      <span class="text-slate-400 dark:text-slate-500 font-bold shrink-0 flex items-center gap-1 mr-1 text-[11px] uppercase tracking-wider">
+        <i class="fa-solid fa-location-dot text-blue-500 text-[10px]"></i> Location:
+      </span>
+      <button type="button" class="location-pill {% if not selected_location %}active{% endif %}" data-loc="" aria-label="All Locations">All</button>
+      <button type="button" class="location-pill {% if selected_location == 'remote' %}active{% endif %}" data-loc="remote">🌍 Remote</button>
+      <button type="button" class="location-pill {% if selected_location == 'india' %}active{% endif %}" data-loc="india">🇮🇳 India</button>
+      <button type="button" class="location-pill {% if selected_location == 'united states' %}active{% endif %}" data-loc="united states">🇺🇸 USA</button>
+      <button type="button" class="location-pill {% if selected_location == 'united kingdom' %}active{% endif %}" data-loc="united kingdom">🇬🇧 UK</button>
+      <button type="button" class="location-pill {% if selected_location == 'germany' %}active{% endif %}" data-loc="germany">🇩🇪 Germany</button>
+      <button type="button" class="location-pill {% if selected_location == 'canada' %}active{% endif %}" data-loc="canada">🇨🇦 Canada</button>
+      <button type="button" class="location-pill {% if selected_location == 'singapore' %}active{% endif %}" data-loc="singapore">🇸🇬 Singapore</button>
+      <button type="button" class="location-pill {% if selected_location == 'europe' %}active{% endif %}" data-loc="europe">🇪🇺 Europe</button>
+      <button type="button" class="location-pill {% if selected_location == 'australia' %}active{% endif %}" data-loc="australia">🇦🇺 Australia</button>
+    </div>
   </div>
 </section>
 
@@ -180,7 +197,7 @@
 
     <!-- Structured Filter Bar -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 mb-6 shadow-xs transition-colors duration-200" id="filter-bar" role="search" aria-label="Job filters">
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 items-end">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
         <div class="filter-group col-span-1">
           <label for="filter-category" class="filter-label">Category</label>
           <div class="filter-select-wrapper">
@@ -189,6 +206,27 @@
               {% for cat in categories %}
               <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat_labels.get(cat, cat.title()) }}</option>
               {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group col-span-1">
+          <label for="filter-location" class="filter-label flex items-center justify-between">
+            <span>Location</span>
+            <span class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold cursor-pointer hover:underline hidden" id="clear-location-shortcut" title="Reset location">clear</span>
+          </label>
+          <div class="filter-select-wrapper">
+            <select id="filter-location" name="location" class="form-select text-xs py-2 rounded-xl" aria-label="Job location">
+              <option value="">All Locations</option>
+              <option value="remote" {% if selected_location == 'remote' %}selected{% endif %}>🌍 Remote / Anywhere</option>
+              <option value="india" {% if selected_location == 'india' %}selected{% endif %}>🇮🇳 India (Bangalore, Pune...)</option>
+              <option value="united states" {% if selected_location == 'united states' %}selected{% endif %}>🇺🇸 United States / USA</option>
+              <option value="united kingdom" {% if selected_location == 'united kingdom' %}selected{% endif %}>🇬🇧 United Kingdom / London</option>
+              <option value="germany" {% if selected_location == 'germany' %}selected{% endif %}>🇩🇪 Germany (Berlin, Munich)</option>
+              <option value="canada" {% if selected_location == 'canada' %}selected{% endif %}>🇨🇦 Canada (Toronto, Vancouver)</option>
+              <option value="singapore" {% if selected_location == 'singapore' %}selected{% endif %}>🇸🇬 Singapore</option>
+              <option value="europe" {% if selected_location == 'europe' %}selected{% endif %}>🇪🇺 Europe</option>
+              <option value="australia" {% if selected_location == 'australia' %}selected{% endif %}>🇦🇺 Australia</option>
             </select>
           </div>
         </div>

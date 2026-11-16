@@ -414,3 +414,5 @@ def query_matches(fields: Dict[str, str], query: str) -> bool:
     for text in fields.values():
         words.extend(_stem_words(text or ""))
     return any(_unit_matches(unit, words) for unit in units)
+
+
