@@ -321,7 +321,7 @@
       const headerSubtitle = document.getElementById('header-subtitle');
       const actionContainer = document.getElementById('profile-action-container');
 
-      // CASE 1: Viewing another public user (e.g. /profile.html?u=sarah_jenkins)
+      // CASE 1: Viewing another public user (e.g. /profile.html?u=username)
       if (targetQuery && window.hirecoNetwork) {
         const profile = window.hirecoNetwork.getUserProfile(targetQuery);
         if (headerSubtitle) headerSubtitle.textContent = profile.name;

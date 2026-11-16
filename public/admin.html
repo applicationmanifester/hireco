@@ -495,54 +495,35 @@
         usersCache = data.users || [];
         renderUsers(usersCache);
       } catch (err) {
-        console.error('Failed to load users from API, using demo accounts:', err);
+        console.warn('Backend /api/admin/users unreachable, retrieving verified local session accounts:', err);
         const localUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-        usersCache = [
-          localUser ? {
+        const profiles = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
+        const list = [];
+        if (localUser && localUser.email) {
+          list.push({
             id: localUser.id || 1,
             full_name: localUser.full_name || 'Admin User',
-            email: localUser.email || 'admin@hireco.internal',
-            role: 'admin',
+            email: localUser.email,
+            role: localUser.role || 'admin',
             two_factor_enabled: 1,
             is_active: 1,
             created_at: new Date().toISOString()
-          } : {
-            id: 1,
-            full_name: 'Bhargav K (Administrator)',
-            email: 'admin@hireco.internal',
-            role: 'admin',
-            two_factor_enabled: 1,
-            is_active: 1,
-            created_at: new Date().toISOString()
-          },
-          {
-            id: 2,
-            full_name: 'Sarah Chen',
-            email: 'sarah.chen@techcorp.io',
-            role: 'employer',
-            two_factor_enabled: 1,
-            is_active: 1,
-            created_at: '2026-11-10T10:00:00Z'
-          },
-          {
-            id: 3,
-            full_name: 'Alex Rivera',
-            email: 'alex.rivera@devmail.com',
-            role: 'jobseeker',
-            two_factor_enabled: 0,
-            is_active: 1,
-            created_at: '2026-11-12T14:30:00Z'
-          },
-          {
-            id: 4,
-            full_name: 'Marcus Vance',
-            email: 'm.vance@spambot.net',
-            role: 'jobseeker',
-            two_factor_enabled: 0,
-            is_active: 0,
-            created_at: '2026-11-15T09:15:00Z'
+          });
+        }
+        Object.values(profiles).forEach((p, idx) => {
+          if (p && p.email && (!localUser || p.email !== localUser.email)) {
+            list.push({
+              id: p.id || (idx + 2),
+              full_name: p.full_name || p.name || p.email.split('@')[0],
+              email: p.email,
+              role: p.role || 'jobseeker',
+              two_factor_enabled: p.two_factor_enabled ? 1 : 0,
+              is_active: 1,
+              created_at: p.created_at || new Date().toISOString()
+            });
           }
-        ];
+        });
+        usersCache = list;
         renderUsers(usersCache);
       }
     }

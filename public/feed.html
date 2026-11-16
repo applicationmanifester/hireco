@@ -27,8 +27,13 @@
   <script>
     (function purgeClientDemoData() {
       try {
-        const demoKeywords = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user', 'stackwave', 'cloudscale', 'seed round', 'ex-razorpay'];
+        const demoKeywords = [
+          'sarah jenkins', 'david chen', 'priya sharma', 'marcus vance', 'elena rostova', 'karthik ramanathan',
+          'arjun mehta', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user', 'stackwave', 'cloudscale', 'seed round', 'ex-razorpay'
+        ];
         const demoIds = ['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969', 'author-post-official-launch', 'author-post-skill-engine'];
+        
+        // 1. Purge synthetic community posts
         const storedPosts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
         if (Array.isArray(storedPosts) && storedPosts.length > 0) {
           const cleaned = storedPosts.filter(p => {
@@ -43,6 +48,30 @@
           localStorage.setItem('hireco_community_posts', JSON.stringify(cleaned));
         }
 
+        // 2. Purge synthetic network connections & bots
+        const demoKeys = ['sarah_jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
+        const conns = JSON.parse(localStorage.getItem('hireco_network_connections') || '{}');
+        let connsChanged = false;
+        demoKeys.forEach(k => {
+          if (conns[k]) {
+            delete conns[k];
+            connsChanged = true;
+          }
+        });
+        if (connsChanged) localStorage.setItem('hireco_network_connections', JSON.stringify(conns));
+
+        // 3. Purge direct messages from demo bots
+        const msgs = JSON.parse(localStorage.getItem('hireco_direct_messages') || '{}');
+        let msgsChanged = false;
+        Object.keys(msgs).forEach(convKey => {
+          if (demoKeys.some(k => convKey.toLowerCase().includes(k))) {
+            delete msgs[convKey];
+            msgsChanged = true;
+          }
+        });
+        if (msgsChanged) localStorage.setItem('hireco_direct_messages', JSON.stringify(msgs));
+
+        // 4. Purge synthetic tracker apps
         const storedApps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
         if (Array.isArray(storedApps) && storedApps.length > 0) {
           const cleanedApps = storedApps.filter(a => {
@@ -485,7 +514,7 @@
       const stored = localStorage.getItem('hireco_community_posts');
       let posts = [];
       const demoIds = ['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969', 'author-post-official-launch', 'author-post-skill-engine'];
-      const demoKeywords = ['stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'];
+      const demoKeywords = ['sarah jenkins', 'david chen', 'priya sharma', 'marcus vance', 'elena rostova', 'karthik ramanathan', 'stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'];
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
@@ -1595,6 +1624,16 @@
       if (!list || !window.hirecoNetwork) return;
 
       const members = window.hirecoNetwork.getAllKnownMembers().slice(0, 4);
+      if (members.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-4 text-slate-400">
+            <i class="fa-solid fa-user-group text-lg mb-1 text-slate-300 dark:text-slate-600"></i>
+            <p class="text-[11px]">No other members yet</p>
+          </div>
+        `;
+        return;
+      }
+
       list.innerHTML = members.map(m => `
         <div class="flex items-center justify-between gap-2 p-1.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/60 transition">
           <div class="flex items-center gap-2 min-w-0 cursor-pointer" onclick="window.hirecoNetwork.viewUserProfile('${m.targetKey}')">
