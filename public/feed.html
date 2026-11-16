@@ -242,120 +242,45 @@
           </div>
         </div>
 
-        <!-- 2. POST COMPOSER (Default HIDDEN: Shown strictly when user is verified signed-in) -->
+        <!-- 2. LINKEDIN-STYLE POST COMPOSER TRIGGER CARD -->
         <div id="composer-card"
-          class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
-          <div class="flex items-start gap-3.5 mb-2">
+          class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs">
+          <!-- Top Row: Avatar + Pill Trigger Button -->
+          <div class="flex items-center gap-3">
             <div id="composer-avatar"
-              class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden ring-2 ring-blue-500/20">
+              class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden ring-2 ring-blue-500/20">
               U
             </div>
-            <div class="flex-1">
-              <textarea id="post-input" rows="3"
-                placeholder="Share an insight, career milestone, hiring update, or tech discussion with the community..."
-                class="w-full px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
-
-              <!-- Attached Photo Preview -->
-              <div id="composer-media-preview" class="hidden relative mt-2.5 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 flex items-center justify-center max-h-60 group">
-                <img id="composer-media-img" src="" alt="Attachment preview" class="w-full max-h-60 object-contain">
-                <button type="button" onclick="clearComposerMedia()" class="absolute top-2 right-2 px-2.5 py-1 rounded-xl bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-semibold flex items-center gap-1 backdrop-blur-xs transition shadow-md">
-                  <i class="fa-solid fa-trash-can text-[11px]"></i>
-                  <span>Remove</span>
-                </button>
-              </div>
-
-              <!-- Attached Link Box -->
-              <div id="composer-link-box" class="hidden mt-2.5 p-3 rounded-2xl bg-blue-50/60 dark:bg-slate-800/80 border border-blue-200/80 dark:border-slate-700 space-y-2">
-                <div class="flex items-center gap-2">
-                  <i class="fa-solid fa-link text-blue-500 text-xs"></i>
-                  <input type="url" id="composer-link-input" placeholder="Paste link URL (e.g. https://github.com/myproject or https://hireco-jobs.web.app/)..."
-                         class="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none" oninput="updateComposerLinkPreview()">
-                  <button type="button" onclick="clearComposerLink()" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Cancel link">
-                    <i class="fa-solid fa-xmark"></i>
-                  </button>
-                </div>
-                <div id="composer-link-preview-badge" class="hidden flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs">
-                  <div class="flex items-center gap-2 truncate">
-                    <i class="fa-solid fa-globe text-blue-500"></i>
-                    <span id="composer-link-display" class="text-blue-600 dark:text-blue-400 font-medium truncate">https://...</span>
-                  </div>
-                  <span class="text-[10px] font-bold text-slate-400 uppercase">Attached</span>
-                </div>
-              </div>
-
-              <!-- Attached Live Stats Badge -->
-              <div id="composer-stats-badge" class="hidden mt-2.5 p-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between text-xs">
-                <div class="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-semibold">
-                  <i class="fa-solid fa-chart-pie text-indigo-500"></i>
-                  <span>Hireco Live App Stats (11,969+ Roles) snapshot attached</span>
-                </div>
-                <button type="button" onclick="toggleComposerStats(false)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Remove stats card">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-            </div>
+            <button type="button" onclick="openLinkedInPostModal()"
+              class="flex-1 text-left px-4 py-3 rounded-full border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-medium transition cursor-pointer shadow-2xs">
+              Start a post, share your latest milestone...
+            </button>
           </div>
 
-          <!-- Attachment Toolbar (Photo, Link, Live Stats, Emojis) -->
-          <div class="flex flex-wrap items-center gap-2 pt-2 pb-2 text-xs border-t border-slate-100 dark:border-slate-800/80">
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Attach:</span>
-
-            <!-- Photo Upload -->
-            <label for="composer-file-upload" class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40 text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 text-xs font-semibold flex items-center gap-1.5 transition border border-transparent hover:border-emerald-300 dark:hover:border-emerald-800">
-              <i class="fa-regular fa-image text-emerald-500"></i>
-              <span>Photo / Media</span>
-            </label>
-            <input type="file" id="composer-file-upload" accept="image/*" class="hidden" onchange="handleComposerFileUpload(event)">
-
-            <!-- Link -->
-            <button type="button" onclick="toggleComposerLink()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/40 text-slate-700 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-semibold flex items-center gap-1.5 transition border border-transparent hover:border-blue-300 dark:hover:border-blue-800">
-              <i class="fa-solid fa-link text-blue-500"></i>
-              <span>Add Link</span>
+          <!-- Bottom Action Bar (4 Iconic Colored Actions: Media, Hiring, Milestone, Link) -->
+          <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-slate-800/80 px-1 sm:px-2">
+            <button type="button" onclick="openLinkedInPostModal('media')"
+              class="flex items-center gap-2 py-2 px-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition text-xs font-semibold">
+              <i class="fa-solid fa-image text-blue-500 text-base"></i>
+              <span>Media</span>
             </button>
 
-            <!-- Hireco Live Stats Card -->
-            <button type="button" onclick="toggleComposerStats()" id="btn-stats-toggle" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-purple-50 dark:bg-slate-800 dark:hover:bg-purple-950/40 text-slate-700 dark:text-slate-300 hover:text-purple-600 dark:hover:text-purple-400 text-xs font-semibold flex items-center gap-1.5 transition border border-transparent hover:border-purple-300 dark:hover:border-purple-800">
-              <i class="fa-solid fa-chart-pie text-purple-500"></i>
-              <span>Live Roles Card</span>
+            <button type="button" onclick="openLinkedInPostModal('hiring')"
+              class="flex items-center gap-2 py-2 px-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition text-xs font-semibold">
+              <i class="fa-solid fa-bullhorn text-purple-500 text-base"></i>
+              <span>Hiring</span>
             </button>
 
-            <!-- Quick Emojis -->
-            <div class="flex items-center gap-1 ml-auto">
-              <button type="button" onclick="insertComposerEmoji('🚀')" title="Rocket" class="px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs transition">🚀</button>
-              <button type="button" onclick="insertComposerEmoji('🎉')" title="Celebration" class="px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs transition">🎉</button>
-              <button type="button" onclick="insertComposerEmoji('💡')" title="Insight" class="px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs transition">💡</button>
-              <button type="button" onclick="insertComposerEmoji('👏')" title="Applause" class="px-2 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs transition">👏</button>
-            </div>
-          </div>
+            <button type="button" onclick="openLinkedInPostModal('milestone')"
+              class="flex items-center gap-2 py-2 px-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition text-xs font-semibold">
+              <i class="fa-solid fa-award text-amber-500 text-base"></i>
+              <span>Milestone</span>
+            </button>
 
-          <!-- Post Attributes Bar -->
-          <div
-            class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <!-- Tag pills -->
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" onclick="selectTag('CareerMilestone', this)"
-                class="tag-btn px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-blue-50 hover:text-blue-600 transition">
-                🎉 Milestone
-              </button>
-              <button type="button" onclick="selectTag('Hiring', this)"
-                class="tag-btn px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-emerald-50 hover:text-emerald-600 transition">
-                📢 Hiring
-              </button>
-              <button type="button" onclick="selectTag('OpenToWork', this)"
-                class="tag-btn px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-purple-50 hover:text-purple-600 transition">
-                💼 #OpenToWork
-              </button>
-              <button type="button" onclick="selectTag('TechInsight', this)"
-                class="tag-btn px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold hover:bg-amber-50 hover:text-amber-600 transition">
-                💡 Insight
-              </button>
-            </div>
-
-            <!-- Publish Button -->
-            <button onclick="publishCommunityPost()"
-              class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20">
-              <i class="fa-solid fa-paper-plane"></i>
-              <span>Post</span>
+            <button type="button" onclick="openLinkedInPostModal('link')"
+              class="flex items-center gap-2 py-2 px-3 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition text-xs font-semibold">
+              <i class="fa-solid fa-link text-emerald-500 text-base"></i>
+              <span>Link</span>
             </button>
           </div>
         </div>
@@ -385,35 +310,68 @@
 
       <!-- RIGHT SIDEBAR: Trending Topics & Industry Buzz (3 Cols) -->
       <aside class="hidden lg:block lg:col-span-3 space-y-4 sticky top-20">
-        <!-- Trending Discussions -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs">
-          <div class="flex items-center justify-between mb-3">
+        <!-- Trending Discussions (LinkedIn News Style) -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+          <div class="flex items-center justify-between mb-3.5">
             <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-trend-up text-amber-500"></i> Trending Topics
+              <i class="fa-solid fa-arrow-trend-up text-blue-600"></i> Trending Tech News
             </h3>
-            <span class="text-[10px] text-slate-400">Hireco Buzz</span>
+            <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Top Stories</span>
           </div>
 
           <div class="space-y-3 text-xs">
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition"
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
+              onclick="insertHashtag('#AIAgents')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#AIAgents &amp; LLM Workflows</span>
+                <span class="text-[10px] text-slate-400 font-normal">18,420 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Autonomous agents, MCP protocols &amp; production evals</div>
+            </div>
+
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
               onclick="insertHashtag('#SystemDesign')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#SystemDesign</div>
-              <div class="text-[11px] text-slate-400">Distributed locks, scaling &amp; rate limiters</div>
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#SystemDesign &amp; Scale</span>
+                <span class="text-[10px] text-slate-400 font-normal">14,810 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Distributed locks, Kafka streaming &amp; sub-50ms caching</div>
             </div>
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition"
-              onclick="insertHashtag('#RemoteWork')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#RemoteWork</div>
-              <div class="text-[11px] text-slate-400">Global compensation &amp; async engineering</div>
+
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
+              onclick="insertHashtag('#NextJS15')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#NextJS15 &amp; React19</span>
+                <span class="text-[10px] text-slate-400 font-normal">9,340 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Server actions, edge rendering &amp; compiler pipelines</div>
             </div>
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition"
-              onclick="insertHashtag('#BackendArchitecture')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#BackendArchitecture</div>
-              <div class="text-[11px] text-slate-400">FastAPI, Go &amp; PostgreSQL optimizations</div>
+
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
+              onclick="insertHashtag('#RustLang')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#RustLang &amp; Cloud Infra</span>
+                <span class="text-[10px] text-slate-400 font-normal">8,920 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">High-throughput microservices &amp; memory safety</div>
             </div>
-            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/40 p-2 rounded-xl transition"
-              onclick="insertHashtag('#AIEngineering')">
-              <div class="font-bold text-slate-800 dark:text-slate-200">#AIEngineering</div>
-              <div class="text-[11px] text-slate-400">Production LLMs, evals &amp; agent workflows</div>
+
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
+              onclick="insertHashtag('#Kubernetes')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#Kubernetes &amp; GitOps</span>
+                <span class="text-[10px] text-slate-400 font-normal">7,410 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Multi-cluster service mesh &amp; automated rollouts</div>
+            </div>
+
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
+              onclick="insertHashtag('#TechSalaries2026')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#TechSalaries2026</span>
+                <span class="text-[10px] text-slate-400 font-normal">15,300 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Global engineering compensation &amp; remote parity</div>
             </div>
           </div>
         </div>
@@ -457,9 +415,16 @@
     }
 
     function insertHashtag(tag) {
-      const input = document.getElementById('post-input');
-      input.value = (input.value ? input.value + ' ' : '') + tag + ' ';
-      input.focus();
+      const modal = document.getElementById('linkedin-post-modal');
+      if (modal && modal.classList.contains('hidden')) {
+        openLinkedInPostModal();
+      }
+      const input = document.getElementById('modal-post-input') || document.getElementById('post-input');
+      if (input) {
+        input.value = (input.value ? input.value + ' ' : '') + tag + ' ';
+        input.focus();
+        if (typeof updateModalPostButton === 'function') updateModalPostButton();
+      }
     }
 
     function getCommunityPosts() {
@@ -699,6 +664,247 @@
       clearComposerMedia();
       clearComposerLink();
       toggleComposerStats(false);
+      saveCommunityPosts(posts);
+    }
+
+    
+    // ==========================================
+    // LINKEDIN MODAL COMPOSER LOGIC
+    // ==========================================
+    function openLinkedInPostModal(type) {
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (!isVerifiedUser(user)) {
+        alert('Permission Denied: Only signed-in members with a verified Google or Apple account can publish community posts. Please sign in to join the discussion.');
+        window.location.href = '/login';
+        return;
+      }
+
+      const modal = document.getElementById('linkedin-post-modal');
+      const modalName = document.getElementById('modal-user-name');
+      const modalAvatar = document.getElementById('modal-user-avatar');
+      const modalInput = document.getElementById('modal-post-input');
+
+      const authorName = user.full_name || user.email.split('@')[0];
+      const initial = (authorName[0] || 'U').toUpperCase();
+
+      if (modalName) modalName.textContent = authorName;
+      if (modalAvatar) {
+        if (user.avatar_url && user.avatar_url.startsWith('http')) {
+          modalAvatar.innerHTML = `<img src="${user.avatar_url}" alt="${authorName}" class="w-full h-full object-cover rounded-full" referrerpolicy="no-referrer">`;
+        } else {
+          modalAvatar.textContent = initial;
+        }
+      }
+
+      if (modal) modal.classList.remove('hidden');
+
+      if (type === 'media') {
+        const fileInput = document.getElementById('modal-file-upload');
+        if (fileInput) setTimeout(() => fileInput.click(), 150);
+      } else if (type === 'hiring') {
+        const hiringBtn = document.querySelector('.modal-tag-chip[data-tag="Hiring"]');
+        if (hiringBtn) selectModalTag('Hiring', hiringBtn);
+      } else if (type === 'milestone') {
+        const msBtn = document.querySelector('.modal-tag-chip[data-tag="CareerMilestone"]');
+        if (msBtn) selectModalTag('CareerMilestone', msBtn);
+      } else if (type === 'link') {
+        toggleModalLink(true);
+      }
+
+      if (modalInput) {
+        setTimeout(() => modalInput.focus(), 100);
+      }
+      updateModalPostButton();
+    }
+
+    function closeLinkedInPostModal() {
+      const modal = document.getElementById('linkedin-post-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function selectModalTag(tag, btn) {
+      selectedTag = tag;
+      document.querySelectorAll('.modal-tag-chip').forEach(b => {
+        b.className = 'modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 hover:border-slate-300';
+      });
+      if (btn) {
+        btn.className = 'modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+      }
+    }
+
+    function handleModalFileUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        alert('Please select a valid image file (PNG, JPG, WebP, GIF).');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Image file size must be less than 5MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        attachedMediaDataUrl = evt.target.result;
+        const preview = document.getElementById('modal-media-preview');
+        const img = document.getElementById('modal-media-img');
+        if (preview && img) {
+          img.src = attachedMediaDataUrl;
+          preview.classList.remove('hidden');
+        }
+        updateModalPostButton();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearModalMedia() {
+      attachedMediaDataUrl = null;
+      const fileInput = document.getElementById('modal-file-upload');
+      if (fileInput) fileInput.value = '';
+      const preview = document.getElementById('modal-media-preview');
+      if (preview) preview.classList.add('hidden');
+      updateModalPostButton();
+    }
+
+    function toggleModalLink(forceState) {
+      const box = document.getElementById('modal-link-box');
+      const input = document.getElementById('modal-link-input');
+      if (!box) return;
+      if (forceState !== undefined) {
+        if (forceState) box.classList.remove('hidden');
+        else box.classList.add('hidden');
+      } else {
+        box.classList.toggle('hidden');
+      }
+      if (!box.classList.contains('hidden') && input) {
+        input.focus();
+      }
+      updateModalPostButton();
+    }
+
+    function updateModalLinkPreview() {
+      const input = document.getElementById('modal-link-input');
+      const badge = document.getElementById('modal-link-preview-badge');
+      const display = document.getElementById('modal-link-display');
+      const url = input ? input.value.trim() : '';
+      attachedLinkUrl = url;
+      if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+        if (display) display.textContent = url;
+        if (badge) badge.classList.remove('hidden');
+      } else if (badge) {
+        badge.classList.add('hidden');
+      }
+      updateModalPostButton();
+    }
+
+    function clearModalLink() {
+      attachedLinkUrl = '';
+      const input = document.getElementById('modal-link-input');
+      if (input) input.value = '';
+      toggleModalLink(false);
+      const badge = document.getElementById('modal-link-preview-badge');
+      if (badge) badge.classList.add('hidden');
+      updateModalPostButton();
+    }
+
+    function toggleModalStats(forceState) {
+      const badge = document.getElementById('modal-stats-badge');
+      const btn = document.getElementById('modal-btn-stats-toggle');
+      if (forceState !== undefined) {
+        attachedHasStats = forceState;
+      } else {
+        attachedHasStats = !attachedHasStats;
+      }
+      if (attachedHasStats) {
+        if (badge) badge.classList.remove('hidden');
+        if (btn) btn.classList.add('bg-purple-100', 'text-purple-700', 'dark:bg-purple-950', 'dark:text-purple-300');
+      } else {
+        if (badge) badge.classList.add('hidden');
+        if (btn) btn.classList.remove('bg-purple-100', 'text-purple-700', 'dark:bg-purple-950', 'dark:text-purple-300');
+      }
+      updateModalPostButton();
+    }
+
+    function insertModalEmoji(emoji) {
+      const input = document.getElementById('modal-post-input');
+      if (input) {
+        input.value = (input.value ? input.value + ' ' : '') + emoji + ' ';
+        input.focus();
+        updateModalPostButton();
+      }
+    }
+
+    function updateModalPostButton() {
+      const input = document.getElementById('modal-post-input');
+      const btn = document.getElementById('modal-post-submit-btn');
+      if (!btn) return;
+      const text = input ? input.value.trim() : '';
+      const canPost = Boolean(text || attachedMediaDataUrl || attachedLinkUrl || attachedHasStats);
+
+      if (canPost) {
+        btn.disabled = false;
+        btn.className = 'px-5 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-sm cursor-pointer bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20';
+      } else {
+        btn.disabled = true;
+        btn.className = 'px-5 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-sm cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500';
+      }
+    }
+
+    function submitModalPost() {
+      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+      if (!isVerifiedUser(user)) {
+        alert('Permission Denied: Only signed-in members with a verified Google or Apple account can publish community posts. Please sign in to join the discussion.');
+        window.location.href = '/login';
+        return;
+      }
+
+      const input = document.getElementById('modal-post-input');
+      const text = input ? input.value.trim() : '';
+      if (!text && !attachedMediaDataUrl && !attachedLinkUrl && !attachedHasStats) {
+        alert('Please write something or attach a photo/link before posting.');
+        return;
+      }
+
+      const authorName = user.full_name || user.email.split('@')[0];
+      const authorHeadline = user.headline || 'Product Management · Software Engineer';
+      const initial = (authorName[0] || 'U').toUpperCase();
+      const authorAvatar = (user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
+
+      const tagMeta = {
+        'Hiring': { label: '📢 We Are Hiring', color: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
+        'CareerMilestone': { label: '🎉 Milestone', color: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800' },
+        'OpenToWork': { label: '💼 #OpenToWork', color: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800' },
+        'TechInsight': { label: '💡 Tech Insight', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800' }
+      }[selectedTag] || { label: '💬 Discussion', color: 'bg-slate-100 text-slate-800' };
+
+      const newPost = {
+        id: 'post-' + Date.now(),
+        author: authorName,
+        headline: authorHeadline,
+        avatar: initial,
+        avatarUrl: authorAvatar,
+        avatarBg: 'from-blue-600 to-indigo-600',
+        tag: selectedTag,
+        tagLabel: tagMeta.label,
+        tagColor: tagMeta.color,
+        time: 'Just now',
+        content: text,
+        mediaUrl: attachedMediaDataUrl || '',
+        linkUrl: attachedLinkUrl || '',
+        hasAppPreview: attachedHasStats,
+        impressions: 1,
+        likes: 0,
+        liked: false,
+        comments: []
+      };
+
+      const posts = getCommunityPosts();
+      posts.unshift(newPost);
+      if (input) input.value = '';
+      clearModalMedia();
+      clearModalLink();
+      toggleModalStats(false);
+      closeLinkedInPostModal();
       saveCommunityPosts(posts);
     }
 
@@ -1260,6 +1466,149 @@
       renderFeed();
     });
   </script>
+
+
+  <!-- LinkedIn Style Post Composer Modal -->
+  <div id="linkedin-post-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden transition-all">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+        <div class="flex items-center gap-3">
+          <div id="modal-user-avatar" class="w-12 h-12 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold flex items-center justify-center text-sm shadow-xs shrink-0 overflow-hidden ring-2 ring-blue-500/20">
+            U
+          </div>
+          <div>
+            <h4 id="modal-user-name" class="font-bold text-slate-900 dark:text-white text-base leading-tight">Member</h4>
+            <!-- Privacy pill: Post to Anyone -->
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 mt-1 rounded-full border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80">
+              <i class="fa-solid fa-earth-americas text-slate-500 text-[10px]"></i>
+              <span>Post to Anyone</span>
+              <i class="fa-solid fa-caret-down text-[10px] text-slate-400"></i>
+            </div>
+          </div>
+        </div>
+        <button type="button" onclick="closeLinkedInPostModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center justify-center transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-5 flex-1 overflow-y-auto space-y-4">
+        <!-- Clean LinkedIn-style Textarea -->
+        <textarea id="modal-post-input" rows="4" oninput="updateModalPostButton()"
+          placeholder="What do you want to talk about? Share an insight, update, hiring call, or milestone..."
+          class="w-full bg-transparent text-slate-900 dark:text-white text-sm sm:text-base placeholder-slate-400 focus:outline-none resize-none leading-relaxed"></textarea>
+
+        <!-- Topic Tag Selection Chips -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Select Category:</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="selectModalTag('TechInsight', this)" data-tag="TechInsight"
+              class="modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800">
+              💡 Tech Insight
+            </button>
+            <button type="button" onclick="selectModalTag('Hiring', this)" data-tag="Hiring"
+              class="modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 hover:border-slate-300">
+              📢 We Are Hiring
+            </button>
+            <button type="button" onclick="selectModalTag('CareerMilestone', this)" data-tag="CareerMilestone"
+              class="modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 hover:border-slate-300">
+              🎉 Milestone
+            </button>
+            <button type="button" onclick="selectModalTag('OpenToWork', this)" data-tag="OpenToWork"
+              class="modal-tag-chip px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-slate-50 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 hover:border-slate-300">
+              💼 #OpenToWork
+            </button>
+          </div>
+        </div>
+
+        <!-- Attached Media Preview -->
+        <div id="modal-media-preview" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-950 flex items-center justify-center max-h-72 group">
+          <img id="modal-media-img" src="" alt="Attachment preview" class="w-full max-h-72 object-contain">
+          <button type="button" onclick="clearModalMedia()" class="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-rose-600 text-white text-xs font-semibold flex items-center gap-1.5 backdrop-blur-xs transition shadow-lg cursor-pointer">
+            <i class="fa-solid fa-trash-can text-[11px]"></i>
+            <span>Remove Photo</span>
+          </button>
+        </div>
+
+        <!-- Attached Link Box -->
+        <div id="modal-link-box" class="hidden p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2.5">
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span class="flex items-center gap-1.5"><i class="fa-solid fa-link text-emerald-500"></i> Add Link</span>
+            <button type="button" onclick="clearModalLink()" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Cancel link">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+            <i class="fa-solid fa-globe text-slate-400 text-xs"></i>
+            <input type="url" id="modal-link-input" placeholder="Paste link URL (e.g. https://hireco-jobs.web.app/ or github.com)..."
+                   class="flex-1 bg-transparent text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none" oninput="updateModalLinkPreview()">
+          </div>
+          <div id="modal-link-preview-badge" class="hidden flex items-center justify-between p-2.5 rounded-xl bg-blue-50/60 dark:bg-slate-900 border border-blue-200 dark:border-blue-900 text-xs">
+            <div class="flex items-center gap-2 truncate text-blue-600 dark:text-blue-400 font-medium">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              <span id="modal-link-display" class="truncate">https://...</span>
+            </div>
+            <span class="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Attached</span>
+          </div>
+        </div>
+
+        <!-- Attached Live Roles Card Toggle Badge -->
+        <div id="modal-stats-badge" class="hidden p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-semibold">
+            <i class="fa-solid fa-chart-pie text-indigo-500 text-sm"></i>
+            <span>Hireco Live App Stats (11,969+ Roles snapshot attached)</span>
+          </div>
+          <button type="button" onclick="toggleModalStats(false)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Remove stats card">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
+        <!-- Media & Attachment Action Buttons -->
+        <div class="flex items-center gap-1 sm:gap-2">
+          <!-- Hidden file input -->
+          <input type="file" id="modal-file-upload" accept="image/*" class="hidden" onchange="handleModalFileUpload(event)">
+          
+          <button type="button" onclick="document.getElementById('modal-file-upload').click()" title="Add media photo"
+            class="w-9 h-9 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-blue-600 transition flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-image text-base text-blue-500"></i>
+          </button>
+
+          <button type="button" onclick="toggleModalLink()" title="Add link"
+            class="w-9 h-9 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-emerald-600 transition flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-link text-base text-emerald-500"></i>
+          </button>
+
+          <button type="button" id="modal-btn-stats-toggle" onclick="toggleModalStats()" title="Attach live jobs stats snapshot"
+            class="w-9 h-9 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-purple-600 transition flex items-center justify-center cursor-pointer">
+            <i class="fa-solid fa-chart-pie text-base text-purple-500"></i>
+          </button>
+
+          <button type="button" onclick="insertModalEmoji('🚀')" title="Add rocket"
+            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
+            🚀
+          </button>
+          <button type="button" onclick="insertModalEmoji('🎉')" title="Add celebration"
+            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
+            🎉
+          </button>
+          <button type="button" onclick="insertModalEmoji('💡')" title="Add lightbulb"
+            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
+            💡
+          </button>
+        </div>
+
+        <!-- Right: Post Button -->
+        <button type="button" id="modal-post-submit-btn" onclick="submitModalPost()" disabled
+          class="px-5 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-sm cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500">
+          Post
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Analytics Breakdown Modal (LinkedIn Style) -->
   <div id="analytics-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4 hidden">
