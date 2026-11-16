@@ -509,7 +509,7 @@
 
     let attachedMediaDataUrl = null;
     let attachedLinkUrl = '';
-    let attachedHasStats = false;
+    // attachedHasStats removed
 
     function handleComposerFileUpload(e) {
       const file = e.target.files && e.target.files[0];
@@ -585,11 +585,11 @@
       const badge = document.getElementById('composer-stats-badge');
       const btn = document.getElementById('btn-stats-toggle');
       if (forceState !== undefined) {
-        attachedHasStats = forceState;
+        // removed
       } else {
-        attachedHasStats = !attachedHasStats;
+        // removed
       }
-      if (attachedHasStats) {
+      if (false) {
         if (badge) badge.classList.remove('hidden');
         if (btn) {
           btn.classList.add('bg-purple-100', 'text-purple-700', 'dark:bg-purple-950', 'dark:text-purple-300', 'border-purple-300');
@@ -620,7 +620,7 @@
 
       const input = document.getElementById('post-input');
       const text = input.value.trim();
-      if (!text && !attachedMediaDataUrl && !attachedLinkUrl && !attachedHasStats) {
+      if (!text && !attachedMediaDataUrl && !attachedLinkUrl) {
         alert('Please write something or attach a photo/link before posting.');
         return;
       }
@@ -651,7 +651,7 @@
         content: text,
         mediaUrl: attachedMediaDataUrl || '',
         linkUrl: attachedLinkUrl || '',
-        hasAppPreview: attachedHasStats,
+        hasAppPreview: false,
         impressions: 1,
         likes: 0,
         liked: false,
@@ -663,14 +663,209 @@
       input.value = '';
       clearComposerMedia();
       clearComposerLink();
-      toggleComposerStats(false);
+      // removed
       saveCommunityPosts(posts);
     }
 
     
     // ==========================================
-    // LINKEDIN MODAL COMPOSER LOGIC
+    // LINKEDIN MODAL COMPOSER LOGIC & EMOJI SUITE
     // ==========================================
+
+    const EMOJI_DATABASE = [
+      // Career & Milestones
+      { char: '🚀', name: 'rocket launch startup growth', cat: 'career' },
+      { char: '💼', name: 'briefcase work job business', cat: 'career' },
+      { char: '🎯', name: 'target goal focus achievement', cat: 'career' },
+      { char: '🏆', name: 'trophy award winner success', cat: 'career' },
+      { char: '🥇', name: 'first medal winner prize', cat: 'career' },
+      { char: '🌟', name: 'star shining talent excellence', cat: 'career' },
+      { char: '📈', name: 'chart up growth revenue metric', cat: 'career' },
+      { char: '🤝', name: 'handshake deal partnership agreement', cat: 'career' },
+      { char: '📢', name: 'loudspeaker announcement hiring call', cat: 'career' },
+      { char: '📌', name: 'pin bookmark highlight note', cat: 'career' },
+      { char: '💰', name: 'money bag funding salary offer', cat: 'career' },
+      { char: '🔑', name: 'key access breakthrough opportunity', cat: 'career' },
+      { char: '💎', name: 'diamond quality gem value', cat: 'career' },
+      { char: '💪', name: 'muscle strength effort determination', cat: 'career' },
+      { char: '🔥', name: 'fire hot trending momentum', cat: 'career' },
+      { char: '✨', name: 'sparkles new shine polished', cat: 'career' },
+
+      // Tech, Code & Tools
+      { char: '💻', name: 'laptop code programming dev software', cat: 'tech' },
+      { char: '🖥️', name: 'desktop screen monitor workspace', cat: 'tech' },
+      { char: '⌨️', name: 'keyboard typing engineering code', cat: 'tech' },
+      { char: '🤖', name: 'robot ai bot model agent', cat: 'tech' },
+      { char: '🧠', name: 'brain intelligence llm deeplearning', cat: 'tech' },
+      { char: '📱', name: 'phone mobile app ios android', cat: 'tech' },
+      { char: '🛠️', name: 'tools dev maintenance build', cat: 'tech' },
+      { char: '⚙️', name: 'gear settings config backend engine', cat: 'tech' },
+      { char: '📊', name: 'chart analytics data dashboard', cat: 'tech' },
+      { char: '📉', name: 'chart down latency reduction bug', cat: 'tech' },
+      { char: '📋', name: 'clipboard tasks review plan', cat: 'tech' },
+      { char: '📁', name: 'folder directory repo files', cat: 'tech' },
+      { char: '🔍', name: 'search find investigate test audit', cat: 'tech' },
+      { char: '🌐', name: 'web internet domain url cloud', cat: 'tech' },
+      { char: '☁️', name: 'cloud aws gcp azure deploy', cat: 'tech' },
+      { char: '🔒', name: 'lock security auth mtls privacy', cat: 'tech' },
+      { char: '🛡️', name: 'shield protection defensive security', cat: 'tech' },
+      { char: '📦', name: 'package npm crate release artifact', cat: 'tech' },
+      { char: '☕', name: 'coffee dev java break energy', cat: 'tech' },
+      { char: '⚡', name: 'lightning fast sub-millisecond perf', cat: 'tech' },
+
+      // Reactions & Hands
+      { char: '👍', name: 'thumbs up like approve agree yes', cat: 'reactions' },
+      { char: '👏', name: 'clap applause kudos congratulations', cat: 'reactions' },
+      { char: '🙌', name: 'celebration praise team victory', cat: 'reactions' },
+      { char: '🙏', name: 'praying hands grateful thank you please', cat: 'reactions' },
+      { char: '✌️', name: 'peace victory chill two', cat: 'reactions' },
+      { char: '🤞', name: 'fingers crossed luck hope wishing', cat: 'reactions' },
+      { char: '🤟', name: 'love you rock support sign', cat: 'reactions' },
+      { char: '🤘', name: 'rock on metal awesome energetic', cat: 'reactions' },
+      { char: '👌', name: 'ok sign perfect approved great', cat: 'reactions' },
+      { char: '🤙', name: 'call me reach out connect casual', cat: 'reactions' },
+      { char: '✍️', name: 'writing author signing blog note', cat: 'reactions' },
+      { char: '👋', name: 'wave hello greeting intro hi', cat: 'reactions' },
+      { char: '❤️', name: 'red heart love passion community', cat: 'reactions' },
+      { char: '💯', name: 'hundred 100 percent perfect real', cat: 'reactions' },
+      { char: '✅', name: 'check green verified done passed', cat: 'reactions' },
+      { char: '💡', name: 'lightbulb idea insight revelation', cat: 'reactions' },
+
+      // Faces & Smileys
+      { char: '😀', name: 'grinning face happy smile', cat: 'faces' },
+      { char: '😃', name: 'smiling with big eyes cheerful', cat: 'faces' },
+      { char: '😄', name: 'grinning eyes happy warm', cat: 'faces' },
+      { char: '😁', name: 'beaming face proud joyful', cat: 'faces' },
+      { char: '😆', name: 'squinting laughing amused', cat: 'faces' },
+      { char: '😅', name: 'sweat smile relieved close call', cat: 'faces' },
+      { char: '😂', name: 'tears of joy laughing hilarious lol', cat: 'faces' },
+      { char: '🤣', name: 'rofl rolling floor laughing', cat: 'faces' },
+      { char: '😊', name: 'blushing smile friendly kind', cat: 'faces' },
+      { char: '😇', name: 'angel halo good deeds', cat: 'faces' },
+      { char: '🙂', name: 'slight smile calm polite', cat: 'faces' },
+      { char: '😉', name: 'winking cheeky joke insider', cat: 'faces' },
+      { char: '😌', name: 'relieved peace serene relaxed', cat: 'faces' },
+      { char: '😍', name: 'heart eyes loving adoration', cat: 'faces' },
+      { char: '🥰', name: 'smiling hearts warm affection', cat: 'faces' },
+      { char: '🤩', name: 'star struck amazed fascinated', cat: 'faces' },
+      { char: '😎', name: 'sunglasses cool confident smooth', cat: 'faces' },
+      { char: '🥳', name: 'party face celebration birthday hired', cat: 'faces' },
+      { char: '🤔', name: 'thinking wondering curious ponder', cat: 'faces' },
+      { char: '🧐', name: 'monocle examining inspect look', cat: 'faces' },
+      { char: '🤓', name: 'nerd glasses coder technical geek', cat: 'faces' },
+      { char: '🤯', name: 'exploding head mind blown wow', cat: 'faces' },
+
+      // Celebration & Events
+      { char: '🎉', name: 'party popper celebrate tada congratulations', cat: 'celebration' },
+      { char: '🎊', name: 'confetti ball milestone festivity', cat: 'celebration' },
+      { char: '🎈', name: 'balloon celebration launch party', cat: 'celebration' },
+      { char: '🎂', name: 'cake birthday anniversary milestone', cat: 'celebration' },
+      { char: '🥂', name: 'cheers clinking glasses toast offer', cat: 'celebration' },
+      { char: '🍾', name: 'champagne pop celebrate win success', cat: 'celebration' },
+      { char: '🎖️', name: 'military medal honor distinction', cat: 'celebration' },
+      { char: '🎓', name: 'graduation cap degree university certified', cat: 'celebration' }
+    ];
+
+    let currentEmojiTab = 'all';
+
+    function renderEmojiGrid(category, searchFilter) {
+      const container = document.getElementById('modal-emoji-grid');
+      if (!container) return;
+
+      const q = (searchFilter || '').trim().toLowerCase();
+      const list = EMOJI_DATABASE.filter(item => {
+        const matchesCat = (category === 'all' || !category || item.cat === category);
+        const matchesQuery = !q || item.name.includes(q) || item.char.includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full py-4 text-center text-xs text-slate-400">
+            No matching emojis found
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => `
+        <button type="button" onclick="insertModalEmoji('${item.char}')" title="${item.name}"
+          class="w-8 h-8 rounded-xl flex items-center justify-center hover:bg-white dark:hover:bg-slate-700 hover:scale-125 transition-transform text-lg cursor-pointer">
+          ${item.char}
+        </button>
+      `).join('');
+    }
+
+    function toggleModalEmojiSection(forceState) {
+      const section = document.getElementById('modal-emoji-section');
+      const btn = document.getElementById('modal-emoji-btn');
+      if (!section) return;
+
+      const shouldShow = (forceState !== undefined) ? forceState : section.classList.contains('hidden');
+
+      if (shouldShow) {
+        section.classList.remove('hidden');
+        if (btn) btn.classList.add('bg-amber-100', 'text-amber-700', 'dark:bg-amber-950/80');
+        renderEmojiGrid(currentEmojiTab);
+        const searchInput = document.getElementById('modal-emoji-search');
+        if (searchInput) searchInput.focus();
+      } else {
+        section.classList.add('hidden');
+        if (btn) btn.classList.remove('bg-amber-100', 'text-amber-700', 'dark:bg-amber-950/80');
+      }
+    }
+
+    function filterEmojiTab(tab, btn) {
+      currentEmojiTab = tab;
+      document.querySelectorAll('.emoji-tab-btn').forEach(b => {
+        b.className = 'emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer';
+      });
+      if (btn) {
+        btn.className = 'emoji-tab-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-xs cursor-pointer';
+      }
+      const searchInput = document.getElementById('modal-emoji-search');
+      renderEmojiGrid(tab, searchInput ? searchInput.value : '');
+    }
+
+    function searchModalEmojis(query) {
+      renderEmojiGrid(currentEmojiTab, query);
+    }
+
+    function insertModalEmoji(emoji) {
+      const input = document.getElementById('modal-post-input');
+      if (!input) return;
+
+      const start = input.selectionStart !== undefined ? input.selectionStart : input.value.length;
+      const end = input.selectionEnd !== undefined ? input.selectionEnd : input.value.length;
+      const text = input.value;
+      input.value = text.substring(0, start) + emoji + ' ' + text.substring(end);
+      const newPos = start + emoji.length + 1;
+      input.setSelectionRange(newPos, newPos);
+      input.focus();
+      autoResizeModalInput();
+      updateModalPostButton();
+    }
+
+    function autoResizeModalInput() {
+      const input = document.getElementById('modal-post-input');
+      if (!input) return;
+      input.style.height = 'auto';
+      input.style.height = Math.max(90, Math.min(input.scrollHeight, 280)) + 'px';
+    }
+
+    function handleModalBackdropClick(event) {
+      const modal = document.getElementById('linkedin-post-modal');
+      if (event.target === modal) {
+        closeLinkedInPostModal();
+      }
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeLinkedInPostModal();
+      }
+    });
+
     function openLinkedInPostModal(type) {
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       if (!isVerifiedUser(user)) {
@@ -712,7 +907,10 @@
       }
 
       if (modalInput) {
-        setTimeout(() => modalInput.focus(), 100);
+        setTimeout(() => {
+          modalInput.focus();
+          autoResizeModalInput();
+        }, 100);
       }
       updateModalPostButton();
     }
@@ -720,6 +918,7 @@
     function closeLinkedInPostModal() {
       const modal = document.getElementById('linkedin-post-modal');
       if (modal) modal.classList.add('hidden');
+      toggleModalEmojiSection(false);
     }
 
     function selectModalTag(tag, btn) {
@@ -807,39 +1006,12 @@
       updateModalPostButton();
     }
 
-    function toggleModalStats(forceState) {
-      const badge = document.getElementById('modal-stats-badge');
-      const btn = document.getElementById('modal-btn-stats-toggle');
-      if (forceState !== undefined) {
-        attachedHasStats = forceState;
-      } else {
-        attachedHasStats = !attachedHasStats;
-      }
-      if (attachedHasStats) {
-        if (badge) badge.classList.remove('hidden');
-        if (btn) btn.classList.add('bg-purple-100', 'text-purple-700', 'dark:bg-purple-950', 'dark:text-purple-300');
-      } else {
-        if (badge) badge.classList.add('hidden');
-        if (btn) btn.classList.remove('bg-purple-100', 'text-purple-700', 'dark:bg-purple-950', 'dark:text-purple-300');
-      }
-      updateModalPostButton();
-    }
-
-    function insertModalEmoji(emoji) {
-      const input = document.getElementById('modal-post-input');
-      if (input) {
-        input.value = (input.value ? input.value + ' ' : '') + emoji + ' ';
-        input.focus();
-        updateModalPostButton();
-      }
-    }
-
     function updateModalPostButton() {
       const input = document.getElementById('modal-post-input');
       const btn = document.getElementById('modal-post-submit-btn');
       if (!btn) return;
       const text = input ? input.value.trim() : '';
-      const canPost = Boolean(text || attachedMediaDataUrl || attachedLinkUrl || attachedHasStats);
+      const canPost = Boolean(text || attachedMediaDataUrl || attachedLinkUrl);
 
       if (canPost) {
         btn.disabled = false;
@@ -848,6 +1020,18 @@
         btn.disabled = true;
         btn.className = 'px-5 py-2 rounded-full font-bold text-xs sm:text-sm transition shadow-sm cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500';
       }
+    }
+
+    function showFeedToast(message) {
+      const toast = document.createElement('div');
+      toast.className = 'fixed bottom-6 right-6 z-50 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-2xl flex items-center gap-2 border border-slate-700 animate-bounce';
+      toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400 text-base"></i><span>${message}</span>`;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.transition = 'opacity 0.4s ease';
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 400);
+      }, 3000);
     }
 
     function submitModalPost() {
@@ -860,7 +1044,7 @@
 
       const input = document.getElementById('modal-post-input');
       const text = input ? input.value.trim() : '';
-      if (!text && !attachedMediaDataUrl && !attachedLinkUrl && !attachedHasStats) {
+      if (!text && !attachedMediaDataUrl && !attachedLinkUrl) {
         alert('Please write something or attach a photo/link before posting.');
         return;
       }
@@ -891,7 +1075,7 @@
         content: text,
         mediaUrl: attachedMediaDataUrl || '',
         linkUrl: attachedLinkUrl || '',
-        hasAppPreview: attachedHasStats,
+        hasAppPreview: false,
         impressions: 1,
         likes: 0,
         liked: false,
@@ -900,15 +1084,22 @@
 
       const posts = getCommunityPosts();
       posts.unshift(newPost);
-      if (input) input.value = '';
+      if (input) {
+        input.value = '';
+        input.style.height = 'auto';
+      }
       clearModalMedia();
       clearModalLink();
-      toggleModalStats(false);
       closeLinkedInPostModal();
       saveCommunityPosts(posts);
-    }
 
-    function toggleLike(postId) {
+      showFeedToast('🎉 Post published to Community Feed!');
+
+      // Smooth scroll to top of stream to see the new post
+      const stream = document.getElementById('posts-stream');
+      if (stream) stream.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+function toggleLike(postId) {
       const posts = getCommunityPosts();
       const p = posts.find(item => item.id === postId);
       if (p) {
@@ -1469,7 +1660,7 @@
 
 
   <!-- LinkedIn Style Post Composer Modal -->
-  <div id="linkedin-post-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden">
+  <div id="linkedin-post-modal" onclick="handleModalBackdropClick(event)" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-xl w-full border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[92vh] overflow-hidden transition-all">
       <!-- Modal Header -->
       <div class="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
@@ -1553,15 +1744,34 @@
           </div>
         </div>
 
-        <!-- Attached Live Roles Card Toggle Badge -->
-        <div id="modal-stats-badge" class="hidden p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between text-xs">
-          <div class="flex items-center gap-2 text-indigo-700 dark:text-indigo-300 font-semibold">
-            <i class="fa-solid fa-chart-pie text-indigo-500 text-sm"></i>
-            <span>Hireco Live App Stats (11,969+ Roles snapshot attached)</span>
+        <!-- Dedicated Emoji Section with Categorized Emojis & Search -->
+        <div id="modal-emoji-section" class="hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 p-3.5 space-y-3 transition-all shadow-inner">
+          <!-- Emoji Tabs & Close -->
+          <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-200/80 dark:border-slate-700">
+            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px] font-semibold">
+              <button type="button" onclick="filterEmojiTab('all', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-blue-600 text-white shadow-xs cursor-pointer">All</button>
+              <button type="button" onclick="filterEmojiTab('career', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">💼 Work</button>
+              <button type="button" onclick="filterEmojiTab('tech', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">💻 Tech</button>
+              <button type="button" onclick="filterEmojiTab('reactions', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">👍 Reactions</button>
+              <button type="button" onclick="filterEmojiTab('faces', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">😀 Faces</button>
+              <button type="button" onclick="filterEmojiTab('celebration', this)" class="emoji-tab-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 cursor-pointer">🎉 Celebrate</button>
+            </div>
+            <button type="button" onclick="toggleModalEmojiSection(false)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 shrink-0 cursor-pointer" title="Close emoji panel">
+              <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
           </div>
-          <button type="button" onclick="toggleModalStats(false)" class="text-slate-400 hover:text-rose-500 text-xs p-1" title="Remove stats card">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+
+          <!-- Quick Search -->
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+            <input type="text" id="modal-emoji-search" oninput="searchModalEmojis(this.value)" placeholder="Search emojis (e.g. fire, rocket, hire, coffee)..."
+                   class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-blue-500/20">
+          </div>
+
+          <!-- Emoji List Grid -->
+          <div id="modal-emoji-grid" class="grid grid-cols-8 sm:grid-cols-10 gap-1.5 max-h-48 overflow-y-auto p-1 text-xl select-none">
+            <!-- Dynamically populated by renderEmojiGrid() -->
+          </div>
         </div>
       </div>
 
@@ -1582,23 +1792,20 @@
             <i class="fa-solid fa-link text-base text-emerald-500"></i>
           </button>
 
-          <button type="button" id="modal-btn-stats-toggle" onclick="toggleModalStats()" title="Attach live jobs stats snapshot"
-            class="w-9 h-9 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 hover:text-purple-600 transition flex items-center justify-center cursor-pointer">
-            <i class="fa-solid fa-chart-pie text-base text-purple-500"></i>
+          <!-- Dedicated Emoji Picker Button -->
+          <button type="button" id="modal-emoji-btn" onclick="toggleModalEmojiSection()" title="Browse all emojis"
+            class="w-9 h-9 rounded-full hover:bg-amber-50 dark:hover:bg-amber-950/40 text-slate-500 hover:text-amber-500 transition flex items-center justify-center cursor-pointer">
+            <i class="fa-regular fa-face-smile text-lg text-amber-500"></i>
           </button>
 
-          <button type="button" onclick="insertModalEmoji('🚀')" title="Add rocket"
-            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
-            🚀
-          </button>
-          <button type="button" onclick="insertModalEmoji('🎉')" title="Add celebration"
-            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
-            🎉
-          </button>
-          <button type="button" onclick="insertModalEmoji('💡')" title="Add lightbulb"
-            class="w-8 h-8 rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">
-            💡
-          </button>
+          <!-- Quick 1-click popular emojis -->
+          <div class="flex items-center gap-0.5 sm:gap-1 pl-1 border-l border-slate-200 dark:border-slate-800">
+            <button type="button" onclick="insertModalEmoji('🚀')" title="Rocket" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">🚀</button>
+            <button type="button" onclick="insertModalEmoji('🎉')" title="Party" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">🎉</button>
+            <button type="button" onclick="insertModalEmoji('💡')" title="Insight" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">💡</button>
+            <button type="button" onclick="insertModalEmoji('👏')" title="Applause" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">👏</button>
+            <button type="button" onclick="insertModalEmoji('🔥')" title="Fire" class="w-7 h-7 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-sm flex items-center justify-center cursor-pointer">🔥</button>
+          </div>
         </div>
 
         <!-- Right: Post Button -->
