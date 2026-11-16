@@ -62,7 +62,18 @@
     'swift': ['ios'],
     'kotlin': ['android'],
     'docker': ['container'],
-    'graphql': ['gql']
+    'graphql': ['gql'],
+    'ae': ['account', 'executive'],
+    'sdr': ['sales', 'development', 'representative'],
+    'bdr': ['business', 'development', 'representative'],
+    'pmm': ['product', 'marketing', 'manager'],
+    'hrbp': ['human', 'resources', 'business', 'partner'],
+    'csm': ['customer', 'success', 'manager'],
+    'fpa': ['financial', 'planning', 'analysis'],
+    'bizops': ['business', 'operations'],
+    'salesforce': ['sfdc', 'crm'],
+    'hubspot': ['crm', 'inbound'],
+    'excel': ['spreadsheet', 'financial', 'modeling']
   };
 
   const SENIORITY_RANKS = {
@@ -179,41 +190,166 @@
     return null;
   }
 
+  const SPECIAL_SKILL_ALIASES = {
+    'c#': ['c#', 'csharp', 'c sharp', '.net c#'],
+    'c++': ['c++', 'cpp', 'c plus plus'],
+    '.net': ['.net', 'dotnet', 'asp.net', '.net core'],
+    'c': [' c '],
+    'r': [' r '],
+    'go': ['golang', 'go lang', 'go developer', 'go engineer', 'go programming'],
+    'react': ['react', 'reactjs', 'react.js', 'react native'],
+    'react.js': ['react', 'reactjs', 'react.js'],
+    'node': ['node', 'nodejs', 'node.js'],
+    'node.js': ['node', 'nodejs', 'node.js'],
+    'vue': ['vue', 'vuejs', 'vue.js', 'vue3'],
+    'vue.js': ['vue', 'vuejs', 'vue.js', 'vue3'],
+    'angular': ['angular', 'angularjs'],
+    'next.js': ['next.js', 'nextjs', 'next js'],
+    'postgres': ['postgres', 'postgresql', 'psql'],
+    'postgresql': ['postgres', 'postgresql', 'psql'],
+    'mongo': ['mongo', 'mongodb'],
+    'mongodb': ['mongo', 'mongodb'],
+    'k8s': ['kubernetes', 'k8s'],
+    'kubernetes': ['kubernetes', 'k8s'],
+    'ci/cd': ['ci/cd', 'cicd', 'continuous integration', 'github actions', 'gitlab ci'],
+    'cicd': ['ci/cd', 'cicd', 'continuous integration'],
+    'ml': ['machine learning', ' ml '],
+    'ai': ['artificial intelligence', 'genai', 'generative ai', 'llm', 'llms']
+  };
+
+  function matchSkillInText(skillName, text) {
+    if (!skillName || !text) return false;
+    const clean = skillName.trim().toLowerCase();
+    const aliases = SPECIAL_SKILL_ALIASES[clean] || [clean];
+
+    for (let i = 0; i < aliases.length; i++) {
+      const alias = aliases[i];
+      if (alias.startsWith(' ') && alias.endsWith(' ')) {
+        if (text.includes(alias)) return true;
+        continue;
+      }
+      const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp('(^|[^a-zA-Z0-9_])' + escaped + '(?![a-zA-Z0-9_#+])', 'i');
+      if (regex.test(text)) return true;
+    }
+    return false;
+  }
+
+  // Canonical skill resolution: user input like "golang" / "reactjs" / "k8s"
+  // maps to the canonical skill so BOTH sides of the comparison use the same
+  // vocabulary (v1 only matched the canonical side, so variant inputs failed).
+  const ALIAS_TO_CANON = {};
+  Object.keys(SPECIAL_SKILL_ALIASES).forEach(function (canon) {
+    ALIAS_TO_CANON[canon] = canon;
+    SPECIAL_SKILL_ALIASES[canon].forEach(function (v) {
+      const key = v.trim().toLowerCase();
+      if (!(key in ALIAS_TO_CANON)) ALIAS_TO_CANON[key] = canon;
+    });
+  });
+  // Common input spellings that only appear as alias *values* above
+  [['golang', 'go'], ['reactjs', 'react'], ['vuejs', 'vue'], ['nodejs', 'node.js'],
+   ['nextjs', 'next.js'], ['postgres', 'postgres'], ['mssql', 'sql server'],
+   ['dotnet', '.net'], ['cpp', 'c++'], ['csharp', 'c#'], ['typescript ts', 'typescript'],
+   ['gensim', 'ml'], ['sklearn', 'ml'], ['pytorch', 'pytorch'], ['tensorflow', 'tensorflow']
+  ].forEach(function (pair) {
+    if (!(pair[0] in ALIAS_TO_CANON)) ALIAS_TO_CANON[pair[0]] = pair[1];
+  });
+
+  // Distinctive skills carry more weight when they match (IDF-style).
+  const SKILL_WEIGHTS = {
+    'python': 1.0, 'javascript': 1.0, 'java': 1.0, 'sql': 1.0, 'git': 0.9,
+    'react': 1.1, 'node.js': 1.1, 'typescript': 1.2, 'docker': 1.2,
+    'aws': 1.2, 'django': 1.3, 'flask': 1.3, 'fastapi': 1.4,
+    'postgresql': 1.2, 'mongodb': 1.2, 'kubernetes': 1.7, 'terraform': 1.6,
+    'kafka': 1.6, 'spark': 1.5, 'airflow': 1.5, 'graphql': 1.4,
+    'machine learning': 1.3, 'pytorch': 1.5, 'tensorflow': 1.4,
+    'llm': 1.8, 'rag': 1.8, 'langchain': 1.7, 'rust': 1.6, 'go': 1.4,
+    'c++': 1.4, 'c#': 1.3, '.net': 1.3, 'vue': 1.2, 'angular': 1.2,
+    'svelte': 1.5, 'next.js': 1.4, 'redis': 1.3, 'elasticsearch': 1.4,
+    'spring boot': 1.3, 'flutter': 1.3, 'react native': 1.4, 'swift': 1.3,
+    'kotlin': 1.3, 'scikit-learn': 1.4, 'pandas': 1.2, 'numpy': 1.2,
+    'hugging face': 1.6, 'computer vision': 1.5, 'nlp': 1.4
+  };
+
+  function canonicalizeSkill(raw) {
+    const clean = String(raw || '').trim().toLowerCase();
+    return ALIAS_TO_CANON[clean] || clean;
+  }
+
+  function skillVariantsFor(canon) {
+    const set = new Set([canon]);
+    if (SPECIAL_SKILL_ALIASES[canon]) {
+      SPECIAL_SKILL_ALIASES[canon].forEach(v => set.add(v.trim().toLowerCase()));
+    }
+    return Array.from(set);
+  }
+
   function calculateSkillFit(job, candidateSkillsStr) {
     if (!candidateSkillsStr || !candidateSkillsStr.trim()) {
       return { fitPercent: 0, matchedSkills: [] };
     }
 
     const cSkills = candidateSkillsStr
-      .split(/[,;\n]+/)
-      .map(s => s.trim().toLowerCase())
-      .filter(s => s.length > 1);
+      .split(/[,;\n/|]+/)
+      .map(s => s.trim())
+      .filter(s => s.length >= 1);
 
     if (cSkills.length === 0) return { fitPercent: 0, matchedSkills: [] };
 
-    const jobText = (
-      (job.title || '') + ' ' +
-      (job.skills || '') + ' ' +
-      (job.description || '') + ' ' +
-      (job.category || '')
-    ).toLowerCase();
+    const jobTitle = String(job.title || '').toLowerCase();
+    const jobSkillsRaw = Array.isArray(job.skills)
+      ? job.skills.join(' ')
+      : String(job.skills || '');
+    const jobSkillsText = jobSkillsRaw.toLowerCase();
+    const jobDesc = String(job.description || '').slice(0, 2000).toLowerCase();
 
     const matched = [];
-    cSkills.forEach(skill => {
-      const skillWords = extractWords(skill);
-      if (skillWords.length === 0) return;
+    let weightSum = 0;          // total importance of the candidate's stack
+    let weightHit = 0;          // importance of the skills the job actually wants
+    let titleBonus = 0;
+    let explicitSkillMatches = 0;
 
-      // Exact substring or all component tokens present
-      if (jobText.includes(skill)) {
+    cSkills.forEach(skill => {
+      const canon = canonicalizeSkill(skill);
+      const weight = SKILL_WEIGHTS[canon] || 1.15;
+      weightSum += weight;
+
+      let inTitle = false, inSkills = false, inDesc = false;
+      const variants = skillVariantsFor(canon);
+      for (const v of variants) {
+        if (!inTitle && matchSkillInText(v, jobTitle)) inTitle = true;
+        if (!inSkills && matchSkillInText(v, jobSkillsText)) inSkills = true;
+        if (!inDesc && matchSkillInText(v, jobDesc)) inDesc = true;
+        if (inTitle && inSkills && inDesc) break;
+      }
+
+      if (inTitle || inSkills || inDesc) {
         matched.push(skill);
-      } else {
-        const allPresent = skillWords.every(w => jobText.includes(w));
-        if (allPresent) matched.push(skill);
+        weightHit += weight;
+        if (inTitle) titleBonus = Math.max(titleBonus, 25);
+        if (inSkills) explicitSkillMatches++;
       }
     });
 
-    const ratio = matched.length / cSkills.length;
-    const fitPercent = Math.min(100, Math.round(ratio * 100));
+    if (matched.length === 0) {
+      return { fitPercent: 0, matchedSkills: [] };
+    }
+
+    const jobSkillList = Array.isArray(job.skills)
+      ? job.skills
+      : (job.skills ? String(job.skills).split(/[,;]+/).map(s => s.trim()) : []);
+    const reqCount = Math.max(1, jobSkillList.length);
+
+    const jobCoverage = explicitSkillMatches / reqCount;
+    const candCoverage = Math.min(1.0, matched.length / Math.min(cSkills.length, 6));
+    const rarityBonus = weightSum > 0 ? 12 * (weightHit / weightSum) : 0;
+
+    let baseFit = (jobCoverage * 50) + (candCoverage * 22) + titleBonus + rarityBonus;
+    if (jobSkillList.length === 0) {
+      baseFit = (candCoverage * 55) + titleBonus + rarityBonus + 15;
+    }
+
+    const fitPercent = Math.min(100, Math.max(15, Math.round(baseFit)));
     return { fitPercent, matchedSkills: matched };
   }
 
@@ -357,6 +493,7 @@
     const page = Math.max(1, parseInt(options.page || 1, 10));
     const pageSize = Math.max(1, parseInt(options.page_size || 50, 10));
     const candidateSkills = options.candidate_skills || (typeof localStorage !== 'undefined' ? localStorage.getItem('hireco_user_skills') : '') || '';
+    const trackFilter = (options.track || options.domain || '').trim().toLowerCase();
 
     const queryUnits = tokenizeQuery(q);
     const hasQuery = queryUnits.length > 0;
@@ -366,6 +503,12 @@
 
     for (let i = 0; i < allJobs.length; i++) {
       const job = allJobs[i];
+
+      // Domain Track Filter (Tech IT vs Business Non-Tech)
+      if (trackFilter && trackFilter !== 'all') {
+        const jTrack = (job.track || (job.category && ['sales-gtm', 'marketing-growth', 'hr-talent', 'finance-accounting', 'operations-bizops', 'customer-success', 'legal-compliance'].includes(job.category) ? 'non-tech' : 'tech')).toLowerCase();
+        if (jTrack !== trackFilter) continue;
+      }
 
       // Work Mode Filter
       if (workMode && workMode !== 'all') {
@@ -377,10 +520,36 @@
         }
       }
 
-      // Category Filter
+      // Category Filter (with smart canonical aliasing)
       if (cat && cat !== 'all') {
         const jCat = (job.category || '').toLowerCase();
-        if (jCat !== cat) continue;
+        let matchesCat = (jCat === cat);
+        if (!matchesCat) {
+          if (cat === 'engineering') {
+            matchesCat = ['backend', 'frontend', 'fullstack', 'cloud-devops', 'embedded-systems', 'mobile', 'qa-testing'].includes(jCat);
+          } else if (cat === 'data' || cat === 'data-ai' || cat === 'data & ai') {
+            matchesCat = ['ai-ml', 'data-engineering'].includes(jCat);
+          } else if (cat === 'sales' || cat === 'gtm') {
+            matchesCat = (jCat === 'sales-gtm' || jCat === 'devrel-sales');
+          } else if (cat === 'marketing' || cat === 'growth') {
+            matchesCat = (jCat === 'marketing-growth');
+          } else if (cat === 'hr' || cat === 'people' || cat === 'recruiting') {
+            matchesCat = (jCat === 'hr-talent');
+          } else if (cat === 'finance' || cat === 'accounting') {
+            matchesCat = (jCat === 'finance-accounting');
+          } else if (cat === 'operations' || cat === 'bizops') {
+            matchesCat = (jCat === 'operations-bizops');
+          } else if (cat === 'customer-success' || cat === 'support') {
+            matchesCat = (jCat === 'customer-success');
+          } else if (cat === 'legal' || cat === 'compliance') {
+            matchesCat = (jCat === 'legal-compliance');
+          } else if (cat === 'security' || cat === 'infosec') {
+            matchesCat = (jCat === 'cybersecurity');
+          } else if (cat === 'cloud' || cat === 'devops' || cat === 'sre') {
+            matchesCat = (jCat === 'cloud-devops');
+          }
+        }
+        if (!matchesCat) continue;
       }
 
       // Job Type Filter

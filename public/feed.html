@@ -143,6 +143,22 @@
       </nav>
 
       <div class="header-actions flex items-center gap-2.5">
+        <!-- Dual Domain Track Switcher -->
+        <div class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
+          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
+            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold" title="Switch to Tech & IT Roles">
+            <i class="fa-solid fa-code text-[10px]"></i>
+            <span class="hidden sm:inline">Tech &amp; IT</span>
+            <span class="sm:hidden">Tech</span>
+          </button>
+          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
+            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium" title="Switch to Business & Non-Tech Roles">
+            <i class="fa-solid fa-briefcase text-[10px]"></i>
+            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
+            <span class="sm:hidden">Non-Tech</span>
+          </button>
+        </div>
+
         <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
@@ -393,8 +409,8 @@
         <!-- Verified Technical Leaders Card -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
-              <i class="fa-solid fa-user-check text-blue-600"></i> Tech Network
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5" id="network-card-title">
+              <i class="fa-solid fa-user-check text-blue-600" id="network-card-icon"></i> <span id="network-card-heading">Tech Network</span>
             </h3>
             <button onclick="filterFeedBy('network')" class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold hover:underline">
               View All &rarr;
@@ -408,13 +424,13 @@
         <!-- Trending Discussions (LinkedIn News Style) -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
           <div class="flex items-center justify-between mb-3.5">
-            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-trend-up text-blue-600"></i> Trending Tech News
+            <h3 class="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5" id="trending-card-title">
+              <i class="fa-solid fa-arrow-trend-up text-blue-600" id="trending-card-icon"></i> <span id="trending-card-heading">Trending Tech News</span>
             </h3>
             <span class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">Top Stories</span>
           </div>
 
-          <div class="space-y-3 text-xs">
+          <div class="space-y-3 text-xs" id="trending-stories-list">
             <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition"
               onclick="insertHashtag('#AIAgents')">
               <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
@@ -1669,6 +1685,110 @@
           </div>
         </div>
       `).join('');
+    }
+
+    // Reactive Domain Adapter for Feed
+    function adaptFeedDomain(domain) {
+      domain = domain || (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
+      const isTech = (domain === 'tech');
+
+      const networkHeading = document.getElementById('network-card-heading');
+      if (networkHeading) {
+        networkHeading.textContent = isTech ? 'Tech Network' : 'Business Network';
+      }
+
+      const trendingHeading = document.getElementById('trending-card-heading');
+      if (trendingHeading) {
+        trendingHeading.textContent = isTech ? 'Trending Tech News' : 'Trending Business News';
+      }
+
+      const trendingStoriesList = document.getElementById('trending-stories-list');
+      if (trendingStoriesList) {
+        if (isTech) {
+          trendingStoriesList.innerHTML = `
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#AIAgents')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#AIAgents &amp; LLM Workflows</span>
+                <span class="text-[10px] text-slate-400 font-normal">18,420 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Autonomous agents, MCP protocols &amp; production evals</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#SystemDesign')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#SystemDesign &amp; Scale</span>
+                <span class="text-[10px] text-slate-400 font-normal">14,810 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Distributed locks, Kafka streaming &amp; sub-50ms caching</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#NextJS15')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#NextJS15 &amp; React19</span>
+                <span class="text-[10px] text-slate-400 font-normal">9,340 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Server actions, edge rendering &amp; compiler pipelines</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#RustLang')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#RustLang &amp; Cloud Infra</span>
+                <span class="text-[10px] text-slate-400 font-normal">8,920 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">High-throughput microservices &amp; memory safety</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#Kubernetes')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#Kubernetes &amp; GitOps</span>
+                <span class="text-[10px] text-slate-400 font-normal">7,410 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Multi-cluster service mesh &amp; automated rollouts</div>
+            </div>
+          `;
+        } else {
+          trendingStoriesList.innerHTML = `
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#GoToMarket')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#GoToMarket &amp; Enterprise ARR</span>
+                <span class="text-[10px] text-slate-400 font-normal">16,210 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">B2B sales velocity, outbound cadences &amp; ACV expansion</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#ProductMarketing')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#ProductMarketing &amp; Positioning</span>
+                <span class="text-[10px] text-slate-400 font-normal">12,450 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Category creation, competitive battlecards &amp; launch playbooks</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#CorporateFinance')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#CorporateFinance &amp; FP&amp;A</span>
+                <span class="text-[10px] text-slate-400 font-normal">9,180 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Runway optimization, SaaS headcount modeling &amp; gross margin</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#TalentAcquisition')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#TalentAcquisition &amp; HRBP</span>
+                <span class="text-[10px] text-slate-400 font-normal">8,730 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Executive recruiting, compensation benchmarks &amp; retention</div>
+            </div>
+            <div class="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 p-2 rounded-xl transition" onclick="insertHashtag('#CustomerSuccess')">
+              <div class="font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                <span>#CustomerSuccess &amp; NRR</span>
+                <span class="text-[10px] text-slate-400 font-normal">7,890 readers</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Net retention rate, onboarding health scores &amp; renewal cycles</div>
+            </div>
+          `;
+        }
+      }
+
+      renderSidebarLeaders();
+    }
+
+    if (window.hirecoDomain) {
+      window.hirecoDomain.onChange(adaptFeedDomain);
+      adaptFeedDomain(window.hirecoDomain.get());
     }
 
     function linkifyText(text) {

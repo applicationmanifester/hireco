@@ -3,6 +3,8 @@ User Following & Direct 1-on-1 Messaging System for Hireco.
 Enforces follow-acceptance permissions before messaging is unlocked.
 """
 import os
+import re
+import unicodedata
 import uuid
 import logging
 import sqlite3
@@ -90,10 +92,29 @@ CREATE INDEX IF NOT EXISTS idx_follows_lookup ON user_follows(requester_id, targ
 CREATE INDEX IF NOT EXISTS idx_follows_target ON user_follows(target_id, status);
 CREATE INDEX IF NOT EXISTS idx_conv_users ON direct_conversations(user_a_id, user_b_id);
 CREATE INDEX IF NOT EXISTS idx_msg_conv_time ON direct_messages(conversation_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_msg_recv_read ON direct_messages(receiver_id, is_read);
             """
         )
         conn.commit()
     logger.info("Hireco Network & Messaging tables initialized at %s", _DB_PATH)
+
+
+def _sanitize_text(value: str, max_length: int = 2000) -> str:
+    """Strips control characters and collapses whitespace from user input."""
+    cleaned = "".join(ch for ch in (value or "") if ch == "\n" or not unicodedata.category(ch).startswith("C"))
+    cleaned = re.sub(r"[ \t]+", " ", cleaned)
+    cleaned = re.sub(r"\n{3,}", "\n\n", cleaned)
+    return cleaned.strip()[:max_length]
+
+
+def _public_member(row: sqlite3.Row) -> Dict[str, Any]:
+    """Serializes a user row into a safe public profile (no email / password)."""
+    user = dict(row)
+    user.pop("password_hash", None)
+    user.pop("email", None)
+    skills = [s.strip() for s in (user.get("skills") or "").split(",") if s.strip()]
+    user["skills"] = skills[:15]
+    return user
 
 
 # ---------------------------------------------------------------------------
@@ -191,11 +212,36 @@ def send_follow_request(
 
     now = datetime.now(timezone.utc).isoformat()
     with _db_conn() as conn:
-        # Check target user exists
-        target = conn.execute("SELECT id, full_name, email FROM users WHERE id = ?", (target_user_id,)).fetchone()
+        # Target must be a real registered user
+        target = conn.execute("SELECT id, full_name FROM users WHERE id = ?", (target_user_id,)).fetchone()
         if not target:
-            # Check if there are other users or allow following id
-            pass
+            raise HTTPException(status_code=404, detail="That member no longer exists.")
+
+        # LinkedIn-style instant connect: if the target already sent US a pending
+        # request, accept theirs and mark ours accepted too (mutual connection).
+        reciprocal = conn.execute(
+            "SELECT id FROM user_follows WHERE requester_id = ? AND target_id = ? AND status = 'pending'",
+            (target_user_id, requester_id),
+        ).fetchone()
+        if reciprocal:
+            conn.execute(
+                "UPDATE user_follows SET status = 'accepted', updated_at = ? WHERE id = ?",
+                (now, reciprocal["id"]),
+            )
+            conn.execute(
+                """
+                INSERT INTO user_follows (requester_id, target_id, status, created_at, updated_at)
+                VALUES (?, ?, 'accepted', ?, ?)
+                ON CONFLICT(requester_id, target_id)
+                DO UPDATE SET status = 'accepted', updated_at = excluded.updated_at
+                """,
+                (requester_id, target_user_id, now, now),
+            )
+            conn.commit()
+            return {
+                "message": f"You and {target['full_name'] or 'this member'} are now connected!",
+                "status": "accepted",
+            }
 
         # Check existing follow relationship
         existing = conn.execute(
@@ -418,14 +464,64 @@ def list_conversations(
         return [dict(r) for r in rows]
 
 
-@router.get("/messages/{target_user_id}")
-def get_chat_history(
+def _mark_conversation_read(conn: sqlite3.Connection, current_user_id: int, target_user_id: int) -> int:
+    """Marks all incoming messages from target as read. Returns number updated."""
+    conv_id = get_conversation_id(current_user_id, target_user_id)
+    now = datetime.now(timezone.utc).isoformat()
+    cur = conn.execute(
+        "UPDATE direct_messages SET is_read = 1, read_at = ? WHERE conversation_id = ? AND receiver_id = ? AND is_read = 0",
+        (now, conv_id, current_user_id),
+    )
+    if current_user_id < target_user_id:
+        conn.execute("UPDATE direct_conversations SET unread_user_a = 0 WHERE id = ?", (conv_id,))
+    else:
+        conn.execute("UPDATE direct_conversations SET unread_user_b = 0 WHERE id = ?", (conv_id,))
+    return cur.rowcount or 0
+
+
+@router.get("/messages/unread/count")
+def get_unread_count(
+    user: Dict[str, Any] = Depends(resolve_user),
+):
+    """Total unread direct messages for the current user, bucketed by sender."""
+    current_user_id = user["id"]
+    with _db_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT sender_id, COUNT(*) as cnt
+            FROM direct_messages
+            WHERE receiver_id = ? AND is_read = 0
+            GROUP BY sender_id
+            """,
+            (current_user_id,),
+        ).fetchall()
+
+    by_user = {str(r["sender_id"]): r["cnt"] for r in rows}
+    return {"total": sum(by_user.values()), "by_user": by_user}
+
+
+@router.post("/messages/read/{target_user_id}")
+def mark_conversation_read(
     target_user_id: int,
     user: Dict[str, Any] = Depends(resolve_user),
 ):
+    """Marks every incoming message from target_user_id as read (idempotent)."""
+    current_user_id = user["id"]
+    with _db_conn() as conn:
+        _mark_conversation_read(conn, current_user_id, target_user_id)
+        conn.commit()
+    return {"status": "read", "target_user_id": target_user_id}
+
+
+@router.get("/messages/{target_user_id}")
+def get_chat_history(
+    target_user_id: int,
+    limit: int = Query(100, ge=1, le=500),
+    user: Dict[str, Any] = Depends(resolve_user),
+):
     """
-    Loads 1-on-1 chat history between current user and target user.
-    Enforces that an accepted follow connection exists.
+    Loads 1-on-1 chat history between current user and target user (latest `limit`
+    messages, oldest-first). Enforces that an accepted follow connection exists.
     """
     current_user_id = user["id"]
     with _db_conn() as conn:
@@ -440,23 +536,20 @@ def get_chat_history(
         conv_id = get_conversation_id(current_user_id, target_user_id)
 
         # 2. Mark incoming messages as read
-        now = datetime.now(timezone.utc).isoformat()
-        conn.execute(
-            "UPDATE direct_messages SET is_read = 1, read_at = ? WHERE conversation_id = ? AND receiver_id = ? AND is_read = 0",
-            (now, conv_id, current_user_id),
-        )
-
-        # Reset unread counter on conversation
-        if current_user_id < target_user_id:
-            conn.execute("UPDATE direct_conversations SET unread_user_a = 0 WHERE id = ?", (conv_id,))
-        else:
-            conn.execute("UPDATE direct_conversations SET unread_user_b = 0 WHERE id = ?", (conv_id,))
+        _mark_conversation_read(conn, current_user_id, target_user_id)
         conn.commit()
 
-        # 3. Fetch messages
+        # 3. Fetch the LATEST window of messages, then restore chronological order
         messages = conn.execute(
-            "SELECT * FROM direct_messages WHERE conversation_id = ? ORDER BY created_at ASC LIMIT 100",
-            (conv_id,),
+            """
+            SELECT * FROM (
+                SELECT * FROM direct_messages
+                WHERE conversation_id = ?
+                ORDER BY created_at DESC
+                LIMIT ?
+            ) ORDER BY created_at ASC
+            """,
+            (conv_id, limit),
         ).fetchall()
 
         # Fetch partner info
@@ -469,6 +562,8 @@ def get_chat_history(
             "conversation_id": conv_id,
             "partner": dict(partner) if partner else {"id": target_user_id, "full_name": f"User {target_user_id}"},
             "messages": [dict(m) for m in messages],
+            "unread_count": 0,
+            "limit": limit,
         }
 
 
@@ -487,7 +582,17 @@ def send_direct_message(
     if current_user_id == receiver_id:
         raise HTTPException(status_code=400, detail="Cannot message yourself.")
 
+    content = _sanitize_text(payload.content)
+    if not content:
+        raise HTTPException(status_code=422, detail="Message cannot be empty.")
+    attachment = _sanitize_text(payload.job_id_attachment or "", max_length=200)
+
     with _db_conn() as conn:
+        # 0. Receiver must be a real user
+        receiver = conn.execute("SELECT id FROM users WHERE id = ?", (receiver_id,)).fetchone()
+        if not receiver:
+            raise HTTPException(status_code=404, detail="That member no longer exists.")
+
         # 1. STRICT PERMISSION GATE
         is_unlocked = check_is_messaging_unlocked(conn, current_user_id, receiver_id)
         if not is_unlocked:
@@ -511,7 +616,7 @@ def send_direct_message(
                 (id, user_a_id, user_b_id, last_message_text, last_message_at, unread_user_a, unread_user_b, created_at)
                 VALUES (?, ?, ?, ?, ?, 0, 0, ?)
                 """,
-                (conv_id, u_min, u_max, payload.content[:100], now, now),
+                (conv_id, u_min, u_max, content[:100], now, now),
             )
 
         # 3. Insert Message
@@ -521,19 +626,19 @@ def send_direct_message(
             (id, conversation_id, sender_id, receiver_id, content, job_id_attachment, is_read, created_at)
             VALUES (?, ?, ?, ?, ?, ?, 0, ?)
             """,
-            (msg_id, conv_id, current_user_id, receiver_id, payload.content, payload.job_id_attachment or "", now),
+            (msg_id, conv_id, current_user_id, receiver_id, content, attachment, now),
         )
 
         # 4. Increment unread count for receiver and update last message
         if receiver_id == u_min:
             conn.execute(
                 "UPDATE direct_conversations SET last_message_text = ?, last_message_at = ?, unread_user_a = unread_user_a + 1 WHERE id = ?",
-                (payload.content[:100], now, conv_id),
+                (content[:100], now, conv_id),
             )
         else:
             conn.execute(
                 "UPDATE direct_conversations SET last_message_text = ?, last_message_at = ?, unread_user_b = unread_user_b + 1 WHERE id = ?",
-                (payload.content[:100], now, conv_id),
+                (content[:100], now, conv_id),
             )
 
         conn.commit()
@@ -543,7 +648,7 @@ def send_direct_message(
             "conversation_id": conv_id,
             "sender_id": current_user_id,
             "receiver_id": receiver_id,
-            "content": payload.content,
-            "job_id_attachment": payload.job_id_attachment,
+            "content": content,
+            "job_id_attachment": attachment,
             "created_at": now,
         }

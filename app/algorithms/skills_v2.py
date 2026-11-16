@@ -10,6 +10,7 @@ Extends the basic skill normalization with:
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -200,15 +201,31 @@ PROFICIENCY_KEYWORDS = {
 }
 
 # Compute IDF weights for skills (inverse document frequency approximation)
-# Rare skills get higher weight
+# Rare/specialist skills get higher weight. Skills that appear in most tech
+# postings (python, sql, git, react...) get low weight.
+UBIQUITOUS_SKILLS = {
+    'python', 'java', 'javascript', 'sql', 'html', 'css', 'git', 'github',
+    'react', 'node.js', 'rest', 'docker', 'aws', 'mysql', 'agile', 'jest',
+    'typescript', 'api', 'linux',
+}
+RARE_SKILLS = {
+    'rag', 'llm', 'langchain', 'llamaindex', 'kubernetes', 'terraform',
+    'kafka', 'spark', 'airflow', 'dbt', 'snowflake', 'bigquery', 'rust',
+    'solidity', 'elixir', 'haskell', 'clojure', 'fine-tuning', 'rlhf',
+    'lora', 'qlora', 'vector database', 'pinecone', 'weaviate', 'milvus',
+    'qdrant', 'faiss', 'hugging face', 'cassandra', 'cockroachdb',
+    'istio', 'linkerd', 'envoy', 'argocd', 'dagster', 'quarkus',
+}
+
 SKILL_IDF = {}
 for skill in ALL_KNOWN_SKILLS:
-    # Heuristic: shorter/more common skills have lower IDF
-    # This would be computed from actual corpus in production
-    base_idf = 1.0 + math.log(1000 / max(1, len(skill))) if 'math' in dir() else 1.0
-    SKILL_IDF[skill] = round(base_idf, 3)
-
-import math  # for IDF computation above
+    if skill in RARE_SKILLS:
+        SKILL_IDF[skill] = 1.8
+    elif skill in UBIQUITOUS_SKILLS:
+        SKILL_IDF[skill] = 1.0
+    else:
+        # longer, more specific names tend to be rarer
+        SKILL_IDF[skill] = round(min(1.6, 1.0 + 0.05 * max(0, len(skill) - 6)), 3)
 
 # Build final ontology with metadata
 SKILL_ONTOLOGY = {}
@@ -238,21 +255,29 @@ class ExtractedSkill:
 
 
 def normalize_skill(skill: str) -> str:
-    """Normalize skill using alias map."""
+    """Normalize skill using alias map (safe, word-boundary aware)."""
     if not skill:
         return ''
-    skill_lower = skill.strip().lower()
+    skill_lower = skill.strip().lower().rstrip('*').strip()
+    if not skill_lower:
+        return ''
     # Direct alias match
     if skill_lower in SKILL_ALIAS_MAP:
         return SKILL_ALIAS_MAP[skill_lower]
-    # Fuzzy: check if any alias is substring
-    for alias, canonical in SKILL_ALIAS_MAP.items():
-        if alias in skill_lower or skill_lower in alias:
-            return canonical
-    # Check known skills
-    for known in ALL_KNOWN_SKILLS:
-        if known in skill_lower or skill_lower in known:
-            return known
+    # Exact known skill
+    if skill_lower in ALL_KNOWN_SKILLS:
+        return skill_lower
+    # Safe containment: only for tokens >= 4 chars, and only when the skill
+    # appears as a whole word inside the token (or vice versa). This avoids
+    # single letters like 'r' or 'c' hijacking unrelated tokens.
+    if len(skill_lower) >= 4:
+        for alias, canonical in SKILL_ALIAS_MAP.items():
+            if len(alias) >= 4 and (re.search(rf'\b{re.escape(alias)}\b', skill_lower)
+                                    or re.search(rf'\b{re.escape(skill_lower)}\b', alias)):
+                return canonical
+        for known in ALL_KNOWN_SKILLS:
+            if len(known) >= 4 and re.search(rf'\b{re.escape(known)}\b', skill_lower):
+                return known
     return skill_lower
 
 

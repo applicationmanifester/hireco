@@ -62,7 +62,18 @@
     'swift': ['ios'],
     'kotlin': ['android'],
     'docker': ['container'],
-    'graphql': ['gql']
+    'graphql': ['gql'],
+    'ae': ['account', 'executive'],
+    'sdr': ['sales', 'development', 'representative'],
+    'bdr': ['business', 'development', 'representative'],
+    'pmm': ['product', 'marketing', 'manager'],
+    'hrbp': ['human', 'resources', 'business', 'partner'],
+    'csm': ['customer', 'success', 'manager'],
+    'fpa': ['financial', 'planning', 'analysis'],
+    'bizops': ['business', 'operations'],
+    'salesforce': ['sfdc', 'crm'],
+    'hubspot': ['crm', 'inbound'],
+    'excel': ['spreadsheet', 'financial', 'modeling']
   };
 
   const SENIORITY_RANKS = {
@@ -224,6 +235,55 @@
     return false;
   }
 
+  // Canonical skill resolution: user input like "golang" / "reactjs" / "k8s"
+  // maps to the canonical skill so BOTH sides of the comparison use the same
+  // vocabulary (v1 only matched the canonical side, so variant inputs failed).
+  const ALIAS_TO_CANON = {};
+  Object.keys(SPECIAL_SKILL_ALIASES).forEach(function (canon) {
+    ALIAS_TO_CANON[canon] = canon;
+    SPECIAL_SKILL_ALIASES[canon].forEach(function (v) {
+      const key = v.trim().toLowerCase();
+      if (!(key in ALIAS_TO_CANON)) ALIAS_TO_CANON[key] = canon;
+    });
+  });
+  // Common input spellings that only appear as alias *values* above
+  [['golang', 'go'], ['reactjs', 'react'], ['vuejs', 'vue'], ['nodejs', 'node.js'],
+   ['nextjs', 'next.js'], ['postgres', 'postgres'], ['mssql', 'sql server'],
+   ['dotnet', '.net'], ['cpp', 'c++'], ['csharp', 'c#'], ['typescript ts', 'typescript'],
+   ['gensim', 'ml'], ['sklearn', 'ml'], ['pytorch', 'pytorch'], ['tensorflow', 'tensorflow']
+  ].forEach(function (pair) {
+    if (!(pair[0] in ALIAS_TO_CANON)) ALIAS_TO_CANON[pair[0]] = pair[1];
+  });
+
+  // Distinctive skills carry more weight when they match (IDF-style).
+  const SKILL_WEIGHTS = {
+    'python': 1.0, 'javascript': 1.0, 'java': 1.0, 'sql': 1.0, 'git': 0.9,
+    'react': 1.1, 'node.js': 1.1, 'typescript': 1.2, 'docker': 1.2,
+    'aws': 1.2, 'django': 1.3, 'flask': 1.3, 'fastapi': 1.4,
+    'postgresql': 1.2, 'mongodb': 1.2, 'kubernetes': 1.7, 'terraform': 1.6,
+    'kafka': 1.6, 'spark': 1.5, 'airflow': 1.5, 'graphql': 1.4,
+    'machine learning': 1.3, 'pytorch': 1.5, 'tensorflow': 1.4,
+    'llm': 1.8, 'rag': 1.8, 'langchain': 1.7, 'rust': 1.6, 'go': 1.4,
+    'c++': 1.4, 'c#': 1.3, '.net': 1.3, 'vue': 1.2, 'angular': 1.2,
+    'svelte': 1.5, 'next.js': 1.4, 'redis': 1.3, 'elasticsearch': 1.4,
+    'spring boot': 1.3, 'flutter': 1.3, 'react native': 1.4, 'swift': 1.3,
+    'kotlin': 1.3, 'scikit-learn': 1.4, 'pandas': 1.2, 'numpy': 1.2,
+    'hugging face': 1.6, 'computer vision': 1.5, 'nlp': 1.4
+  };
+
+  function canonicalizeSkill(raw) {
+    const clean = String(raw || '').trim().toLowerCase();
+    return ALIAS_TO_CANON[clean] || clean;
+  }
+
+  function skillVariantsFor(canon) {
+    const set = new Set([canon]);
+    if (SPECIAL_SKILL_ALIASES[canon]) {
+      SPECIAL_SKILL_ALIASES[canon].forEach(v => set.add(v.trim().toLowerCase()));
+    }
+    return Array.from(set);
+  }
+
   function calculateSkillFit(job, candidateSkillsStr) {
     if (!candidateSkillsStr || !candidateSkillsStr.trim()) {
       return { fitPercent: 0, matchedSkills: [] };
@@ -237,25 +297,35 @@
     if (cSkills.length === 0) return { fitPercent: 0, matchedSkills: [] };
 
     const jobTitle = String(job.title || '').toLowerCase();
-    const jobSkillsRaw = Array.isArray(job.skills) 
-      ? job.skills.join(' ') 
+    const jobSkillsRaw = Array.isArray(job.skills)
+      ? job.skills.join(' ')
       : String(job.skills || '');
     const jobSkillsText = jobSkillsRaw.toLowerCase();
-    const jobDesc = String(job.description || '').slice(0, 1500).toLowerCase();
-    const jobCat = String(job.category || '').toLowerCase();
+    const jobDesc = String(job.description || '').slice(0, 2000).toLowerCase();
 
     const matched = [];
+    let weightSum = 0;          // total importance of the candidate's stack
+    let weightHit = 0;          // importance of the skills the job actually wants
     let titleBonus = 0;
     let explicitSkillMatches = 0;
 
     cSkills.forEach(skill => {
-      const lower = skill.toLowerCase();
-      const inTitle = matchSkillInText(lower, jobTitle);
-      const inSkills = matchSkillInText(lower, jobSkillsText);
-      const inDesc = matchSkillInText(lower, jobDesc);
+      const canon = canonicalizeSkill(skill);
+      const weight = SKILL_WEIGHTS[canon] || 1.15;
+      weightSum += weight;
+
+      let inTitle = false, inSkills = false, inDesc = false;
+      const variants = skillVariantsFor(canon);
+      for (const v of variants) {
+        if (!inTitle && matchSkillInText(v, jobTitle)) inTitle = true;
+        if (!inSkills && matchSkillInText(v, jobSkillsText)) inSkills = true;
+        if (!inDesc && matchSkillInText(v, jobDesc)) inDesc = true;
+        if (inTitle && inSkills && inDesc) break;
+      }
 
       if (inTitle || inSkills || inDesc) {
         matched.push(skill);
+        weightHit += weight;
         if (inTitle) titleBonus = Math.max(titleBonus, 25);
         if (inSkills) explicitSkillMatches++;
       }
@@ -272,10 +342,11 @@
 
     const jobCoverage = explicitSkillMatches / reqCount;
     const candCoverage = Math.min(1.0, matched.length / Math.min(cSkills.length, 6));
+    const rarityBonus = weightSum > 0 ? 12 * (weightHit / weightSum) : 0;
 
-    let baseFit = (jobCoverage * 55) + (candCoverage * 25) + titleBonus;
+    let baseFit = (jobCoverage * 50) + (candCoverage * 22) + titleBonus + rarityBonus;
     if (jobSkillList.length === 0) {
-      baseFit = (candCoverage * 60) + titleBonus + 15;
+      baseFit = (candCoverage * 55) + titleBonus + rarityBonus + 15;
     }
 
     const fitPercent = Math.min(100, Math.max(15, Math.round(baseFit)));
@@ -422,6 +493,7 @@
     const page = Math.max(1, parseInt(options.page || 1, 10));
     const pageSize = Math.max(1, parseInt(options.page_size || 50, 10));
     const candidateSkills = options.candidate_skills || (typeof localStorage !== 'undefined' ? localStorage.getItem('hireco_user_skills') : '') || '';
+    const trackFilter = (options.track || options.domain || '').trim().toLowerCase();
 
     const queryUnits = tokenizeQuery(q);
     const hasQuery = queryUnits.length > 0;
@@ -431,6 +503,12 @@
 
     for (let i = 0; i < allJobs.length; i++) {
       const job = allJobs[i];
+
+      // Domain Track Filter (Tech IT vs Business Non-Tech)
+      if (trackFilter && trackFilter !== 'all') {
+        const jTrack = (job.track || (job.category && ['sales-gtm', 'marketing-growth', 'hr-talent', 'finance-accounting', 'operations-bizops', 'customer-success', 'legal-compliance'].includes(job.category) ? 'non-tech' : 'tech')).toLowerCase();
+        if (jTrack !== trackFilter) continue;
+      }
 
       // Work Mode Filter
       if (workMode && workMode !== 'all') {
@@ -451,8 +529,20 @@
             matchesCat = ['backend', 'frontend', 'fullstack', 'cloud-devops', 'embedded-systems', 'mobile', 'qa-testing'].includes(jCat);
           } else if (cat === 'data' || cat === 'data-ai' || cat === 'data & ai') {
             matchesCat = ['ai-ml', 'data-engineering'].includes(jCat);
-          } else if (cat === 'sales' || cat === 'marketing') {
-            matchesCat = (jCat === 'devrel-sales');
+          } else if (cat === 'sales' || cat === 'gtm') {
+            matchesCat = (jCat === 'sales-gtm' || jCat === 'devrel-sales');
+          } else if (cat === 'marketing' || cat === 'growth') {
+            matchesCat = (jCat === 'marketing-growth');
+          } else if (cat === 'hr' || cat === 'people' || cat === 'recruiting') {
+            matchesCat = (jCat === 'hr-talent');
+          } else if (cat === 'finance' || cat === 'accounting') {
+            matchesCat = (jCat === 'finance-accounting');
+          } else if (cat === 'operations' || cat === 'bizops') {
+            matchesCat = (jCat === 'operations-bizops');
+          } else if (cat === 'customer-success' || cat === 'support') {
+            matchesCat = (jCat === 'customer-success');
+          } else if (cat === 'legal' || cat === 'compliance') {
+            matchesCat = (jCat === 'legal-compliance');
           } else if (cat === 'security' || cat === 'infosec') {
             matchesCat = (jCat === 'cybersecurity');
           } else if (cat === 'cloud' || cat === 'devops' || cat === 'sre') {

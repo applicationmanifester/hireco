@@ -171,6 +171,65 @@ def stored_count() -> int:
         conn.close()
 
 
+def get_stored_job(job_id: str) -> Optional[Dict[str, Any]]:
+    """Fetch one stored (ingested) job by its id, regardless of recency caps.
+
+    search_stored() returns only the most recently seen rows, so a valid but
+    older job can fall outside search results; this looks it up directly.
+    """
+    if not job_id:
+        return None
+    conn = _connect()
+    try:
+        _ensure_schema(conn)
+        row = conn.execute(
+            "SELECT * FROM ingested_jobs WHERE id = ?", (str(job_id),)
+        ).fetchone()
+        return dict(row) if row else None
+    except Exception:
+        logger.exception("stored job fetch failed")
+        return None
+    finally:
+        conn.close()
+
+
+def find_stored_job(title: str = "", company: str = "", url: str = "") -> Optional[Dict[str, Any]]:
+    """Best-effort lookup of a stored job by url, then title+company, then title.
+
+    Used to recover jobs whose runtime uid (randomly regenerated per list call)
+    is no longer resolvable. Exact, case-insensitive matches only.
+    """
+    conn = _connect()
+    try:
+        _ensure_schema(conn)
+        if url and url != "#":
+            row = conn.execute(
+                "SELECT * FROM ingested_jobs WHERE url = ? ORDER BY last_seen DESC LIMIT 1",
+                (url,)).fetchone()
+            if row:
+                return dict(row)
+        title_l = (title or "").strip().lower()
+        company_l = (company or "").strip().lower()
+        if title_l:
+            if company_l:
+                row = conn.execute(
+                    "SELECT * FROM ingested_jobs WHERE LOWER(title) = ? AND LOWER(company) = ? "
+                    "ORDER BY last_seen DESC LIMIT 1", (title_l, company_l)).fetchone()
+                if row:
+                    return dict(row)
+            row = conn.execute(
+                "SELECT * FROM ingested_jobs WHERE LOWER(title) = ? "
+                "ORDER BY last_seen DESC LIMIT 1", (title_l,)).fetchone()
+            if row:
+                return dict(row)
+    except Exception:
+        logger.exception("stored job find failed")
+        return None
+    finally:
+        conn.close()
+    return None
+
+
 def search_stored(query: str = "", location: str = "", job_type: str = "",
                   work_mode: str = "", category: str = "", source: str = "",
                   limit: int = 15000) -> List[Dict[str, Any]]:

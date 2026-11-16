@@ -74,16 +74,20 @@ from app.algorithms.dedup import (
     JobSignature,
 )
 
-from app.algorithms.matching_pipeline import (
-    match_and_rank_jobs,
-    get_matching_pipeline,
-    MatchingPipeline,
-    UserProfile,
-    JobFeatures,
-    QueryFeatures,
-    explain_match,
-    MATCH_WEIGHTS,
-)
+try:
+    from app.algorithms.matching_pipeline import (
+        match_and_rank_jobs,
+        get_matching_pipeline,
+        MatchingPipeline,
+        UserProfile,
+        JobFeatures,
+        QueryFeatures,
+        explain_match,
+        MATCH_WEIGHTS,
+    )
+    _HAS_PIPELINE = True
+except ImportError:  # matching_pipeline module is optional
+    _HAS_PIPELINE = False
 
 __all__ = [
     # embeddings
@@ -134,15 +138,12 @@ __all__ = [
     'cluster_near_duplicates',
     'JobSignature',
     
-    # pipeline
-    'match_and_rank_jobs',
-    'get_matching_pipeline',
-    'MatchingPipeline',
-    'UserProfile',
-    'JobFeatures',
-    'QueryFeatures',
-    'explain_match',
-    'MATCH_WEIGHTS',
+    # pipeline (only when the optional module exists)
+    *[n for n in (
+        'match_and_rank_jobs', 'get_matching_pipeline', 'MatchingPipeline',
+        'UserProfile', 'JobFeatures', 'QueryFeatures', 'explain_match',
+        'MATCH_WEIGHTS',
+    ) if _HAS_PIPELINE],
 ]
 
 __version__ = '3.0.0'

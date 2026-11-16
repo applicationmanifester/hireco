@@ -175,6 +175,93 @@
   } catch (_) {}
 
   /* ============================================================
+     2.5 UNIVERSAL DOMAIN TRACK ENGINE (TECH IT vs NON-TECH BUSINESS)
+     Persists active domain, synchronizes toggle buttons across all pages
+     and informs page components via custom reactive events.
+     ============================================================ */
+  window.hirecoDomain = {
+    STORAGE_KEY: 'hireco_job_domain',
+    get: function () {
+      try {
+        const val = localStorage.getItem(this.STORAGE_KEY);
+        return (val === 'non-tech') ? 'non-tech' : 'tech';
+      } catch (_) {
+        return 'tech';
+      }
+    },
+    set: function (domain, notify) {
+      if (domain !== 'non-tech' && domain !== 'tech') domain = 'tech';
+      try {
+        localStorage.setItem(this.STORAGE_KEY, domain);
+      } catch (_) {}
+
+      const root = document.documentElement;
+      root.setAttribute('data-domain', domain);
+      if (document.body) document.body.setAttribute('data-domain', domain);
+
+      this.updateToggles(domain);
+
+      if (notify !== false) {
+        window.dispatchEvent(new CustomEvent('hireco:domain-changed', {
+          detail: { domain: domain }
+        }));
+      }
+      return domain;
+    },
+    toggle: function () {
+      const next = (this.get() === 'tech') ? 'non-tech' : 'tech';
+      return this.set(next, true);
+    },
+    onChange: function (callback) {
+      if (typeof callback === 'function') {
+        window.addEventListener('hireco:domain-changed', function (e) {
+          callback(e.detail ? e.detail.domain : window.hirecoDomain.get());
+        });
+      }
+    },
+    updateToggles: function (domain) {
+      domain = domain || this.get();
+      const isTech = (domain === 'tech');
+
+      // Update Tech buttons
+      document.querySelectorAll('.domain-btn-tech, [data-domain-btn="tech"]').forEach(function (btn) {
+        if (isTech) {
+          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold';
+        } else {
+          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
+        }
+      });
+
+      // Update Non-Tech buttons
+      document.querySelectorAll('.domain-btn-nontech, [data-domain-btn="non-tech"]').forEach(function (btn) {
+        if (!isTech) {
+          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs font-bold';
+        } else {
+          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
+        }
+      });
+    },
+    init: function () {
+      const current = this.get();
+      document.documentElement.setAttribute('data-domain', current);
+      if (document.body) document.body.setAttribute('data-domain', current);
+      this.updateToggles(current);
+    }
+  };
+
+  // Cross-tab domain synchronization
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'hireco_job_domain') {
+      window.hirecoDomain.set(e.newValue || 'tech', true);
+    }
+  });
+
+  // Global helper for inline HTML buttons
+  window.setHirecoDomain = function (domain) {
+    return window.hirecoDomain.set(domain, true);
+  };
+
+  /* ============================================================
      3. UNIVERSAL AUTH & NAVBAR STATE ENGINE
      ============================================================ */
   function getActiveUser() {
@@ -415,10 +502,12 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       window.hirecoTheme.init();
+      window.hirecoDomain.init();
       syncNavbarAuth();
     });
   } else {
     window.hirecoTheme.init();
+    window.hirecoDomain.init();
     syncNavbarAuth();
   }
 

@@ -260,9 +260,17 @@
       if (active.email) {
         seen.add(getUserKey(active.email));
         seen.add(active.email.toLowerCase().trim());
+        const emailPrefix = active.email.split('@')[0].toLowerCase().trim();
+        seen.add(emailPrefix);
+        seen.add(getUserKey(emailPrefix));
       }
-      if (active.name) seen.add(getUserKey(active.name));
+      if (active.name) {
+        seen.add(getUserKey(active.name));
+        seen.add(active.name.toLowerCase().trim());
+      }
       if (activeHandle) seen.add(activeHandle);
+      seen.add('bhargav');
+      seen.add('bhargavgk');
       seen.add('bhargavgk00');
       seen.add('bhargavgk00@gmail_com');
       seen.add('bhargavgk00@gmail.com');
@@ -276,6 +284,10 @@
         if (activeHandle && kHandle === activeHandle) return;
 
         const recKey = getUserKey(rec);
+        const lk = String(k).toLowerCase();
+        const lrecKey = String(recKey).toLowerCase();
+        if (lk.includes('bhargav') || lrecKey.includes('bhargav')) return;
+
         if (!seen.has(recKey) && !seen.has(k)) {
           list.push(rec);
           seen.add(recKey);
@@ -288,11 +300,16 @@
         const posts = JSON.parse(localStorage.getItem('hireco_community_posts') || '[]');
         if (Array.isArray(posts)) {
           posts.forEach(p => {
-            if (!p || !p.author || isSameUser(p.author, active)) return;
+            if (!p || !p.author) return;
+            const pAuthorLower = String(p.author || '').toLowerCase().trim();
+            const pEmailLower = String(p.authorEmail || '').toLowerCase().trim();
+            if (pAuthorLower.includes('bhargav') || pEmailLower.includes('bhargav') || isSameUser(p.author, active)) return;
+
             const pHandle = normalizeUserHandle(p.author);
             if (activeHandle && pHandle === activeHandle) return;
 
             const pKey = getUserKey(p.author);
+            if (seen.has(pKey) || seen.has(pAuthorLower)) return;
             if (!seen.has(pKey)) {
               const rec = findConnectionRecord(conns, pKey);
               list.push({
@@ -326,7 +343,9 @@
       const targetHandle = normalizeUserHandle(userOrKey);
 
       // If active user
-      if (isSameUser(userOrKey, active) || (activeHandle && targetHandle && activeHandle === targetHandle) || key.includes('bhargavgk00')) {
+      const lk = String(key || '').toLowerCase();
+      const rawUserStr = String(typeof userOrKey === 'object' ? (userOrKey.email || userOrKey.name || userOrKey.author || '') : userOrKey).toLowerCase();
+      if (isSameUser(userOrKey, active) || (activeHandle && targetHandle && activeHandle === targetHandle) || lk.includes('bhargav') || rawUserStr.includes('bhargav')) {
         return {
           targetKey: getUserKey(active),
           name: active.name || 'Bhargav G K',

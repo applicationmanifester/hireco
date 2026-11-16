@@ -613,7 +613,8 @@ def get_filtered_jobs(
     source: Optional[str] = None,
     sort: str = "relevance",
     refresh: bool = False,
-    limit: int = 15000
+    limit: int = 15000,
+    track: Optional[str] = None
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Instant database-first search with SQLite stored jobs and live fallback."""
     seen_sigs: set = set()
@@ -688,6 +689,15 @@ def get_filtered_jobs(
                 jobs_list.append(job)
         except Exception as exc:
             logger.error("Live fetch fallback error: %s", exc)
+
+    # 3.5 Dual-Track Filtering (Tech IT vs Business Non-Tech)
+    if track:
+        t_clean = track.strip().lower()
+        non_tech_cats = {'sales-gtm', 'marketing-growth', 'hr-talent', 'finance-accounting', 'operations-bizops', 'customer-success', 'legal-compliance', 'sales', 'marketing', 'hr', 'finance', 'operations'}
+        if t_clean == 'non-tech':
+            jobs_list = [j for j in jobs_list if j.get('track') == 'non-tech' or j.get('category') in non_tech_cats]
+        elif t_clean == 'tech':
+            jobs_list = [j for j in jobs_list if j.get('track') != 'non-tech' and j.get('category') not in non_tech_cats]
 
     # 4. Sorting & Ranking
     jobs_list = _apply_sort(jobs_list, sort, query or "")
@@ -810,6 +820,8 @@ def api_jobs(
     work_mode: Optional[str] = Query(None),
     category:  Optional[str] = Query(None),
     source:    Optional[str] = Query(None),
+    track:     Optional[str] = Query(None),
+    domain:    Optional[str] = Query(None),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -819,10 +831,12 @@ def api_jobs(
     if not query and request.query_params.get("query"):
         query = request.query_params.get("query")
         
+    resolved_track = track or domain or request.query_params.get("track") or request.query_params.get("domain")
+
     jobs_list, stats = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
-        sort=sort, refresh=refresh, limit=10000
+        sort=sort, refresh=refresh, limit=10000, track=resolved_track
     )
 
     page = max(1, page)

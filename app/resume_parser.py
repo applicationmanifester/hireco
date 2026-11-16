@@ -35,7 +35,7 @@ SKILL_PATTERNS: List[Tuple[str, str]] = [
     ("Bash / Shell", r"(?i)(?<!\w)(?:bash|shell\s+scripting|zsh)(?!\w)"),
 
     # Frontend Frameworks & Libraries
-    ("React", r"(?i)(?<!\w)react(?:\.js)?(?!\w)(?!\s*native)"),
+    ("React", r"(?i)(?<!\w)react(?:\.js|js)?(?!\w)(?!\s*native)"),
     ("React Native", r"(?i)(?<!\w)react\s*native(?!\w)"),
     ("Next.js", r"(?i)(?<!\w)next(?:\.js)?(?!\w)"),
     ("Vue.js", r"(?i)(?<!\w)vue(?:\.js)?(?!\w)"),
@@ -247,24 +247,65 @@ def extract_skills(text: str) -> List[str]:
 
     return found
 
+# Skill profiles used by infer_candidate_role(); names match the canonical
+# names emitted by SKILL_PATTERNS above (compared lowercase).
+_ROLE_PROFILE_SKILLS: Dict[str, List[str]] = {
+    "ai": [
+        "pytorch", "tensorflow", "keras", "scikit-learn", "machine learning",
+        "deep learning", "artificial intelligence", "llms", "nlp",
+        "computer vision", "langchain", "rag",
+    ],
+    "cloud": [
+        "kubernetes", "docker", "terraform", "aws", "gcp", "azure",
+        "ci/cd", "github actions", "gitlab ci", "jenkins", "ansible", "helm",
+        "prometheus", "grafana", "datadog", "linux", "nginx",
+    ],
+    "frontend": [
+        "react", "next.js", "vue.js", "nuxt.js", "svelte", "angular",
+        "typescript", "tailwind css", "redux", "html5", "css3",
+    ],
+    "backend": [
+        "python", "java", "go", "rust", "c#", "c++", "php", "ruby", "scala",
+        "fastapi", "django", "flask", "spring boot", "ruby on rails",
+        "node.js", "express.js", "nestjs", ".net", ".net core", "asp.net",
+        "rest apis", "grpc", "microservices", "graphql",
+        "postgresql", "mysql", "mongodb", "redis", "elasticsearch", "sqlite",
+        "cassandra", "dynamodb", "clickhouse", "kafka", "rabbitmq",
+    ],
+    "mobile": [
+        "ios", "android", "swift", "swiftui", "kotlin", "jetpack compose",
+        "react native", "flutter", "dart",
+    ],
+    "security": [
+        "cybersecurity", "penetration testing", "devsecops", "oauth",
+    ],
+}
+
 def infer_candidate_role(skills: List[str]) -> str:
     """Infer candidate primary profile based on extracted skills."""
-    skills_lower = [s.lower() for s in skills]
-    
-    ai_count = sum(1 for s in skills_lower if s in ['pytorch', 'tensorflow', 'machine learning', 'deep learning', 'llms', 'nlp', 'computer vision', 'data science'])
-    cloud_count = sum(1 for s in skills_lower if s in ['kubernetes', 'docker', 'terraform', 'aws', 'gcp', 'azure', 'ci/cd', 'ansible'])
-    frontend_count = sum(1 for s in skills_lower if s in ['react', 'next.js', 'vue.js', 'typescript', 'tailwind css', 'angular', 'html5', 'css3'])
-    backend_count = sum(1 for s in skills_lower if s in ['python', 'c#', 'c++', 'go', 'java', 'rust', 'fastapi', 'django', 'spring boot', '.net', 'postgresql', 'redis'])
-    mobile_count = sum(1 for s in skills_lower if s in ['ios', 'android', 'swift', 'kotlin', 'react native', 'flutter'])
-    security_count = sum(1 for s in skills_lower if s in ['cybersecurity', 'penetration testing', 'devsecops', 'oauth'])
+    skills_lower = {s.lower() for s in skills}
+    counts = {
+        group: sum(1 for s in group_skills if s in skills_lower)
+        for group, group_skills in _ROLE_PROFILE_SKILLS.items()
+    }
+    ai_count = counts["ai"]
+    cloud_count = counts["cloud"]
+    frontend_count = counts["frontend"]
+    backend_count = counts["backend"]
+    mobile_count = counts["mobile"]
+    security_count = counts["security"]
 
-    if ai_count >= 2:
+    # Specialty profiles must actually DOMINATE the candidate's stack: a
+    # backend engineer who lists "PyTorch, LLMs" among a dozen platform
+    # skills is still a Backend Engineer, not an AI/ML Engineer.
+    general_count = max(frontend_count, backend_count)
+    if ai_count >= 2 and ai_count >= general_count:
         return "AI / Machine Learning Engineer"
-    if cloud_count >= 2:
+    if cloud_count >= 2 and cloud_count >= general_count:
         return "Cloud & DevOps / SRE Engineer"
-    if mobile_count >= 1:
+    if mobile_count >= 1 and mobile_count >= general_count:
         return "Mobile Application Engineer"
-    if security_count >= 1:
+    if security_count >= 1 and security_count >= general_count:
         return "Cybersecurity Engineer"
     if frontend_count >= 2 and backend_count >= 2:
         return "Senior Fullstack Engineer"
@@ -272,5 +313,5 @@ def infer_candidate_role(skills: List[str]) -> str:
         return "Frontend Engineer"
     if backend_count >= 2:
         return "Backend Engineer"
-    
+
     return "Software Engineer"

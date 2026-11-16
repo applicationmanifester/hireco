@@ -54,6 +54,45 @@
           }
         }
       }
+      // Purge Demo Bots, Synthetic Connections & Self-Connections
+      const rawConns = localStorage.getItem('hireco_network_connections');
+      if (rawConns) {
+        const conns = JSON.parse(rawConns);
+        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma', 'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan', 'karthik ramanathan'];
+        let connsChanged = false;
+        Object.keys(conns).forEach(function (k) {
+          const lk = String(k).toLowerCase();
+          const rec = conns[k];
+          const lrName = (rec && rec.name) ? String(rec.name).toLowerCase() : '';
+          const isDemo = demoKeys.some(function (kw) { return lk.includes(kw) || lrName.includes(kw); });
+          const isSelf = lk.includes('bhargavgk00') || lk.includes('bhargav@');
+          if (isDemo || isSelf) {
+            delete conns[k];
+            connsChanged = true;
+          }
+        });
+        if (connsChanged) {
+          localStorage.setItem('hireco_network_connections', JSON.stringify(conns));
+        }
+      }
+
+      // Purge Demo Direct Messages
+      const rawMsgs = localStorage.getItem('hireco_direct_messages');
+      if (rawMsgs) {
+        const msgs = JSON.parse(rawMsgs);
+        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
+        let msgsChanged = false;
+        Object.keys(msgs).forEach(function (convKey) {
+          const lck = convKey.toLowerCase();
+          if (demoKeys.some(function (k) { return lck.includes(k); })) {
+            delete msgs[convKey];
+            msgsChanged = true;
+          }
+        });
+        if (msgsChanged) {
+          localStorage.setItem('hireco_direct_messages', JSON.stringify(msgs));
+        }
+      }
     } catch (e) {
       console.warn('[Hireco Purge Notice]:', e);
     }
@@ -68,51 +107,53 @@
      ============================================================ */
   window.hirecoTheme = {
     get: function () {
-      const saved = localStorage.getItem('theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'dark' || saved === 'light') return saved;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } catch (_) {
+        return 'light';
+      }
     },
     set: function (theme, persist) {
+      if (theme !== 'dark' && theme !== 'light') theme = 'light';
       const isDark = (theme === 'dark');
-      document.documentElement.classList.toggle('dark', isDark);
-      document.documentElement.classList.toggle('light', !isDark);
-      document.documentElement.setAttribute('data-theme', theme);
+      
+      const root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+      root.setAttribute('data-theme', theme);
+
       if (document.body) {
         document.body.classList.toggle('dark', isDark);
         document.body.classList.toggle('light', !isDark);
         document.body.setAttribute('data-theme', theme);
       }
+
       // Only persist when the user explicitly chooses (toggle), never on init.
-      if (persist) localStorage.setItem('theme', theme);
-      this.updateIcons();
+      if (persist) {
+        try {
+          localStorage.setItem('theme', theme);
+        } catch (_) {}
+      }
+
+      this.updateTooltips();
     },
     toggle: function () {
-      const current = this.get();
+      const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
       const next = current === 'dark' ? 'light' : 'dark';
       this.set(next, true);
       return next;
     },
-    updateIcons: function () {
-      const isDark = document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
-
-      // Update all sun/moon icon elements
-      document.querySelectorAll('.theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
-        const sun = btn.querySelector('.fa-sun, #theme-icon-light');
-        const moon = btn.querySelector('.fa-moon, #theme-icon-dark');
-        if (sun && moon) {
-          if (isDark) {
-            sun.classList.add('hidden');
-            moon.classList.remove('hidden');
-            sun.style.display = 'none';
-            moon.style.display = 'inline-block';
-          } else {
-            sun.classList.remove('hidden');
-            moon.classList.add('hidden');
-            sun.style.display = 'inline-block';
-            moon.style.display = 'none';
-          }
-        }
+    updateTooltips: function () {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.querySelectorAll('.theme-toggle, #theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
+        btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+        btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
       });
+    },
+    updateIcons: function () {
+      this.updateTooltips();
     },
     init: function () {
       this.set(this.get());
@@ -122,6 +163,102 @@
   // Provide global fallback so existing onclick="toggleTheme()" calls seamlessly route to hirecoTheme
   window.toggleTheme = function () {
     return window.hirecoTheme.toggle();
+  };
+
+  // Dynamic system theme preference listener (when no explicit theme preference is locked)
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+      if (!localStorage.getItem('theme')) {
+        window.hirecoTheme.set(e.matches ? 'dark' : 'light');
+      }
+    });
+  } catch (_) {}
+
+  /* ============================================================
+     2.5 UNIVERSAL DOMAIN TRACK ENGINE (TECH IT vs NON-TECH BUSINESS)
+     Persists active domain, synchronizes toggle buttons across all pages
+     and informs page components via custom reactive events.
+     ============================================================ */
+  window.hirecoDomain = {
+    STORAGE_KEY: 'hireco_job_domain',
+    get: function () {
+      try {
+        const val = localStorage.getItem(this.STORAGE_KEY);
+        return (val === 'non-tech') ? 'non-tech' : 'tech';
+      } catch (_) {
+        return 'tech';
+      }
+    },
+    set: function (domain, notify) {
+      if (domain !== 'non-tech' && domain !== 'tech') domain = 'tech';
+      try {
+        localStorage.setItem(this.STORAGE_KEY, domain);
+      } catch (_) {}
+
+      const root = document.documentElement;
+      root.setAttribute('data-domain', domain);
+      if (document.body) document.body.setAttribute('data-domain', domain);
+
+      this.updateToggles(domain);
+
+      if (notify !== false) {
+        window.dispatchEvent(new CustomEvent('hireco:domain-changed', {
+          detail: { domain: domain }
+        }));
+      }
+      return domain;
+    },
+    toggle: function () {
+      const next = (this.get() === 'tech') ? 'non-tech' : 'tech';
+      return this.set(next, true);
+    },
+    onChange: function (callback) {
+      if (typeof callback === 'function') {
+        window.addEventListener('hireco:domain-changed', function (e) {
+          callback(e.detail ? e.detail.domain : window.hirecoDomain.get());
+        });
+      }
+    },
+    updateToggles: function (domain) {
+      domain = domain || this.get();
+      const isTech = (domain === 'tech');
+
+      // Update Tech buttons
+      document.querySelectorAll('.domain-btn-tech, [data-domain-btn="tech"]').forEach(function (btn) {
+        if (isTech) {
+          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold';
+        } else {
+          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
+        }
+      });
+
+      // Update Non-Tech buttons
+      document.querySelectorAll('.domain-btn-nontech, [data-domain-btn="non-tech"]').forEach(function (btn) {
+        if (!isTech) {
+          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs font-bold';
+        } else {
+          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
+        }
+      });
+    },
+    init: function () {
+      const current = this.get();
+      document.documentElement.setAttribute('data-domain', current);
+      if (document.body) document.body.setAttribute('data-domain', current);
+      this.updateToggles(current);
+    }
+  };
+
+  // Cross-tab domain synchronization
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'hireco_job_domain') {
+      window.hirecoDomain.set(e.newValue || 'tech', true);
+    }
+  });
+
+  // Global helper for inline HTML buttons
+  window.setHirecoDomain = function (domain) {
+    return window.hirecoDomain.set(domain, true);
   };
 
   /* ============================================================
@@ -309,8 +446,23 @@
         if (savedEl) savedEl.textContent = Array.isArray(saved) ? saved.length : 0;
       } catch (_) {}
 
+      // Admin Console link visibility (Strict Role-Based Access Control)
+      const adminLinks = document.querySelectorAll('#nav-admin-console-link');
+      const adminEmails = ['bhargavgk00@gmail.com', 'admin@hireco.dev', 'bhargav@hireco.dev'];
+      const isAdmin = user && (user.role === 'admin' || (user.email && adminEmails.includes(user.email.toLowerCase().trim())));
+      adminLinks.forEach(link => {
+        if (isAdmin) {
+          link.classList.remove('hidden');
+        } else {
+          link.classList.add('hidden');
+        }
+      });
+
     } else {
       // Guest or Unauthenticated Visitor State
+      const adminLinks = document.querySelectorAll('#nav-admin-console-link');
+      adminLinks.forEach(link => link.classList.add('hidden'));
+
       if (signinBtn) signinBtn.classList.remove('hidden');
       if (userDropdown) userDropdown.classList.add('hidden');
 
@@ -339,7 +491,10 @@
       syncNavbarAuth();
     }
     if (e.key === 'theme' && e.newValue) {
-      window.hirecoTheme.set(e.newValue);
+      const cur = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      if (e.newValue !== cur) {
+        window.hirecoTheme.set(e.newValue);
+      }
     }
   });
 
@@ -347,10 +502,12 @@
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       window.hirecoTheme.init();
+      window.hirecoDomain.init();
       syncNavbarAuth();
     });
   } else {
     window.hirecoTheme.init();
+    window.hirecoDomain.init();
     syncNavbarAuth();
   }
 

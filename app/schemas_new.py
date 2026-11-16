@@ -17,6 +17,16 @@ class ResumeJobFit(BaseModel):
     matched_skills: List[str] = []
     missing_skills: List[str] = []
 
+class FitScoreRequest(BaseModel):
+    """Request body for POST /api/resume/fit-score.
+
+    Only job_id is required — fit_score/matched/missing are computed by the
+    server (ResumeJobFit wrongly required clients to send them).
+    """
+    job_id: str
+    job_title: str = ""
+    company: str = ""
+
 class OAuthLoginRequest(BaseModel):
     provider: str = "google"
     code: str

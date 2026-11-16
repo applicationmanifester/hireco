@@ -53,6 +53,22 @@
       </nav>
 
       <div class="header-actions flex items-center gap-2.5">
+        <!-- Dual Domain Track Switcher -->
+        <div class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
+          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
+            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold" title="Switch to Tech & IT Roles">
+            <i class="fa-solid fa-code text-[10px]"></i>
+            <span class="hidden sm:inline">Tech &amp; IT</span>
+            <span class="sm:hidden">Tech</span>
+          </button>
+          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
+            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium" title="Switch to Business & Non-Tech Roles">
+            <i class="fa-solid fa-briefcase text-[10px]"></i>
+            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
+            <span class="sm:hidden">Non-Tech</span>
+          </button>
+        </div>
+
         <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
@@ -287,49 +303,100 @@
   </script>
 
   <script>
-    const SALARY_BENCHMARKS = {
+    const SALARY_BENCHMARKS_TECH = {
       USD: {
-        caption: '<i class="fa-solid fa-earth-americas"></i> United States &amp; Global Remote (USD)',
+        caption: '<i class="fa-solid fa-earth-americas"></i> United States &amp; Global Remote (USD) • Tech &amp; Engineering',
         rows: [
           { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '$95k – $135k', mid: '$140k – $190k', lead: '$200k – $320k+', link: '/?category=engineering&sort=salary-high' },
           { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '$115k – $155k', mid: '$165k – $230k', lead: '$240k – $380k+', link: '/?category=data&sort=salary-high' },
-          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '$105k – $145k', mid: '$150k – $205k', lead: '$215k – $330k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Technical Product Management', entry: '$105k – $145k', mid: '$150k – $205k', lead: '$215k – $330k+', link: '/?category=product&sort=salary-high' },
           { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '$85k – $120k', mid: '$125k – $170k', lead: '$180k – $260k+', link: '/?category=design&sort=salary-high' },
           { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '$100k – $140k', mid: '$145k – $195k', lead: '$205k – $310k+', link: '/?q=devops&sort=salary-high' },
-          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '$75k – $110k', mid: '$115k – $160k', lead: '$170k – $240k+', link: '/?category=marketing&sort=salary-high' }
+          { icon: 'fa-shield-halved', color: 'emerald', domain: 'Cybersecurity & InfoSec', entry: '$90k – $130k', mid: '$135k – $185k', lead: '$195k – $290k+', link: '/?category=cybersecurity&sort=salary-high' }
         ]
       },
       EUR: {
-        caption: '<i class="fa-solid fa-euro-sign"></i> European Tech Hubs (Germany, Netherlands, France, Spain)',
+        caption: '<i class="fa-solid fa-euro-sign"></i> European Tech Hubs (Germany, Netherlands, France, Spain) • Tech &amp; Engineering',
         rows: [
           { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '€50k – €70k', mid: '€75k – €105k', lead: '€115k – €165k+', link: '/?category=engineering&sort=salary-high' },
           { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '€60k – €85k', mid: '€90k – €130k', lead: '€140k – €200k+', link: '/?category=data&sort=salary-high' },
-          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '€55k – €78k', mid: '€82k – €115k', lead: '€125k – €180k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Technical Product Management', entry: '€55k – €78k', mid: '€82k – €115k', lead: '€125k – €180k+', link: '/?category=product&sort=salary-high' },
           { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '€45k – €65k', mid: '€70k – €95k', lead: '€105k – €150k+', link: '/?category=design&sort=salary-high' },
           { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '€55k – €75k', mid: '€80k – €110k', lead: '€120k – €170k+', link: '/?q=devops&sort=salary-high' },
-          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '€40k – €60k', mid: '€65k – €90k', lead: '€95k – €140k+', link: '/?category=marketing&sort=salary-high' }
+          { icon: 'fa-shield-halved', color: 'emerald', domain: 'Cybersecurity & InfoSec', entry: '€50k – €72k', mid: '€75k – €105k', lead: '€110k – €160k+', link: '/?category=cybersecurity&sort=salary-high' }
         ]
       },
       GBP: {
-        caption: '<i class="fa-solid fa-sterling-sign"></i> United Kingdom (London & Remote UK)',
+        caption: '<i class="fa-solid fa-sterling-sign"></i> United Kingdom (London & Remote UK) • Tech &amp; Engineering',
         rows: [
           { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '£45k – £65k', mid: '£70k – £95k', lead: '£105k – £150k+', link: '/?category=engineering&sort=salary-high' },
           { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '£55k – £80k', mid: '£85k – £120k', lead: '£130k – £185k+', link: '/?category=data&sort=salary-high' },
-          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '£52k – £75k', mid: '£78k – £110k', lead: '£115k – £170k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Technical Product Management', entry: '£52k – £75k', mid: '£78k – £110k', lead: '£115k – £170k+', link: '/?category=product&sort=salary-high' },
           { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '£42k – £60k', mid: '£65k – £90k', lead: '£95k – £140k+', link: '/?category=design&sort=salary-high' },
           { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '£50k – £72k', mid: '£75k – £105k', lead: '£110k – £160k+', link: '/?q=devops&sort=salary-high' },
-          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '£38k – £55k', mid: '£60k – £85k', lead: '£90k – £130k+', link: '/?category=marketing&sort=salary-high' }
+          { icon: 'fa-shield-halved', color: 'emerald', domain: 'Cybersecurity & InfoSec', entry: '£45k – £68k', mid: '£72k – £100k', lead: '£105k – £155k+', link: '/?category=cybersecurity&sort=salary-high' }
         ]
       },
       INR: {
-        caption: '<i class="fa-solid fa-indian-rupee-sign"></i> India Tech Hubs (Bengaluru, Hyderabad, Pune, Gurgaon)',
+        caption: '<i class="fa-solid fa-indian-rupee-sign"></i> India Tech Hubs (Bengaluru, Hyderabad, Pune, Gurgaon) • Tech &amp; Engineering',
         rows: [
           { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '₹8–14 LPA', mid: '₹16–28 LPA', lead: '₹32–55+ LPA', link: '/?category=engineering&sort=salary-high' },
           { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '₹12–20 LPA', mid: '₹22–40 LPA', lead: '₹45–75+ LPA', link: '/?category=data&sort=salary-high' },
-          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '₹10–18 LPA', mid: '₹20–35 LPA', lead: '₹38–65+ LPA', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Technical Product Management', entry: '₹10–18 LPA', mid: '₹20–35 LPA', lead: '₹38–65+ LPA', link: '/?category=product&sort=salary-high' },
           { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '₹7–12 LPA', mid: '₹14–24 LPA', lead: '₹26–45+ LPA', link: '/?category=design&sort=salary-high' },
           { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '₹9–16 LPA', mid: '₹18–32 LPA', lead: '₹35–60+ LPA', link: '/?q=devops&sort=salary-high' },
-          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '₹6–10 LPA', mid: '₹12–22 LPA', lead: '₹25–40+ LPA', link: '/?category=marketing&sort=salary-high' }
+          { icon: 'fa-shield-halved', color: 'emerald', domain: 'Cybersecurity & InfoSec', entry: '₹8–15 LPA', mid: '₹16–30 LPA', lead: '₹32–55+ LPA', link: '/?category=cybersecurity&sort=salary-high' }
+        ]
+      }
+    };
+
+    const SALARY_BENCHMARKS_NON_TECH = {
+      USD: {
+        caption: '<i class="fa-solid fa-earth-americas"></i> United States &amp; Global Remote (USD) • Business &amp; Non-Tech',
+        rows: [
+          { icon: 'fa-handshake', color: 'emerald', domain: 'Enterprise Sales & GTM (OTE)', entry: '$80k – $120k', mid: '$140k – $220k', lead: '$250k – $450k+', link: '/?category=sales-gtm&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'indigo', domain: 'Product Marketing & Growth (PMM)', entry: '$85k – $120k', mid: '$130k – $175k', lead: '$185k – $280k+', link: '/?category=marketing-growth&sort=salary-high' },
+          { icon: 'fa-users', color: 'pink', domain: 'Talent Acquisition & HRBP', entry: '$70k – $100k', mid: '$110k – $155k', lead: '$165k – $240k+', link: '/?category=hr-talent&sort=salary-high' },
+          { icon: 'fa-calculator', color: 'amber', domain: 'Corporate FP&A & Finance', entry: '$85k – $115k', mid: '$125k – $170k', lead: '$180k – $290k+', link: '/?category=finance-accounting&sort=salary-high' },
+          { icon: 'fa-gears', color: 'blue', domain: 'Operations & Chief of Staff (BizOps)', entry: '$80k – $115k', mid: '$120k – $165k', lead: '$175k – $270k+', link: '/?category=operations-bizops&sort=salary-high' },
+          { icon: 'fa-headset', color: 'purple', domain: 'Customer Success & Support (CSM)', entry: '$65k – $95k', mid: '$100k – $145k', lead: '$150k – $220k+', link: '/?category=customer-success&sort=salary-high' },
+          { icon: 'fa-scale-balanced', color: 'teal', domain: 'Commercial Legal & Compliance', entry: '$110k – $150k', mid: '$160k – $220k', lead: '$230k – $350k+', link: '/?category=legal-compliance&sort=salary-high' }
+        ]
+      },
+      EUR: {
+        caption: '<i class="fa-solid fa-euro-sign"></i> European Business Hubs • Business &amp; Non-Tech',
+        rows: [
+          { icon: 'fa-handshake', color: 'emerald', domain: 'Enterprise Sales & GTM (OTE)', entry: '€45k – €70k', mid: '€80k – €130k', lead: '€140k – €240k+', link: '/?category=sales-gtm&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'indigo', domain: 'Product Marketing & Growth (PMM)', entry: '€45k – €65k', mid: '€70k – €100k', lead: '€110k – €160k+', link: '/?category=marketing-growth&sort=salary-high' },
+          { icon: 'fa-users', color: 'pink', domain: 'Talent Acquisition & HRBP', entry: '€40k – €58k', mid: '€65k – €90k', lead: '€100k – €145k+', link: '/?category=hr-talent&sort=salary-high' },
+          { icon: 'fa-calculator', color: 'amber', domain: 'Corporate FP&A & Finance', entry: '€48k – €68k', mid: '€75k – €105k', lead: '€115k – €170k+', link: '/?category=finance-accounting&sort=salary-high' },
+          { icon: 'fa-gears', color: 'blue', domain: 'Operations & Chief of Staff (BizOps)', entry: '€45k – €65k', mid: '€70k – €98k', lead: '€110k – €160k+', link: '/?category=operations-bizops&sort=salary-high' },
+          { icon: 'fa-headset', color: 'purple', domain: 'Customer Success & Support (CSM)', entry: '€38k – €55k', mid: '€60k – €85k', lead: '€95k – €135k+', link: '/?category=customer-success&sort=salary-high' },
+          { icon: 'fa-scale-balanced', color: 'teal', domain: 'Commercial Legal & Compliance', entry: '€60k – €85k', mid: '€95k – €140k', lead: '€150k – €220k+', link: '/?category=legal-compliance&sort=salary-high' }
+        ]
+      },
+      GBP: {
+        caption: '<i class="fa-solid fa-sterling-sign"></i> United Kingdom • Business &amp; Non-Tech',
+        rows: [
+          { icon: 'fa-handshake', color: 'emerald', domain: 'Enterprise Sales & GTM (OTE)', entry: '£40k – £65k', mid: '£75k – £120k', lead: '£130k – £220k+', link: '/?category=sales-gtm&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'indigo', domain: 'Product Marketing & Growth (PMM)', entry: '£40k – £60k', mid: '£65k – £95k', lead: '£105k – £150k+', link: '/?category=marketing-growth&sort=salary-high' },
+          { icon: 'fa-users', color: 'pink', domain: 'Talent Acquisition & HRBP', entry: '£35k – £52k', mid: '£58k – £82k', lead: '£90k – £135k+', link: '/?category=hr-talent&sort=salary-high' },
+          { icon: 'fa-calculator', color: 'amber', domain: 'Corporate FP&A & Finance', entry: '£42k – £62k', mid: '£68k – £98k', lead: '£105k – £160k+', link: '/?category=finance-accounting&sort=salary-high' },
+          { icon: 'fa-gears', color: 'blue', domain: 'Operations & Chief of Staff (BizOps)', entry: '£40k – £58k', mid: '£65k – £92k', lead: '£100k – £150k+', link: '/?category=operations-bizops&sort=salary-high' },
+          { icon: 'fa-headset', color: 'purple', domain: 'Customer Success & Support (CSM)', entry: '£35k – £50k', mid: '£55k – £78k', lead: '£85k – £125k+', link: '/?category=customer-success&sort=salary-high' },
+          { icon: 'fa-scale-balanced', color: 'teal', domain: 'Commercial Legal & Compliance', entry: '£55k – £80k', mid: '£88k – £130k', lead: '£140k – £210k+', link: '/?category=legal-compliance&sort=salary-high' }
+        ]
+      },
+      INR: {
+        caption: '<i class="fa-solid fa-indian-rupee-sign"></i> India Corporate & Startup Hubs • Business &amp; Non-Tech',
+        rows: [
+          { icon: 'fa-handshake', color: 'emerald', domain: 'Enterprise Sales & GTM (OTE)', entry: '₹7–14 LPA', mid: '₹18–35 LPA', lead: '₹40–80+ LPA', link: '/?category=sales-gtm&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'indigo', domain: 'Product Marketing & Growth (PMM)', entry: '₹8–14 LPA', mid: '₹16–28 LPA', lead: '₹32–55+ LPA', link: '/?category=marketing-growth&sort=salary-high' },
+          { icon: 'fa-users', color: 'pink', domain: 'Talent Acquisition & HRBP', entry: '₹6–10 LPA', mid: '₹12–22 LPA', lead: '₹25–45+ LPA', link: '/?category=hr-talent&sort=salary-high' },
+          { icon: 'fa-calculator', color: 'amber', domain: 'Corporate FP&A & Finance', entry: '₹8–13 LPA', mid: '₹15–26 LPA', lead: '₹30–55+ LPA', link: '/?category=finance-accounting&sort=salary-high' },
+          { icon: 'fa-gears', color: 'blue', domain: 'Operations & Chief of Staff (BizOps)', entry: '₹7–12 LPA', mid: '₹14–24 LPA', lead: '₹28–50+ LPA', link: '/?category=operations-bizops&sort=salary-high' },
+          { icon: 'fa-headset', color: 'purple', domain: 'Customer Success & Support (CSM)', entry: '₹5–9 LPA', mid: '₹11–18 LPA', lead: '₹20–35+ LPA', link: '/?category=customer-success&sort=salary-high' },
+          { icon: 'fa-scale-balanced', color: 'teal', domain: 'Commercial Legal & Compliance', entry: '₹10–16 LPA', mid: '₹18–32 LPA', lead: '₹35–65+ LPA', link: '/?category=legal-compliance&sort=salary-high' }
         ]
       }
     };
@@ -337,9 +404,12 @@
     let currentRegion = 'USD';
 
     function setSalaryRegion(reg) {
-      if (!SALARY_BENCHMARKS[reg]) reg = 'USD';
+      if (!reg) reg = currentRegion || 'USD';
       currentRegion = reg;
       localStorage.setItem('hireco_salary_region', reg);
+
+      const domain = (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
+      const benchmarkSet = (domain === 'non-tech') ? SALARY_BENCHMARKS_NON_TECH : SALARY_BENCHMARKS_TECH;
 
       // Update button styles
       ['USD', 'EUR', 'GBP', 'INR'].forEach(r => {
@@ -355,13 +425,36 @@
 
       // Update caption
       const caption = document.getElementById('region-caption');
-      if (caption) caption.innerHTML = SALARY_BENCHMARKS[reg].caption;
+      if (caption && benchmarkSet[reg]) caption.innerHTML = benchmarkSet[reg].caption;
 
       // Update Table Rows
       const tbody = document.getElementById('salary-tbody');
       if (!tbody) return;
 
-      const data = SALARY_BENCHMARKS[reg];
+      const data = benchmarkSet[reg] || benchmarkSet['USD'];
+      tbody.innerHTML = data.rows.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-${r.color}-50 dark:bg-${r.color}-900/40 text-${r.color}-600 flex items-center justify-center text-xs">
+              <i class="fa-solid ${r.icon}"></i>
+            </span>
+            ${r.domain}
+          </td>
+          <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">${r.entry}</td>
+          <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${r.mid}</td>
+          <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">${r.lead}</td>
+          <td class="py-3.5 px-3 text-right">
+            <a href="${r.link}" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    if (window.hirecoDomain) {
+      window.hirecoDomain.onChange(function() {
+        setSalaryRegion(currentRegion);
+      });
+    }
       tbody.innerHTML = data.rows.map(r => `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
           <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
