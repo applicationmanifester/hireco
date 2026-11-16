@@ -159,7 +159,7 @@
   function purgeDemoData() {
     try {
       const demoKeys = ['sarah_jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
-      
+
       // 1. Clean connections
       const conns = getStoredConnections();
       let connsChanged = false;
@@ -195,7 +195,7 @@
       const activeKey = getUserKey(active);
       const list = [];
       const seen = new Set();
-      
+
       // Exclude active user variants so the user never sees or follows themselves
       seen.add(activeKey);
       if (active.email) seen.add(getUserKey(active.email));
@@ -204,11 +204,11 @@
 
       // 1. From real stored connections
       Object.keys(conns).forEach(k => {
-        if (!seen.has(k) && conns[k] && !isSameUser(conns[k], active)) {
-          list.push(conns[k]);
-          seen.add(k);
-        }
-      });
+          if (!seen.has(k) && conns[k] && !isSameUser(conns[k], active)) {
+            list.push(conns[k]);
+            seen.add(k);
+          }
+        });
 
       // 2. From real community feed post authors
       try {
@@ -237,7 +237,7 @@
             }
           });
         }
-      } catch (e) {}
+      } catch (e) { }
 
       // 3. From real user profiles registry
       try {
@@ -266,7 +266,7 @@
             seen.add(uKey);
           }
         });
-      } catch (e) {}
+      } catch (e) { }
 
       return list;
     },
@@ -277,254 +277,254 @@
       const active = getActiveUser();
 
       // If active user
-      if (isSameUser(userOrKey, active)) {
-        return {
-          targetKey: getUserKey(active),
-          name: active.name,
-          headline: active.headline,
-          company: 'Hireco Community',
-          roleType: 'engineer',
-          location: 'Bangalore, India (Open to Remote)',
-          bio: 'Building next-generation hiring intelligence, agentic workflows, and high-scale job discovery platforms.',
-          skills: (localStorage.getItem('hireco_user_skills') || 'Python, React, TypeScript, FastAPI, Docker, AWS').split(/[,;]+/).map(s => s.trim()),
-          badge: 'Verified Member',
-          badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
-          status: 'self',
-          stats: { posts: 7, connections: 0, hires: 0 },
-          avatar: active.avatar
-        };
-      }
+        if (isSameUser(userOrKey, active)) {
+          return {
+            targetKey: getUserKey(active),
+            name: active.name,
+            headline: active.headline,
+            company: 'Hireco Community',
+            roleType: 'engineer',
+            location: 'Bangalore, India (Open to Remote)',
+            bio: 'Building next-generation hiring intelligence, agentic workflows, and high-scale job discovery platforms.',
+            skills: (localStorage.getItem('hireco_user_skills') || 'Python, React, TypeScript, FastAPI, Docker, AWS').split(/[,;]+/).map(s => s.trim()),
+            badge: 'Verified Member',
+            badgeColor: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-200 dark:border-blue-800',
+            status: 'self',
+            stats: { posts: 7, connections: 0, hires: 0 },
+            avatar: active.avatar
+          };
+        }
 
-      // Check stored connections
-      const rec = findConnectionRecord(conns, userOrKey);
-      if (rec) {
+        // Check stored connections
+        const rec = findConnectionRecord(conns, userOrKey);
+        if (rec) {
+          return {
+            targetKey: key,
+            name: rec.name || rec.author || 'Community Member',
+            headline: rec.headline || rec.role || 'Software Engineer',
+            company: rec.company || 'Tech Company',
+            roleType: rec.roleType || 'engineer',
+            location: rec.location || 'Global (Remote)',
+            bio: rec.bio || 'Active tech community member on Hireco.',
+            skills: rec.skills || ['Full Stack', 'Cloud', 'System Design'],
+            badge: rec.badge || 'Verified Member',
+            badgeColor: rec.badgeColor || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+            status: rec.status || 'none',
+            stats: rec.stats || { posts: 1, connections: 0, hires: 0 },
+            avatar: rec.avatar || rec.avatarUrl || ''
+          };
+        }
+
+        // Check stored user profiles registry
+        try {
+          const profiles = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
+          for (const [profEmail, prof] of Object.entries(profiles)) {
+            if (prof && (isSameUser(prof, userOrKey) || getUserKey(profEmail) === key)) {
+              const rec = findConnectionRecord(conns, key);
+              const cleanName = prof.full_name || prof.name || (prof.email ? prof.email.split('@')[0] : 'Member');
+              const cleanHeadline = prof.headline || 'Software Engineer';
+              return {
+                targetKey: key,
+                name: cleanName,
+                headline: cleanHeadline,
+                company: prof.company || (cleanHeadline.includes('@') ? cleanHeadline.split('@')[1].trim() : 'Tech Company'),
+                roleType: prof.role || 'engineer',
+                location: prof.location || 'Global (Remote)',
+                bio: prof.bio || `${cleanName} is an active member of the Hireco community.`,
+                skills: prof.skills ? (Array.isArray(prof.skills) ? prof.skills : prof.skills.split(/[,;]+/).map(s => s.trim())) : ['Software Engineering', 'System Design'],
+                badge: prof.provider ? `Verified via ${prof.provider.toUpperCase()}` : 'Registered Member',
+                badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+                status: rec ? rec.status : 'none',
+                stats: { posts: 0, connections: 0, hires: 0 },
+                avatar: prof.avatar_url || ''
+              };
+            }
+          }
+        } catch (e) { }
+
+        // Dynamic Fallback from user object or clean name
+        let cleanName = typeof userOrKey === 'object' ? (userOrKey.name || userOrKey.author || '') : String(userOrKey);
+        if (cleanName.includes('@')) {
+          cleanName = cleanName.split('@')[0];
+        }
+        cleanName = cleanName.replace(/_+/g, ' ').trim();
+        cleanName = cleanName ? (cleanName.charAt(0).toUpperCase() + cleanName.slice(1)) : 'Member';
+
+        const headline = typeof userOrKey === 'object' ? (userOrKey.headline || userOrKey.role || 'Software Engineer') : 'Software Engineer';
         return {
           targetKey: key,
-          name: rec.name || rec.author || 'Community Member',
-          headline: rec.headline || rec.role || 'Software Engineer',
-          company: rec.company || 'Tech Company',
-          roleType: rec.roleType || 'engineer',
-          location: rec.location || 'Global (Remote)',
-          bio: rec.bio || 'Active tech community member on Hireco.',
-          skills: rec.skills || ['Full Stack', 'Cloud', 'System Design'],
-          badge: rec.badge || 'Verified Member',
-          badgeColor: rec.badgeColor || 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-          status: rec.status || 'none',
-          stats: rec.stats || { posts: 1, connections: 0, hires: 0 },
-          avatar: rec.avatar || rec.avatarUrl || ''
+          name: cleanName,
+          headline: headline,
+          company: headline.includes('@') ? headline.split('@')[1].trim() : 'Tech Company',
+          roleType: 'engineer',
+          location: 'Global (Remote)',
+          bio: `${cleanName} is an active member of the Hireco community.`,
+          skills: ['Software Engineering', 'System Design'],
+          badge: 'Community Member',
+          badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+          status: 'none',
+          stats: { posts: 1, connections: 0, hires: 0 },
+          avatar: ''
         };
-      }
+      },
 
-      // Check stored user profiles registry
-      try {
-        const profiles = JSON.parse(localStorage.getItem('hireco_user_profiles') || '{}');
-        for (const [profEmail, prof] of Object.entries(profiles)) {
-          if (prof && (isSameUser(prof, userOrKey) || getUserKey(profEmail) === key)) {
-            const rec = findConnectionRecord(conns, key);
-            const cleanName = prof.full_name || prof.name || (prof.email ? prof.email.split('@')[0] : 'Member');
-            const cleanHeadline = prof.headline || 'Software Engineer';
-            return {
-              targetKey: key,
-              name: cleanName,
-              headline: cleanHeadline,
-              company: prof.company || (cleanHeadline.includes('@') ? cleanHeadline.split('@')[1].trim() : 'Tech Company'),
-              roleType: prof.role || 'engineer',
-              location: prof.location || 'Global (Remote)',
-              bio: prof.bio || `${cleanName} is an active member of the Hireco community.`,
-              skills: prof.skills ? (Array.isArray(prof.skills) ? prof.skills : prof.skills.split(/[,;]+/).map(s => s.trim())) : ['Software Engineering', 'System Design'],
-              badge: prof.provider ? `Verified via ${prof.provider.toUpperCase()}` : 'Registered Member',
-              badgeColor: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-              status: rec ? rec.status : 'none',
-              stats: { posts: 0, connections: 0, hires: 0 },
-              avatar: prof.avatar_url || ''
-            };
-          }
+      getRelationshipStatus: async function (targetUser) {
+        const active = getActiveUser();
+        const targetKey = getUserKey(targetUser);
+        const activeKey = getUserKey(active);
+
+        if (targetKey === activeKey || isSameUser(targetUser, active)) return { status: 'self', canMessage: false };
+
+        if (typeof targetUser === 'object' && targetUser.status === 'accepted') {
+          return { status: 'accepted', canMessage: true };
         }
-      } catch (e) {}
 
-      // Dynamic Fallback from user object or clean name
-      let cleanName = typeof userOrKey === 'object' ? (userOrKey.name || userOrKey.author || '') : String(userOrKey);
-      if (cleanName.includes('@')) {
-        cleanName = cleanName.split('@')[0];
-      }
-      cleanName = cleanName.replace(/_+/g, ' ').trim();
-      cleanName = cleanName ? (cleanName.charAt(0).toUpperCase() + cleanName.slice(1)) : 'Member';
+        // 1. Try Backend API if targetUser has numeric id
+        const targetId = targetUser.id || (typeof targetUser === 'number' ? targetUser : null);
+        if (targetId) {
+          try {
+            const res = await fetch(`/api/network/status/${targetId}`, {
+              headers: { 'X-User-Id': String(active.id) }
+            });
+            if (res.ok) {
+              const data = await res.json();
+              return {
+                status: data.status,
+                canMessage: Boolean(data.can_message)
+              };
+            }
+          } catch (err) { }
+        }
 
-      const headline = typeof userOrKey === 'object' ? (userOrKey.headline || userOrKey.role || 'Software Engineer') : 'Software Engineer';
-      return {
-        targetKey: key,
-        name: cleanName,
-        headline: headline,
-        company: headline.includes('@') ? headline.split('@')[1].trim() : 'Tech Company',
-        roleType: 'engineer',
-        location: 'Global (Remote)',
-        bio: `${cleanName} is an active member of the Hireco community.`,
-        skills: ['Software Engineering', 'System Design'],
-        badge: 'Community Member',
-        badgeColor: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
-        status: 'none',
-        stats: { posts: 1, connections: 0, hires: 0 },
-        avatar: ''
-      };
-    },
+        // 2. LocalStorage Check
+        const conns = getStoredConnections();
+        const record = findConnectionRecord(conns, targetUser);
 
-    getRelationshipStatus: async function (targetUser) {
-      const active = getActiveUser();
-      const targetKey = getUserKey(targetUser);
-      const activeKey = getUserKey(active);
+        if (!record) {
+          return { status: 'none', canMessage: false };
+        }
 
-      if (targetKey === activeKey || isSameUser(targetUser, active)) return { status: 'self', canMessage: false };
+        if (record.status === 'accepted') {
+          return { status: 'accepted', canMessage: true };
+        }
+        if (record.status === 'pending') {
+          return { status: 'pending', canMessage: false };
+        }
+        if (record.status === 'incoming_pending') {
+          return { status: 'incoming_pending', canMessage: false, requestId: record.requestId };
+        }
 
-      if (typeof targetUser === 'object' && targetUser.status === 'accepted') {
-        return { status: 'accepted', canMessage: true };
-      }
-
-      // 1. Try Backend API if targetUser has numeric id
-      const targetId = targetUser.id || (typeof targetUser === 'number' ? targetUser : null);
-      if (targetId) {
-        try {
-          const res = await fetch(`/api/network/status/${targetId}`, {
-            headers: { 'X-User-Id': String(active.id) }
-          });
-          if (res.ok) {
-            const data = await res.json();
-            return {
-              status: data.status,
-              canMessage: Boolean(data.can_message)
-            };
-          }
-        } catch (err) {}
-      }
-
-      // 2. LocalStorage Check
-      const conns = getStoredConnections();
-      const record = findConnectionRecord(conns, targetUser);
-
-      if (!record) {
         return { status: 'none', canMessage: false };
-      }
+      },
 
-      if (record.status === 'accepted') {
-        return { status: 'accepted', canMessage: true };
-      }
-      if (record.status === 'pending') {
-        return { status: 'pending', canMessage: false };
-      }
-      if (record.status === 'incoming_pending') {
-        return { status: 'incoming_pending', canMessage: false, requestId: record.requestId };
-      }
+      sendFollowRequest: async function (targetUser) {
+        const active = getActiveUser();
+        const profile = window.hirecoNetwork.getUserProfile(targetUser);
+        const targetKey = profile.targetKey;
 
-      return { status: 'none', canMessage: false };
-    },
+        const targetId = targetUser.id || (typeof targetUser === 'number' ? targetUser : null);
+        if (targetId) {
+          try {
+            await fetch(`/api/network/follow/${targetId}`, {
+              method: 'POST',
+              headers: { 'X-User-Id': String(active.id) }
+            });
+          } catch (err) { }
+        }
 
-    sendFollowRequest: async function (targetUser) {
-      const active = getActiveUser();
-      const profile = window.hirecoNetwork.getUserProfile(targetUser);
-      const targetKey = profile.targetKey;
-
-      const targetId = targetUser.id || (typeof targetUser === 'number' ? targetUser : null);
-      if (targetId) {
-        try {
-          await fetch(`/api/network/follow/${targetId}`, {
-            method: 'POST',
-            headers: { 'X-User-Id': String(active.id) }
-          });
-        } catch (err) {}
-      }
-
-      const conns = getStoredConnections();
-      conns[targetKey] = {
-        ...profile,
-        status: 'pending',
-        direction: 'outgoing',
-        updatedAt: new Date().toISOString()
-      };
-      saveStoredConnections(conns);
-
-      updateAllFollowButtons();
-      updateNotificationBadge();
-      showToast(`Follow request sent to ${profile.name}. Messaging unlocks once they accept!`, 'info');
-      return 'pending';
-    },
-
-    acceptFollowRequest: async function (targetKey) {
-      const active = getActiveUser();
-      const conns = getStoredConnections();
-      const record = findConnectionRecord(conns, targetKey) || window.hirecoNetwork.getUserProfile(targetKey);
-      const cleanKey = getUserKey(targetKey);
-
-      if (record.requestId) {
-        try {
-          await fetch(`/api/network/requests/${record.requestId}/accept`, {
-            method: 'POST',
-            headers: { 'X-User-Id': String(active.id) }
-          });
-        } catch (err) {}
-      }
-
-      record.status = 'accepted';
-      record.updatedAt = new Date().toISOString();
-      conns[cleanKey] = record;
-      saveStoredConnections(conns);
-
-      updateNotificationBadge();
-      updateAllFollowButtons();
-      renderChatConversationsList();
-      showToast(`Follow request accepted! You can now direct message with ${record.name}.`, 'success');
-
-      window.hirecoNetwork.openDirectChat(record);
-    },
-
-    declineFollowRequest: async function (targetKey) {
-      const conns = getStoredConnections();
-      const cleanKey = getUserKey(targetKey);
-      if (conns[cleanKey]) {
-        delete conns[cleanKey];
+        const conns = getStoredConnections();
+        conns[targetKey] = {
+          ...profile,
+          status: 'pending',
+          direction: 'outgoing',
+          updatedAt: new Date().toISOString()
+        };
         saveStoredConnections(conns);
-      }
-      updateNotificationBadge();
-      updateAllFollowButtons();
-      showToast(`Follow request declined.`, 'info');
-    },
 
-    unfollowUser: async function (targetUser) {
-      const conns = getStoredConnections();
-      const cleanKey = getUserKey(targetUser);
-      if (conns[cleanKey]) {
-        delete conns[cleanKey];
+        updateAllFollowButtons();
+        updateNotificationBadge();
+        showToast(`Follow request sent to ${profile.name}. Messaging unlocks once they accept!`, 'info');
+        return 'pending';
+      },
+
+      acceptFollowRequest: async function (targetKey) {
+        const active = getActiveUser();
+        const conns = getStoredConnections();
+        const record = findConnectionRecord(conns, targetKey) || window.hirecoNetwork.getUserProfile(targetKey);
+        const cleanKey = getUserKey(targetKey);
+
+        if (record.requestId) {
+          try {
+            await fetch(`/api/network/requests/${record.requestId}/accept`, {
+              method: 'POST',
+              headers: { 'X-User-Id': String(active.id) }
+            });
+          } catch (err) { }
+        }
+
+        record.status = 'accepted';
+        record.updatedAt = new Date().toISOString();
+        conns[cleanKey] = record;
         saveStoredConnections(conns);
+
+        updateNotificationBadge();
+        updateAllFollowButtons();
+        renderChatConversationsList();
+        showToast(`Follow request accepted! You can now direct message with ${record.name}.`, 'success');
+
+        window.hirecoNetwork.openDirectChat(record);
+      },
+
+      declineFollowRequest: async function (targetKey) {
+        const conns = getStoredConnections();
+        const cleanKey = getUserKey(targetKey);
+        if (conns[cleanKey]) {
+          delete conns[cleanKey];
+          saveStoredConnections(conns);
+        }
+        updateNotificationBadge();
+        updateAllFollowButtons();
+        showToast(`Follow request declined.`, 'info');
+      },
+
+      unfollowUser: async function (targetUser) {
+        const conns = getStoredConnections();
+        const cleanKey = getUserKey(targetUser);
+        if (conns[cleanKey]) {
+          delete conns[cleanKey];
+          saveStoredConnections(conns);
+        }
+        updateAllFollowButtons();
+        renderChatConversationsList();
+        showToast(`Unfollowed user. Direct messaging is now locked.`, 'info');
+      },
+
+      // --- Open 1-on-1 Chat With Connected User ---
+      openDirectChat: async function (targetUser) {
+        const statusRes = await window.hirecoNetwork.getRelationshipStatus(targetUser);
+        const isAccepted = statusRes.status === 'accepted' || (targetUser && targetUser.status === 'accepted');
+
+        if (!isAccepted) {
+          showLockedChatNotice(targetUser, statusRes.status);
+          return;
+        }
+
+        const profile = window.hirecoNetwork.getUserProfile(targetUser);
+        currentActiveChatUser = profile;
+        openChatDock();
+        renderActiveChatPane(profile);
+      },
+
+      // --- Public Profile Modal Viewer ---
+      viewUserProfile: function (userOrKey) {
+        const profile = window.hirecoNetwork.getUserProfile(userOrKey);
+        injectPublicProfileModal();
+        renderProfileModalContent(profile);
       }
-      updateAllFollowButtons();
-      renderChatConversationsList();
-      showToast(`Unfollowed user. Direct messaging is now locked.`, 'info');
-    },
+    };
 
-    // --- Open 1-on-1 Chat With Connected User ---
-    openDirectChat: async function (targetUser) {
-      const statusRes = await window.hirecoNetwork.getRelationshipStatus(targetUser);
-      const isAccepted = statusRes.status === 'accepted' || (targetUser && targetUser.status === 'accepted');
-
-      if (!isAccepted) {
-        showLockedChatNotice(targetUser, statusRes.status);
-        return;
-      }
-
-      const profile = window.hirecoNetwork.getUserProfile(targetUser);
-      currentActiveChatUser = profile;
-      openChatDock();
-      renderActiveChatPane(profile);
-    },
-
-    // --- Public Profile Modal Viewer ---
-    viewUserProfile: function (userOrKey) {
-      const profile = window.hirecoNetwork.getUserProfile(userOrKey);
-      injectPublicProfileModal();
-      renderProfileModalContent(profile);
-    }
-  };
-
-  // --- Notification Badge & Tray Updater ---
-  function updateNotificationBadge() {
+    // --- Notification Badge & Tray Updater ---
+    function updateNotificationBadge() {
     const badge = document.getElementById('notif-badge');
     const trayList = document.getElementById('notif-tray-list');
     const conns = getStoredConnections();
@@ -694,8 +694,8 @@
     }
 
     const toast = document.createElement('div');
-    const bgClass = type === 'success' 
-      ? 'bg-emerald-900/90 border-emerald-500 text-emerald-100' 
+    const bgClass = type === 'success'
+      ? 'bg-emerald-900/90 border-emerald-500 text-emerald-100'
       : (type === 'warning' ? 'bg-amber-950/95 border-amber-500 text-amber-100' : 'bg-slate-900/95 border-blue-500 text-slate-100');
 
     toast.className = `p-3.5 rounded-2xl border shadow-xl text-xs flex items-start gap-2.5 transition-all duration-300 pointer-events-auto transform translate-y-3 opacity-0 ${bgClass}`;
@@ -1142,11 +1142,10 @@
       const isMine = m.senderKey === activeKey;
       return `
         <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
-          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${
-            isMine 
-              ? 'bg-blue-600 text-white rounded-br-xs shadow-xs' 
-              : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs border border-slate-200/80 dark:border-slate-700 shadow-xs'
-          }">
+          <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs leading-relaxed ${isMine
+          ? 'bg-blue-600 text-white rounded-br-xs shadow-xs'
+          : 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-bl-xs border border-slate-200/80 dark:border-slate-700 shadow-xs'
+        }">
             ${m.attachment ? `
               <div class="mb-1.5 p-2 rounded-xl bg-black/10 dark:bg-black/30 border border-white/20 text-[11px] flex items-center gap-1.5 font-bold">
                 <i class="fa-solid fa-briefcase"></i>
@@ -1199,7 +1198,7 @@
             content: content
           })
         });
-      } catch (err) {}
+      } catch (err) { }
     }
 
     const msgsStore = getStoredMessages();

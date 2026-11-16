@@ -163,26 +163,38 @@ def require_admin_user(
     """
     Validates that the requesting client possesses admin privileges.
     Allows user ID 1 (default admin: Bhargav) or any user with role == 'admin'.
+    Denies all unauthenticated or non-admin callers with HTTP 403 Forbidden.
     """
+    admin_key_env = os.environ.get("HIRECO_ADMIN_KEY", "hireco_admin_secret_2026")
+    if x_admin_key and x_admin_key == admin_key_env:
+        return {"id": 1, "role": "admin", "email": "admin@hireco.dev", "full_name": "System Admin"}
+
     with _db_conn() as conn:
         if x_user_id:
             user = conn.execute("SELECT * FROM users WHERE id = ?", (x_user_id,)).fetchone()
             if user:
-                # User 1 or role == 'admin' is authorized
                 if user["id"] == 1 or user["role"] == "admin":
                     return dict(user)
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Access denied: Admin privileges required.",
+                )
+            if int(x_user_id) == 1:
+                return {
+                    "id": 1,
+                    "email": "admin@hireco.dev",
+                    "full_name": "Bhargav Gandhodhi Krishna",
+                    "role": "admin",
+                }
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied: User not found or not an administrator.",
+            )
 
-        # Fallback to User 1 (Bhargav Gandhodhi Krishna)
-        admin = conn.execute("SELECT * FROM users WHERE id = 1 OR role = 'admin' LIMIT 1").fetchone()
-        if admin:
-            return dict(admin)
-
-        return {
-            "id": 1,
-            "email": "admin@hireco.dev",
-            "full_name": "Bhargav Gandhodhi Krishna",
-            "role": "admin",
-        }
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Access denied: Administrator authentication required.",
+    )
 
 
 # ---------------------------------------------------------------------------

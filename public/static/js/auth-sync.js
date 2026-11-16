@@ -308,8 +308,23 @@
         if (savedEl) savedEl.textContent = Array.isArray(saved) ? saved.length : 0;
       } catch (_) {}
 
+      // Admin Console link visibility (Strict Role-Based Access Control)
+      const adminLinks = document.querySelectorAll('#nav-admin-console-link');
+      const adminEmails = ['bhargavgk00@gmail.com', 'admin@hireco.dev', 'bhargav@hireco.dev'];
+      const isAdmin = user && (user.role === 'admin' || (user.email && adminEmails.includes(user.email.toLowerCase().trim())));
+      adminLinks.forEach(link => {
+        if (isAdmin) {
+          link.classList.remove('hidden');
+        } else {
+          link.classList.add('hidden');
+        }
+      });
+
     } else {
       // Guest or Unauthenticated Visitor State
+      const adminLinks = document.querySelectorAll('#nav-admin-console-link');
+      adminLinks.forEach(link => link.classList.add('hidden'));
+
       if (signinBtn) signinBtn.classList.remove('hidden');
       if (userDropdown) userDropdown.classList.add('hidden');
 

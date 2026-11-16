@@ -94,17 +94,38 @@
 
   <!-- Main Container -->
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-    
-    <!-- Title & System Overview -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Platform Telemetry & Governance</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time engagement metrics, ATS provider health, search insights, and user moderation controls.</p>
+
+    <!-- 403 Forbidden Access Gate for Non-Admin Accounts -->
+    <div id="access-denied-screen" class="hidden max-w-xl mx-auto my-16 p-8 sm:p-10 bg-white dark:bg-slate-900 rounded-3xl border border-rose-200 dark:border-rose-900 shadow-xl text-center space-y-4">
+      <div class="w-16 h-16 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-2xl mx-auto border border-rose-200 dark:border-rose-800">
+        <i class="fa-solid fa-shield-halved"></i>
       </div>
-      <div class="flex items-center gap-2 self-start md:self-auto text-xs font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">19,520 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">2,625 Companies</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">15 Categories</span>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Admin Access Restricted</h2>
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+        The Hireco Administration Console is strictly reserved for verified platform administrators. Your current account does not have administrative permissions to view platform telemetry or user moderation controls.
+      </p>
+      <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <a href="/feed" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+          <i class="fa-solid fa-bolt text-amber-400"></i> Return to Community Feed
+        </a>
+        <a href="/" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-semibold text-xs transition flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700">
+          <i class="fa-solid fa-briefcase text-slate-400"></i> Browse Jobs
+        </a>
       </div>
     </div>
+    
+    <!-- Admin Authorized View Container -->
+    <div id="admin-main-content" class="space-y-8">
+      <!-- Title & System Overview -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Platform Telemetry & Governance</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time engagement metrics, ATS provider health, search insights, and user moderation controls.</p>
+        </div>
+        <div class="flex items-center gap-2 self-start md:self-auto text-xs font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">19,520 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">2,625 Companies</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">15 Categories</span>
+        </div>
+      </div>
 
     <!-- 4 High-Impact KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -255,6 +276,7 @@
         </table>
       </div>
     </div>
+    </div> <!-- /admin-main-content -->
   </main>
 
   <!-- Notification Toast Container -->
@@ -318,10 +340,47 @@
     // Global state
     let usersCache = [];
 
+    function getAdminAuthHeaders() {
+      try {
+        const u = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+        return {
+          'X-User-Id': u ? String(u.id || 1) : '1',
+          'Content-Type': 'application/json'
+        };
+      } catch (_) {
+        return { 'X-User-Id': '1', 'Content-Type': 'application/json' };
+      }
+    }
+
+    function verifyAdminAccess() {
+      try {
+        const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+        const adminEmails = ['bhargavgk00@gmail.com', 'admin@hireco.dev', 'bhargav@hireco.dev'];
+        const isAuthorized = user && (user.role === 'admin' || (user.email && adminEmails.includes(user.email.toLowerCase().trim())));
+        
+        if (!isAuthorized) {
+          const mainContent = document.getElementById('admin-main-content');
+          const deniedScreen = document.getElementById('access-denied-screen');
+          if (mainContent) mainContent.classList.add('hidden');
+          if (deniedScreen) deniedScreen.classList.remove('hidden');
+          return false;
+        }
+        return true;
+      } catch (e) {
+        document.getElementById('admin-main-content')?.classList.add('hidden');
+        document.getElementById('access-denied-screen')?.classList.remove('hidden');
+        return false;
+      }
+    }
+
     // Load Metrics Overview
     async function loadOverview() {
       try {
-        const res = await fetch('/api/admin/metrics/overview');
+        const res = await fetch('/api/admin/metrics/overview', { headers: getAdminAuthHeaders() });
+        if (res.status === 403) {
+          verifyAdminAccess();
+          return;
+        }
         const data = await res.json();
 
         document.getElementById('kpi-dau').textContent = (data.dau || 0).toLocaleString();
@@ -650,11 +709,13 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    // Initial boot
-    loadOverview();
-    loadSearchInsights();
-    loadProviders();
-    loadUsers();
+    // Initial boot with strict authorization gate
+    if (verifyAdminAccess()) {
+      loadOverview();
+      loadSearchInsights();
+      loadProviders();
+      loadUsers();
+    }
   </script>
 </body>
 </html>
