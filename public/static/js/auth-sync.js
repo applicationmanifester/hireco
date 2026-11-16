@@ -68,47 +68,60 @@
      ============================================================ */
   window.hirecoTheme = {
     get: function () {
-      const saved = localStorage.getItem('theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      try {
+        const saved = localStorage.getItem('theme');
+        if (saved === 'dark' || saved === 'light') return saved;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      } catch (_) {
+        return 'light';
+      }
     },
     set: function (theme) {
+      if (theme !== 'dark' && theme !== 'light') theme = 'light';
       const isDark = (theme === 'dark');
-      document.documentElement.classList.toggle('dark', isDark);
-      document.documentElement.classList.toggle('light', !isDark);
-      document.documentElement.setAttribute('data-theme', theme);
+      
+      const root = document.documentElement;
+      root.classList.toggle('dark', isDark);
+      root.classList.toggle('light', !isDark);
+      root.setAttribute('data-theme', theme);
+
       if (document.body) {
         document.body.classList.toggle('dark', isDark);
         document.body.classList.toggle('light', !isDark);
         document.body.setAttribute('data-theme', theme);
       }
-      localStorage.setItem('theme', theme);
+
+      try {
+        localStorage.setItem('theme', theme);
+      } catch (_) {}
+
       this.updateIcons();
     },
     toggle: function () {
-      const current = this.get();
+      const current = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
       const next = current === 'dark' ? 'light' : 'dark';
       this.set(next);
       return next;
     },
     updateIcons: function () {
-      const isDark = document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
+      const isDark = document.documentElement.classList.contains('dark');
 
-      // Update all sun/moon icon elements
-      document.querySelectorAll('.theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
-        const sun = btn.querySelector('.fa-sun, #theme-icon-light');
-        const moon = btn.querySelector('.fa-moon, #theme-icon-dark');
+      document.querySelectorAll('.theme-toggle, #theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
+        btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+        btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
+
+        const sun = btn.querySelector('.fa-sun, [id*="sun"], [id*="light"]');
+        const moon = btn.querySelector('.fa-moon, [id*="moon"], [id*="dark"]');
+
         if (sun && moon) {
           if (isDark) {
-            sun.classList.add('hidden');
-            moon.classList.remove('hidden');
-            sun.style.display = 'none';
-            moon.style.display = 'inline-block';
-          } else {
-            sun.classList.remove('hidden');
-            moon.classList.add('hidden');
+            // In dark mode: Show Sun icon to switch to light mode
             sun.style.display = 'inline-block';
             moon.style.display = 'none';
+          } else {
+            // In light mode: Show Moon icon to switch to dark mode
+            sun.style.display = 'none';
+            moon.style.display = 'inline-block';
           }
         }
       });
@@ -122,6 +135,15 @@
   window.toggleTheme = function () {
     return window.hirecoTheme.toggle();
   };
+
+  // Dynamic system theme preference listener (when no explicit theme preference is locked)
+  try {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function (e) {
+      if (!localStorage.getItem('theme')) {
+        window.hirecoTheme.set(e.matches ? 'dark' : 'light');
+      }
+    });
+  } catch (_) {}
 
   /* ============================================================
      3. UNIVERSAL AUTH & NAVBAR STATE ENGINE
@@ -353,7 +375,10 @@
       syncNavbarAuth();
     }
     if (e.key === 'theme' && e.newValue) {
-      window.hirecoTheme.set(e.newValue);
+      const cur = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+      if (e.newValue !== cur) {
+        window.hirecoTheme.set(e.newValue);
+      }
     }
   });
 

@@ -84,7 +84,7 @@
         <button id="refresh-metrics-btn" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm shadow-indigo-500/20 flex items-center gap-1.5 transition">
           <i class="fa-solid fa-arrows-rotate text-xs"></i> <span>Refresh Data</span>
         </button>
-        <button id="theme-toggle" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle Theme">
+        <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle w-9 h-9 rounded-xl flex items-center justify-center text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme">
           <i class="fa-solid fa-moon dark:hidden"></i>
           <i class="fa-solid fa-sun hidden dark:inline"></i>
         </button>
@@ -284,18 +284,6 @@
 
   <!-- Script Logic -->
   <script>
-    // Theme Manager
-    (function initTheme() {
-      const toggle = document.getElementById('theme-toggle');
-      const html = document.documentElement;
-      const saved = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      html.classList.toggle('dark', saved === 'dark');
-      toggle?.addEventListener('click', () => {
-        const isDark = html.classList.toggle('dark');
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
-      });
-    })();
-
     // Toast helper
     function showToast(message, type = 'success') {
       const c = document.getElementById('toast-container');
@@ -717,5 +705,6 @@
       loadUsers();
     }
   </script>
+  <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>
