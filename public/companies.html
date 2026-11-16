@@ -317,7 +317,8 @@
       return base + (isFollowed ? 1 : 0);
     }
 
-    const KNOWN_COMPANY_DOMAINS = {
+    const KNOWN_COMPANY_DOMAINS = Object.assign(Object.create(null), {
+      'constructor': 'constructor.io',
       'reddit': 'reddit.com',
       'figma': 'figma.com',
       'robinhood': 'robinhood.com',
@@ -360,15 +361,15 @@
       'elastic': 'elastic.co',
       'samsara': 'samsara.com',
       'cloudflare': 'cloudflare.com'
-    };
+    });
 
     function resolveGenuineCompanyDomain(companyName, currentDomain, sampleUrl) {
       const clean = (companyName || '').replace(/\(YC\s+[^)]+\)/gi, '').trim().toLowerCase();
-      if (KNOWN_COMPANY_DOMAINS[clean]) {
+      if (clean && Object.prototype.hasOwnProperty.call(KNOWN_COMPANY_DOMAINS, clean) && typeof KNOWN_COMPANY_DOMAINS[clean] === 'string') {
         return KNOWN_COMPANY_DOMAINS[clean];
       }
       const atsDomains = ['greenhouse.io', 'lever.co', 'ashbyhq.com', 'workday.com', 'careerpuck.com', 'smartrecruiters.com', 'jobvite.com', 'ycombinator.com', 'weworkremotely.com', 'arbeitnow.com'];
-      if (currentDomain && !atsDomains.some(ats => currentDomain.toLowerCase().includes(ats))) {
+      if (currentDomain && typeof currentDomain === 'string' && !atsDomains.some(ats => currentDomain.toLowerCase().includes(ats))) {
         return currentDomain;
       }
       if (sampleUrl) {
@@ -377,7 +378,9 @@
           const parts = u.pathname.replace(/^\/+|\/+$/g, '').split('/');
           if (parts.length > 0 && parts[0] && parts[0] !== 'jobs' && parts[0] !== 'embed') {
             const slug = parts[0].toLowerCase();
-            if (KNOWN_COMPANY_DOMAINS[slug]) return KNOWN_COMPANY_DOMAINS[slug];
+            if (slug && Object.prototype.hasOwnProperty.call(KNOWN_COMPANY_DOMAINS, slug) && typeof KNOWN_COMPANY_DOMAINS[slug] === 'string') {
+              return KNOWN_COMPANY_DOMAINS[slug];
+            }
           }
         } catch (_) {}
       }
@@ -403,7 +406,7 @@
       try {
         let jobs = [];
         try {
-          const res = await fetch('/data/jobs.json?v=20261116-v4-genuine-logos');
+          const res = await fetch('/data/jobs.json?v=20261116-v18100-all-sources');
           const data = await res.json();
           jobs = data.jobs || data || [];
         } catch (_) {
@@ -411,12 +414,12 @@
           jobs = direct;
         }
 
-        // Group jobs by company name
-        const map = {};
+        // Group jobs by company name (using prototype-safe map)
+        const map = Object.create(null);
         jobs.forEach(j => {
           const name = (j.company || 'Unknown').trim();
           if (!name || name.toLowerCase() === 'unknown') return;
-          const genuineDom = resolveGenuineCompanyDomain(name, j.domain, j.url);
+          const genuineDom = String(resolveGenuineCompanyDomain(name, j.domain, j.url) || 'tech.com');
           if (!map[name]) {
             map[name] = {
               name: name,
@@ -425,7 +428,8 @@
               jobs: []
             };
           }
-          if (map[name].domain.includes('greenhouse.io') || !map[name].domain) {
+          const curDom = String(map[name].domain || '');
+          if (curDom.includes('greenhouse.io') || !curDom) {
             map[name].domain = genuineDom;
             map[name].logo = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(genuineDom)}&sz=128`;
           }
