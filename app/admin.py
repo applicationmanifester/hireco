@@ -362,8 +362,8 @@ def get_admin_metrics_overview(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
             "public", "data", "jobs.json"
         )
-        total_jobs = 18100
-        total_companies = 2471
+        total_jobs = 19520
+        total_companies = 2625
         if os.path.exists(jobs_json_path):
             try:
                 with open(jobs_json_path, "r", encoding="utf-8") as f:

@@ -377,10 +377,24 @@
         }
       }
 
-      // Category Filter
+      // Category Filter (with smart canonical aliasing)
       if (cat && cat !== 'all') {
         const jCat = (job.category || '').toLowerCase();
-        if (jCat !== cat) continue;
+        let matchesCat = (jCat === cat);
+        if (!matchesCat) {
+          if (cat === 'engineering') {
+            matchesCat = ['backend', 'frontend', 'fullstack', 'cloud-devops', 'embedded-systems', 'mobile', 'qa-testing'].includes(jCat);
+          } else if (cat === 'data' || cat === 'data-ai' || cat === 'data & ai') {
+            matchesCat = ['ai-ml', 'data-engineering'].includes(jCat);
+          } else if (cat === 'sales' || cat === 'marketing') {
+            matchesCat = (jCat === 'devrel-sales');
+          } else if (cat === 'security' || cat === 'infosec') {
+            matchesCat = (jCat === 'cybersecurity');
+          } else if (cat === 'cloud' || cat === 'devops' || cat === 'sre') {
+            matchesCat = (jCat === 'cloud-devops');
+          }
+        }
+        if (!matchesCat) continue;
       }
 
       // Job Type Filter

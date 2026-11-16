@@ -102,7 +102,7 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Real-time engagement metrics, ATS provider health, search insights, and user moderation controls.</p>
       </div>
       <div class="flex items-center gap-2 self-start md:self-auto text-xs font-mono text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm">
-        <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">18,100 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">19 Providers</span>
+        <i class="fa-solid fa-server text-indigo-500"></i> Node: <span class="text-slate-800 dark:text-slate-200 font-bold">19,520 Roles</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">2,625 Companies</span> / <span class="text-slate-800 dark:text-slate-200 font-bold">15 Categories</span>
       </div>
     </div>
 
@@ -164,7 +164,7 @@
         <div class="text-2xl sm:text-3xl font-extrabold" id="kpi-security">100%</div>
         <div class="flex items-center gap-1.5 text-xs text-violet-600 dark:text-violet-400 font-semibold mt-2">
           <i class="fa-solid fa-shield-check"></i>
-          <span id="kpi-verified-rate">18,100 verified listings</span>
+          <span id="kpi-verified-rate">19,520 verified listings</span>
         </div>
       </div>
     </div>
@@ -450,7 +450,7 @@
       } catch (err) {
         console.error('Failed to load providers from API, reading from /data/jobs.json:', err);
         try {
-          const sres = await fetch('/data/jobs.json?v=20261116-v18100-all-sources');
+          const sres = await fetch('/data/jobs.json?v=20261116-v19520-tech-categories');
           const sdata = await sres.json();
           const jobs = sdata.jobs || [];
           const counts = {};
