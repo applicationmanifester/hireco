@@ -54,7 +54,7 @@
         <a href="/saved-jobs" class="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition" title="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
-        <a href="/login" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+        <a href="/login" id="nav-signin-btn" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
           <i class="fa-solid fa-user text-xs mr-1"></i> Sign In
         </a>
         <button onclick="toggleTheme()" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -210,5 +210,6 @@
 
     document.addEventListener('DOMContentLoaded', renderAlerts);
   </script>
+  <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>

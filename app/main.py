@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Query, Depends
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -432,13 +433,36 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Hireco - Job Scraper & Aggregator", lifespan=lifespan)
+
+# ── CORS middleware ──
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8000", "http://127.0.0.1:8000"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+)
+
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 # Disable Jinja2 template caching entirely
 templates = Jinja2Templates(directory="app/templates")
 templates.env.cache = None  # Jinja2: cache=None disables the template cache
 
 # Wire up authentication routes
-# auth router not available
+from app.auth import router as auth_router
+app.include_router(auth_router)
+
+
+# ── Security headers middleware ──
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
 
 
 # ---------------------------------------------------------------------------

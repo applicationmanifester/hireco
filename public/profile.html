@@ -325,6 +325,11 @@
       registry[updated.email.toLowerCase()] = updated;
       localStorage.setItem('hireco_user_profiles', JSON.stringify(registry));
 
+      // Trigger cross-page sync
+      if (window.HirecoAuth && typeof window.HirecoAuth.sync === 'function') {
+        window.HirecoAuth.sync();
+      }
+
       // 3. Update AI match scorer skills if provided
       if (updated.skills) {
         localStorage.setItem('hireco_user_skills', updated.skills);
@@ -350,5 +355,6 @@
 
     document.addEventListener('DOMContentLoaded', loadUserProfile);
   </script>
+  <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>
