@@ -1,6 +1,7 @@
 from typing import List, Tuple
 from .indeed import IndeedScraper
 from .linkedin import LinkedInScraper
+from .naukri import NaukriScraper
 from .companies import CompanySitesScraper
 from .boards import SCRAPERS as BOARD_SCRAPERS
 from .extra_boards import (WorkingNomadsScraper, SkipTheDriveScraper,
@@ -14,6 +15,7 @@ logger = logging.getLogger(__name__)
 SCRAPERS = {
     "indeed": IndeedScraper,
     "linkedin": LinkedInScraper,
+    "naukri": NaukriScraper,
     "companies": CompanySitesScraper,
     **BOARD_SCRAPERS,  # remoteok, remotive, arbeitnow, jobicy, weworkremotely, hackernews
     "workingnomads": WorkingNomadsScraper,
