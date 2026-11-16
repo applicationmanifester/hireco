@@ -577,9 +577,12 @@
           </div>
         </div>
 
-        <div class="col-span-1 flex items-center gap-2">
-          <button type="button" class="btn btn-secondary btn-sm w-full py-2.5 rounded-xl justify-center text-xs" id="clear-filters" aria-label="Clear all filters">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+        <div class="col-span-1 flex items-center gap-1.5">
+          <button type="button" class="btn btn-primary btn-sm flex-1 py-2 rounded-xl justify-center text-xs font-semibold shadow-xs" id="apply-filters-btn" aria-label="Apply filters" title="Apply all selected filters">
+            <i class="fa-solid fa-filter text-[10px] mr-1"></i> Apply
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm py-2 px-2.5 rounded-xl justify-center text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white" id="clear-filters" aria-label="Clear all filters" title="Reset all filters">
+            <i class="fa-solid fa-rotate-left"></i>
           </button>
         </div>
       </div>
@@ -6283,6 +6286,15 @@
       fetchJobsLive();
     });
 
+    // Explicit Apply Filters Button
+    const applyFiltersBtn = document.getElementById('apply-filters-btn');
+    applyFiltersBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      currentFilters.page = 1;
+      fetchJobsLive();
+      showToast('Filters Applied', 'Search results updated with your criteria', 'info');
+    });
+
     // Clear Filters
     clearFiltersBtn?.addEventListener('click', (e) => {
       e.preventDefault();
@@ -6307,14 +6319,6 @@
         currentFilters = e.state;
         if (heroQuery) heroQuery.value = currentFilters.q || '';
         syncLocationFilter(currentFilters.location || '');
-        if (filterCategory) filterCategory.value = currentFilters.category || '';
-        if (filterWorkMode) filterWorkMode.value = currentFilters.work_mode || '';
-        if (filterJobType) filterJobType.value = currentFilters.job_type || '';
-        if (filterSource) filterSource.value = currentFilters.source || '';
-        if (filterSort) filterSort.value = currentFilters.sort || 'relevance';
-        fetchJobsLive(false);
-      }
-    });
         if (filterCategory) filterCategory.value = currentFilters.category || '';
         if (filterWorkMode) filterWorkMode.value = currentFilters.work_mode || '';
         if (filterJobType) filterJobType.value = currentFilters.job_type || '';
@@ -6599,10 +6603,14 @@
     if (filterJobType && currentFilters.job_type) filterJobType.value = currentFilters.job_type;
     if (filterSource && currentFilters.source) filterSource.value = currentFilters.source;
 
-    // Highlight active category pill if URL specified one
+    // Highlight active category/work-mode pill if URL specified one
     if (currentFilters.category) {
       document.querySelectorAll('.category-pill').forEach(p => {
         p.classList.toggle('active', (p.dataset.cat || '').toLowerCase() === currentFilters.category.toLowerCase());
+      });
+    } else if (currentFilters.work_mode === 'remote') {
+      document.querySelectorAll('.category-pill').forEach(p => {
+        p.classList.toggle('active', p.dataset.mode === 'remote');
       });
     }
 

@@ -280,9 +280,12 @@
           </div>
         </div>
 
-        <div class="col-span-1 flex items-center gap-2">
-          <button type="button" class="btn btn-secondary btn-sm w-full py-2.5 rounded-xl justify-center text-xs" id="clear-filters" aria-label="Clear all filters">
-            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+        <div class="col-span-1 flex items-center gap-1.5">
+          <button type="button" class="btn btn-primary btn-sm flex-1 py-2 rounded-xl justify-center text-xs font-semibold shadow-xs" id="apply-filters-btn" aria-label="Apply filters" title="Apply all selected filters">
+            <i class="fa-solid fa-filter text-[10px] mr-1"></i> Apply
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm py-2 px-2.5 rounded-xl justify-center text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white" id="clear-filters" aria-label="Clear all filters" title="Reset all filters">
+            <i class="fa-solid fa-rotate-left"></i>
           </button>
         </div>
       </div>
@@ -600,10 +603,12 @@
     const heroLocation = document.getElementById('hero-location');
     const heroSearchForm = document.getElementById('hero-search-form');
     const filterCategory = document.getElementById('filter-category');
+    const filterLocation = document.getElementById('filter-location');
     const filterWorkMode = document.getElementById('filter-work-mode');
     const filterJobType = document.getElementById('filter-job-type');
     const filterSource = document.getElementById('filter-source');
     const filterSort = document.getElementById('filter-sort');
+    const applyFiltersBtn = document.getElementById('apply-filters-btn');
     const clearFiltersBtn = document.getElementById('clear-filters');
     const filterChips = document.getElementById('filter-chips');
     const jobsGrid = document.getElementById('jobs-grid');
@@ -1059,6 +1064,18 @@
       currentFilters.category = filterCategory.value;
       currentFilters.page = 1;
       fetchJobsLive();
+    });
+    filterLocation?.addEventListener('change', () => {
+      currentFilters.location = filterLocation.value;
+      if (heroLocation) heroLocation.value = filterLocation.value;
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
+    applyFiltersBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      currentFilters.page = 1;
+      fetchJobsLive();
+      showToast('Filters Applied', 'Search results updated with your criteria', 'info');
     });
     filterWorkMode?.addEventListener('change', () => {
       currentFilters.work_mode = filterWorkMode.value;
