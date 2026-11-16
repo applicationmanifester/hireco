@@ -13,13 +13,14 @@
   </script>
   <script>
     (function () {
-      const saved = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      if (saved === 'dark' || (!saved && prefersDark)) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
+      try {
+        const saved = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = (saved === 'dark' || (!saved && prefersDark)) ? 'dark' : 'light';
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.classList.toggle('light', theme === 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
     })();
   </script>
   <!-- 100% Zero Demo Data Guard: Instantly purges any legacy demo data from client browser cache -->
@@ -69,96 +70,76 @@
   class="bg-slate-100 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Header -->
-  <header
-    class="site-header sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800"
-    id="site-header">
+  <header class="site-header" id="site-header">
     <div class="container header-inner flex items-center justify-between py-2.5 px-4 max-w-7xl mx-auto">
-      <a href="/" class="flex items-center gap-2.5">
-        <div
-          class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20">
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
           <i class="fa-solid fa-briefcase"></i>
         </div>
         <div>
-          <span class="font-extrabold text-lg text-slate-900 dark:text-white">Hireco</span>
-          <span class="text-[10px] text-amber-500 font-bold uppercase ml-1">Community</span>
+          <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Community</span>
         </div>
       </a>
 
-      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600 dark:text-slate-300">
-        <a href="/" class="hover:text-blue-600 dark:hover:text-white transition">Live Jobs</a>
-        <a href="/feed" class="text-blue-600 dark:text-blue-400 font-bold border-b-2 border-blue-600 pb-0.5">Community
-          Feed</a>
-        <a href="/companies" class="hover:text-blue-600 dark:hover:text-white transition">Companies</a>
-        <a href="/salaries" class="hover:text-blue-600 dark:hover:text-white transition">Salaries</a>
-        <a href="/post-job" class="hover:text-blue-600 dark:hover:text-white transition">+ Post a Job</a>
+      <nav class="hidden md:flex items-center gap-2 text-xs font-semibold">
+        <a href="/" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Live Jobs</a>
+        <a href="/feed" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs">Community Feed</a>
+        <a href="/companies" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Companies</a>
+        <a href="/salaries" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
+        <a href="/tracker" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
+        <a href="/post-job" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+ Post a Job</a>
       </nav>
 
-      <div class="flex items-center gap-3">
-        <a href="/saved-jobs" class="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition"
-          title="Saved Jobs">
+      <div class="header-actions flex items-center gap-2.5">
+        <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
-        <a href="/tracker" class="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 transition"
-          title="Tracker">
-          <i class="fa-solid fa-clipboard-check text-base"></i>
-        </a>
+        <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme">
+          <i class="fa-solid fa-sun dark:hidden"></i>
+          <i class="fa-solid fa-moon hidden dark:inline"></i>
+        </button>
 
         <!-- Sign In Button (shown when not logged in) -->
-        <a href="/login" id="nav-signin-btn"
-          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
           <i class="fa-solid fa-user text-xs"></i>
           <span>Sign In</span>
         </a>
 
         <!-- User Profile Dropdown (shown when logged in) -->
         <div id="nav-user-dropdown" class="relative hidden">
-          <button onclick="toggleUserDropdown()"
-            class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <div id="nav-user-avatar"
-              class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm">
+          <button type="button" onclick="toggleUserDropdown(event)" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
+            <div id="nav-user-avatar" class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden border border-white/20">
               U
             </div>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
           </button>
-          <div id="user-dropdown-menu"
-            class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
-            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
+            <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
               <div id="dropdown-user-name" class="font-bold text-slate-900 dark:text-white truncate">User</div>
-              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@hireco.internal</div>
+              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@gmail.com</div>
             </div>
-            <a href="/profile"
-              class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+            <a href="/profile" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
               <i class="fa-solid fa-user-circle text-blue-500"></i> My Profile
             </a>
-            <a href="/feed"
-              class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/feed" class="flex items-center gap-2.5 px-3.5 py-2 bg-blue-50/70 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 font-bold">
               <i class="fa-solid fa-bolt text-amber-500"></i> Community Feed
             </a>
-            <a href="/saved-jobs"
-              class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/saved-jobs" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-bookmark text-blue-500"></i> Saved Jobs
             </a>
-            <a href="/tracker"
-              class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/tracker" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Application Tracker
             </a>
-            <a href="/login"
-              class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
-              <i class="fa-solid fa-shield-halved text-purple-500"></i> Login Activity Log
+            <a href="/post-job" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-plus-circle text-purple-500"></i> Post a Job
             </a>
             <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
-            <button onclick="logoutGlobal()"
-              class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left">
+            <button type="button" onclick="logoutGlobal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left font-semibold">
               <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
             </button>
           </div>
         </div>
-
-        <button onclick="toggleTheme()"
-          class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          <i class="fa-solid fa-sun dark:hidden"></i>
-          <i class="fa-solid fa-moon hidden dark:inline"></i>
-        </button>
       </div>
     </div>
   </header>

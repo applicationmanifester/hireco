@@ -1,12 +1,131 @@
 /**
- * Hireco Universal Auth Sync Engine
- * Keeps user session, navbar state, profile identity, and permissions
- * perfectly synchronized across all pages and browser tabs.
+ * Hireco Universal Auth & Theme Sync Engine v3.0
+ * Keeps user session, navbar state, profile identity, permissions,
+ * and light/dark theme perfectly synchronized across all 10 platform pages.
  */
 
 (function () {
   'use strict';
 
+  /* ============================================================
+     1. ZERO DEMO DATA AUTOMATIC PURGE ENGINE
+     Guarantees clean workspace with no fake/demo posts or cards
+     ============================================================ */
+  function purgeAllDemoData() {
+    try {
+      // Purge Tracker Demo Applications
+      const rawApps = localStorage.getItem('hireco_tracker_apps');
+      if (rawApps) {
+        const apps = JSON.parse(rawApps);
+        if (Array.isArray(apps)) {
+          const cleanApps = apps.filter(function (a) {
+            const id = String(a.id || '').toLowerCase();
+            const title = String(a.title || '').toLowerCase();
+            const company = String(a.company || '').toLowerCase();
+            if (id === '1' || id === '2' || id.startsWith('sample-') || id.startsWith('demo-')) return false;
+            if (company.includes('google cloud partner') || company.includes('technova') || company.includes('acme') || company.includes('sample')) return false;
+            if (title.includes('full stack developer') && company.includes('partner')) return false;
+            if (title.includes('senior backend engineer') && company.includes('technova')) return false;
+            return true;
+          });
+          if (cleanApps.length !== apps.length) {
+            localStorage.setItem('hireco_tracker_apps', JSON.stringify(cleanApps));
+          }
+        }
+      }
+
+      // Purge Community Feed Demo Posts
+      const rawPosts = localStorage.getItem('hireco_community_posts');
+      if (rawPosts) {
+        const posts = JSON.parse(rawPosts);
+        if (Array.isArray(posts)) {
+          const demoKeywords = ['arjun mehta', 'priya sharma', 'rohan gupta', 'neha deshmukh', 'guest seeker', 'guest user', 'stackwave', 'cloudscale', 'seed round', 'ex-razorpay'];
+          const cleanPosts = posts.filter(function (p) {
+            const author = String(p.author || '').toLowerCase();
+            const content = String(p.content || '').toLowerCase();
+            const role = String(p.role || '').toLowerCase();
+            const isDemo = demoKeywords.some(function (k) {
+              return author.includes(k) || content.includes(k) || role.includes(k);
+            });
+            return !isDemo;
+          });
+          if (cleanPosts.length !== posts.length) {
+            localStorage.setItem('hireco_community_posts', JSON.stringify(cleanPosts));
+          }
+        }
+      }
+    } catch (e) {
+      console.warn('[Hireco Purge Notice]:', e);
+    }
+  }
+
+  // Run purge immediately
+  purgeAllDemoData();
+
+  /* ============================================================
+     2. UNIFIED LIGHT / DARK THEME ENGINE
+     Synchronizes theme state, HTML attributes, and toggle icons
+     ============================================================ */
+  window.hirecoTheme = {
+    get: function () {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    },
+    set: function (theme) {
+      const isDark = (theme === 'dark');
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.classList.toggle('light', !isDark);
+      document.documentElement.setAttribute('data-theme', theme);
+      if (document.body) {
+        document.body.classList.toggle('dark', isDark);
+        document.body.classList.toggle('light', !isDark);
+        document.body.setAttribute('data-theme', theme);
+      }
+      localStorage.setItem('theme', theme);
+      this.updateIcons();
+    },
+    toggle: function () {
+      const current = this.get();
+      const next = current === 'dark' ? 'light' : 'dark';
+      this.set(next);
+      return next;
+    },
+    updateIcons: function () {
+      const isDark = document.documentElement.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
+
+      // Update all sun/moon icon elements
+      document.querySelectorAll('.theme-toggle, button[onclick*="toggleTheme"], button[onclick*="hirecoTheme"]').forEach(function (btn) {
+        const sun = btn.querySelector('.fa-sun, #theme-icon-light');
+        const moon = btn.querySelector('.fa-moon, #theme-icon-dark');
+        if (sun && moon) {
+          if (isDark) {
+            sun.classList.add('hidden');
+            moon.classList.remove('hidden');
+            sun.style.display = 'none';
+            moon.style.display = 'inline-block';
+          } else {
+            sun.classList.remove('hidden');
+            moon.classList.add('hidden');
+            sun.style.display = 'inline-block';
+            moon.style.display = 'none';
+          }
+        }
+      });
+    },
+    init: function () {
+      this.set(this.get());
+    }
+  };
+
+  // Provide global fallback so existing onclick="toggleTheme()" calls seamlessly route to hirecoTheme
+  window.toggleTheme = function () {
+    return window.hirecoTheme.toggle();
+  };
+
+  /* ============================================================
+     3. UNIVERSAL AUTH & NAVBAR STATE ENGINE
+     ============================================================ */
   function getActiveUser() {
     try {
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
@@ -49,33 +168,34 @@
   });
 
   function syncNavbarAuth() {
+    purgeAllDemoData();
+    window.hirecoTheme.updateIcons();
+
     const user = getActiveUser();
 
-    // 1. Check if the page has an existing nav-user-dropdown or nav-signin-btn
     let signinBtn = document.getElementById('nav-signin-btn');
     let userDropdown = document.getElementById('nav-user-dropdown');
 
-    // If page only has a plain sign-in link, find the header actions container and upgrade it
+    // If dropdown container doesn't exist yet, dynamically inject it into header actions
     if (!userDropdown) {
       const headerActions = document.querySelector('.header-actions') ||
+                            document.querySelector('header .flex.items-center.gap-2\\.5') ||
                             document.querySelector('header .flex.items-center.gap-3') ||
                             document.querySelector('header .flex.items-center.gap-4');
 
       if (headerActions) {
-        // Find existing signin link if any
         const existingSigninLink = headerActions.querySelector('a[href*="/login"]');
         if (existingSigninLink && !existingSigninLink.id) {
           existingSigninLink.id = 'nav-signin-btn';
           signinBtn = existingSigninLink;
         }
 
-        // Create dropdown element
         const dropdownWrapper = document.createElement('div');
         dropdownWrapper.id = 'nav-user-dropdown';
         dropdownWrapper.className = 'relative hidden';
         dropdownWrapper.innerHTML = `
-          <button type="button" id="nav-dropdown-toggle-btn" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <div id="nav-user-avatar" class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden">
+          <button type="button" id="nav-dropdown-toggle-btn" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
+            <div id="nav-user-avatar" class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden border border-white/20">
               U
             </div>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
@@ -107,7 +227,6 @@
           </div>
         `;
 
-        // Insert before or after signin button
         if (signinBtn) {
           signinBtn.parentNode.insertBefore(dropdownWrapper, signinBtn.nextSibling);
         } else {
@@ -116,7 +235,6 @@
 
         userDropdown = dropdownWrapper;
 
-        // Bind events
         const toggleBtn = dropdownWrapper.querySelector('#nav-dropdown-toggle-btn');
         if (toggleBtn) toggleBtn.addEventListener('click', toggleUserDropdown);
         const logoutBtn = dropdownWrapper.querySelector('#nav-dropdown-logout-btn');
@@ -124,8 +242,8 @@
       }
     }
 
-    // 2. Update state depending on whether user is logged in
     if (user) {
+      // Authenticated User Active State
       const displayName = user.full_name || (user.email ? user.email.split('@')[0] : 'User');
       const initial = (displayName.charAt(0) || 'U').toUpperCase();
 
@@ -191,7 +309,7 @@
       } catch (_) {}
 
     } else {
-      // Not logged in (guest / visitor)
+      // Guest or Unauthenticated Visitor State
       if (signinBtn) signinBtn.classList.remove('hidden');
       if (userDropdown) userDropdown.classList.add('hidden');
 
@@ -219,12 +337,19 @@
     if (e.key === 'hireco_user' || e.key === 'hireco_user_profiles') {
       syncNavbarAuth();
     }
+    if (e.key === 'theme' && e.newValue) {
+      window.hirecoTheme.set(e.newValue);
+    }
   });
 
   // Run on DOM ready
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', syncNavbarAuth);
+    document.addEventListener('DOMContentLoaded', function () {
+      window.hirecoTheme.init();
+      syncNavbarAuth();
+    });
   } else {
+    window.hirecoTheme.init();
     syncNavbarAuth();
   }
 

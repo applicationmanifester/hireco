@@ -86,7 +86,7 @@
   
 </head>
 
-<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col page transition-colors duration-200" data-theme="light">
+<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col page transition-colors duration-200">
 
   <!-- Skip to main content (keyboard users) -->
   <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[60] focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:font-semibold focus:outline-none">Skip to main content</a>
@@ -95,101 +95,82 @@
        STICKY HEADER
   ════════════════════════════════════════ -->
   <header class="site-header" id="site-header" role="banner">
-    <div class="container header-inner">
+    <div class="container header-inner flex items-center justify-between py-2.5 px-4 max-w-7xl mx-auto">
 
       <!-- Logo -->
-      <a href="/" class="brand" aria-label="Hireco Home">
-        <div class="brand-mark" aria-hidden="true">
+      <a href="/" class="flex items-center gap-2.5 group" aria-label="Hireco Home">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform" aria-hidden="true">
           <i class="fa-solid fa-briefcase"></i>
         </div>
-        <div class="brand-text">
-          <span class="brand-name">Hireco</span>
-          <span class="brand-tag">Job Search</span>
+        <div>
+          <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
+          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Careers</span>
         </div>
       </a>
 
       <!-- Desktop Navigation -->
-      <nav class="nav-desktop" aria-label="Main navigation">
-        <a href="/" class="nav-link active" aria-current="page">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-          <span>Live Jobs</span>
-        </a>
-        <a href="/feed" class="nav-link">
-          <i class="fa-solid fa-bolt text-amber-500" aria-hidden="true"></i>
-          <span>Community Feed</span>
-        </a>
-        <a href="/companies" class="nav-link">
-          <i class="fa-solid fa-building" aria-hidden="true"></i>
-          <span>Companies</span>
-        </a>
-        <a href="/salaries" class="nav-link">
-          <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>
-          <span>Salaries</span>
-        </a>
-        <a href="/post-job" class="nav-link">
-          <i class="fa-solid fa-plus" aria-hidden="true"></i>
-          <span>Post a Job</span>
-        </a>
+      <nav class="hidden md:flex items-center gap-2 text-xs font-semibold" aria-label="Main navigation">
+        <a href="/" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs" aria-current="page">Live Jobs</a>
+        <a href="/feed" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Community Feed</a>
+        <a href="/companies" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Companies</a>
+        <a href="/salaries" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
+        <a href="/tracker" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
+        <a href="/post-job" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+ Post a Job</a>
       </nav>
 
       <!-- Header Actions -->
-      <div class="header-actions flex items-center gap-2">
-        <a href="/saved-jobs" class="p-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-flex" title="Saved Jobs" aria-label="Saved Jobs">
-          <i class="fa-regular fa-bookmark text-sm"></i>
+      <div class="header-actions flex items-center gap-2.5">
+        <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs" aria-label="Saved Jobs">
+          <i class="fa-regular fa-bookmark text-base"></i>
         </a>
-        <a href="/tracker" class="p-1.5 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition hidden sm:inline-flex" title="Application Tracker" aria-label="Application Tracker">
-          <i class="fa-solid fa-clipboard-check text-sm"></i>
-        </a>
+        <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme" aria-label="Toggle theme">
+          <i class="fa-solid fa-sun dark:hidden" id="theme-icon-light"></i>
+          <i class="fa-solid fa-moon hidden dark:inline" id="theme-icon-dark"></i>
+        </button>
 
         <!-- Sign In Button (shown when not logged in) -->
-        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
-          <i class="fa-solid fa-user text-[11px]"></i>
+        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+          <i class="fa-solid fa-user text-xs"></i>
           <span>Sign In</span>
         </a>
 
         <!-- User Profile Dropdown (shown when logged in) -->
         <div id="nav-user-dropdown" class="relative hidden">
-          <button onclick="toggleUserDropdown()" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <div id="nav-user-avatar" class="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm">
+          <button type="button" onclick="toggleUserDropdown(event)" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
+            <div id="nav-user-avatar" class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden border border-white/20">
               U
             </div>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
           </button>
-          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-48 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
-            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
+          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
+            <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
               <div id="dropdown-user-name" class="font-bold text-slate-900 dark:text-white truncate">User</div>
-              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@hireco.internal</div>
+              <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@gmail.com</div>
             </div>
-            <a href="/profile" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+            <a href="/profile" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
               <i class="fa-solid fa-user-circle text-blue-500"></i> My Profile
             </a>
-            <a href="/feed" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/feed" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-bolt text-amber-500"></i> Community Feed
             </a>
-            <a href="/saved-jobs" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/saved-jobs" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-bookmark text-blue-500"></i> Saved Jobs
             </a>
-            <a href="/tracker" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/tracker" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Application Tracker
             </a>
-            <a href="/login" class="flex items-center gap-2 px-3 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
-              <i class="fa-solid fa-shield-halved text-purple-500"></i> Login Activity Log
+            <a href="/post-job" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+              <i class="fa-solid fa-plus-circle text-purple-500"></i> Post a Job
             </a>
             <div class="border-t border-slate-100 dark:border-slate-800 my-1"></div>
-            <button onclick="logoutGlobal()" class="w-full flex items-center gap-2 px-3 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left">
+            <button type="button" onclick="logoutGlobal()" class="w-full flex items-center gap-2.5 px-3.5 py-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30 text-left font-semibold">
               <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
             </button>
           </div>
         </div>
 
-        <!-- Theme Toggle -->
-        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
-          <i class="fa-solid fa-sun" id="theme-icon-light" aria-hidden="true"></i>
-          <i class="fa-solid fa-moon" id="theme-icon-dark" aria-hidden="true" style="display: none;"></i>
-        </button>
-
         <!-- Mobile Menu Button -->
-        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+        <button class="mobile-menu-btn md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
           <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
       </div>
