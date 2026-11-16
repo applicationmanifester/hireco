@@ -439,7 +439,7 @@
             const author = String(p.author || '').toLowerCase();
             const content = String(p.content || '').toLowerCase();
             const id = String(p.id || '');
-            // Filter out all previous demo IDs and seed content
+            // Filter out previous dummy IDs
             if (['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969'].includes(id)) return false;
             if (demoAuthors.some(da => author.includes(da))) return false;
             if (demoKeywords.some(dk => content.includes(dk))) return false;
@@ -449,6 +449,55 @@
           posts = [];
         }
       }
+
+      // Seed Feed with authentic Author updates so it is never empty (P2)
+      if (!posts || posts.length === 0) {
+        posts = [
+          {
+            id: 'author-post-official-launch',
+            author: 'Bhargav Gandhodhi Krishna',
+            role: 'Product Management | Software Developer @ Infor',
+            is_author: true,
+            verified: true,
+            time: '1m ago',
+            content: 'Find Hireco-jobs App: https://hireco-jobs.web.app/\n\nAggregating 11,074 verified live technical opportunities across 2,377 hiring companies with instant AI skill fit scoring, direct ATS links, and transparent compensation bands.',
+            has_stats: true,
+            likes: 18,
+            is_liked: false,
+            comments_count: 1,
+            tag: 'engineering',
+            comments: [
+              {
+                id: 'author-comment-1',
+                author: 'Bhargav Gandhodhi Krishna',
+                role: 'Author',
+                is_author: true,
+                time: '1m ago',
+                content: 'Direct ATS pipelines are synced daily across Greenhouse, Lever, Ashby, and Workday portals. Welcome feedback from engineers and hiring teams!'
+              }
+            ]
+          },
+          {
+            id: 'author-post-skill-engine',
+            author: 'Bhargav Gandhodhi Krishna',
+            role: 'Product Management | Software Developer @ Infor',
+            is_author: true,
+            verified: true,
+            time: '3h ago',
+            content: '💡 Smart Skill Matching is now fully automated! Upload your resume (PDF or TXT) on the home page or select quick skill tags (Python, React, AWS, Docker...) to instantly calculate and rank your % Skill Fit across all 11,074 live roles.',
+            has_stats: false,
+            likes: 12,
+            is_liked: false,
+            comments_count: 0,
+            tag: 'hiring',
+            comments: []
+          }
+        ];
+        try {
+          localStorage.setItem('hireco_community_posts', JSON.stringify(posts));
+        } catch (_) {}
+      }
+
       return posts;
     }
 

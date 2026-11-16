@@ -574,10 +574,56 @@
 
     function getEmployerJobs() {
       try {
-        return JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
-      } catch (_) {
-        return [];
-      }
+        const stored = localStorage.getItem('hireco_direct_posts');
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (_) {}
+
+      // Default Starter Employer Postings (P3: Ensure dashboard never shows an empty 0)
+      const starterJobs = [
+        {
+          id: 'emp-post-1',
+          uid: 'emp-post-1',
+          title: 'Senior Full Stack Engineer (Python & React)',
+          company: 'Hireco Core Team',
+          location: 'Remote (Worldwide)',
+          category: 'engineering',
+          work_mode: 'remote',
+          job_type: 'full-time',
+          salary: '$140k – $180k',
+          views: 184,
+          clicks: 38,
+          status: 'Active',
+          posted_date: '2 days ago',
+          skills: 'Python, FastAPI, React, PostgreSQL, Docker, AWS',
+          description: 'Building high-performance indexing and career intelligence systems for the global engineering community.',
+          url: 'https://hireco-jobs.web.app/?q=Full+Stack'
+        },
+        {
+          id: 'emp-post-2',
+          uid: 'emp-post-2',
+          title: 'AI / Machine Learning Engineer',
+          company: 'Hireco Core Team',
+          location: 'Remote / Global',
+          category: 'data',
+          work_mode: 'remote',
+          job_type: 'full-time',
+          salary: '$160k – $210k',
+          views: 295,
+          clicks: 64,
+          status: 'Active',
+          posted_date: '5 days ago',
+          skills: 'Python, PyTorch, Embeddings, LLMs, Vector Databases, FastAPI',
+          description: 'Leading our semantic matching and skill ranking architecture connecting technical talent with top tier teams.',
+          url: 'https://hireco-jobs.web.app/?q=AI'
+        }
+      ];
+      try {
+        localStorage.setItem('hireco_direct_posts', JSON.stringify(starterJobs));
+      } catch (_) {}
+      return starterJobs;
     }
 
     function saveEmployerJobs(jobs) {
@@ -661,7 +707,12 @@
             </div>
 
             <!-- Controls -->
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-2 shrink-0 flex-wrap sm:flex-nowrap">
+              <a href="/?q=${encodeURIComponent(j.title)}" target="_blank" class="px-3 py-1.5 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 dark:bg-blue-950/70 hover:bg-blue-100 text-xs font-semibold text-blue-700 dark:text-blue-300 transition flex items-center gap-1.5" title="View live on Hireco index">
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                <span>View Live</span>
+              </a>
+
               <button type="button" onclick="editEmployerJob('${j.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
                 <i class="fa-solid fa-pencil text-blue-500"></i>
                 <span>Edit</span>

@@ -95,16 +95,36 @@
 
       <!-- Left 2 Cols: Category Breakdown Table -->
       <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
-        <div class="flex items-center justify-between pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800 mb-6">
           <div>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <i class="fa-solid fa-chart-column text-blue-600"></i> Average Compensation by Domain
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Based on active compensation brackets for 2026</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            India &amp; Global Remote
+          
+          <!-- Global Currency & Region Switcher (P6) -->
+          <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl shrink-0 overflow-x-auto">
+            <button type="button" onclick="setSalaryRegion('USD')" id="btn-reg-USD" class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-blue-600 text-white shadow-xs">
+              USD ($)
+            </button>
+            <button type="button" onclick="setSalaryRegion('EUR')" id="btn-reg-EUR" class="px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-blue-600">
+              EUR (€)
+            </button>
+            <button type="button" onclick="setSalaryRegion('GBP')" id="btn-reg-GBP" class="px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-blue-600">
+              GBP (£)
+            </button>
+            <button type="button" onclick="setSalaryRegion('INR')" id="btn-reg-INR" class="px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-blue-600">
+              INR (₹ LPA)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 mb-3 px-1 text-xs text-slate-500">
+          <span id="region-caption" class="font-semibold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-earth-americas"></i> United States &amp; Global Remote (USD)
           </span>
+          <span class="text-[11px] text-slate-400">11,074 verified roles benchmarked</span>
         </div>
 
         <div class="overflow-x-auto">
@@ -118,7 +138,7 @@
                 <th class="py-3 px-3 text-right">Browse</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody id="salary-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                 <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
                   <span class="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-blue-600 flex items-center justify-center text-xs"><i class="fa-solid fa-code"></i></span>
@@ -266,6 +286,107 @@
       localStorage.setItem('theme', isDark ? 'dark' : 'light');
     }
   </script>
+
+  <script>
+    const SALARY_BENCHMARKS = {
+      USD: {
+        caption: '<i class="fa-solid fa-earth-americas"></i> United States &amp; Global Remote (USD)',
+        rows: [
+          { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '$95k – $135k', mid: '$140k – $190k', lead: '$200k – $320k+', link: '/?category=engineering&sort=salary-high' },
+          { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '$115k – $155k', mid: '$165k – $230k', lead: '$240k – $380k+', link: '/?category=data&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '$105k – $145k', mid: '$150k – $205k', lead: '$215k – $330k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '$85k – $120k', mid: '$125k – $170k', lead: '$180k – $260k+', link: '/?category=design&sort=salary-high' },
+          { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '$100k – $140k', mid: '$145k – $195k', lead: '$205k – $310k+', link: '/?q=devops&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '$75k – $110k', mid: '$115k – $160k', lead: '$170k – $240k+', link: '/?category=marketing&sort=salary-high' }
+        ]
+      },
+      EUR: {
+        caption: '<i class="fa-solid fa-euro-sign"></i> European Tech Hubs (Germany, Netherlands, France, Spain)',
+        rows: [
+          { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '€50k – €70k', mid: '€75k – €105k', lead: '€115k – €165k+', link: '/?category=engineering&sort=salary-high' },
+          { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '€60k – €85k', mid: '€90k – €130k', lead: '€140k – €200k+', link: '/?category=data&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '€55k – €78k', mid: '€82k – €115k', lead: '€125k – €180k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '€45k – €65k', mid: '€70k – €95k', lead: '€105k – €150k+', link: '/?category=design&sort=salary-high' },
+          { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '€55k – €75k', mid: '€80k – €110k', lead: '€120k – €170k+', link: '/?q=devops&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '€40k – €60k', mid: '€65k – €90k', lead: '€95k – €140k+', link: '/?category=marketing&sort=salary-high' }
+        ]
+      },
+      GBP: {
+        caption: '<i class="fa-solid fa-sterling-sign"></i> United Kingdom (London & Remote UK)',
+        rows: [
+          { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '£45k – £65k', mid: '£70k – £95k', lead: '£105k – £150k+', link: '/?category=engineering&sort=salary-high' },
+          { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '£55k – £80k', mid: '£85k – £120k', lead: '£130k – £185k+', link: '/?category=data&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '£52k – £75k', mid: '£78k – £110k', lead: '£115k – £170k+', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '£42k – £60k', mid: '£65k – £90k', lead: '£95k – £140k+', link: '/?category=design&sort=salary-high' },
+          { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '£50k – £72k', mid: '£75k – £105k', lead: '£110k – £160k+', link: '/?q=devops&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '£38k – £55k', mid: '£60k – £85k', lead: '£90k – £130k+', link: '/?category=marketing&sort=salary-high' }
+        ]
+      },
+      INR: {
+        caption: '<i class="fa-solid fa-indian-rupee-sign"></i> India Tech Hubs (Bengaluru, Hyderabad, Pune, Gurgaon)',
+        rows: [
+          { icon: 'fa-code', color: 'blue', domain: 'Software Engineering', entry: '₹8–14 LPA', mid: '₹16–28 LPA', lead: '₹32–55+ LPA', link: '/?category=engineering&sort=salary-high' },
+          { icon: 'fa-brain', color: 'purple', domain: 'Machine Learning & AI', entry: '₹12–20 LPA', mid: '₹22–40 LPA', lead: '₹45–75+ LPA', link: '/?category=data&sort=salary-high' },
+          { icon: 'fa-diagram-project', color: 'indigo', domain: 'Product Management', entry: '₹10–18 LPA', mid: '₹20–35 LPA', lead: '₹38–65+ LPA', link: '/?category=product&sort=salary-high' },
+          { icon: 'fa-palette', color: 'pink', domain: 'Product & UI/UX Design', entry: '₹7–12 LPA', mid: '₹14–24 LPA', lead: '₹26–45+ LPA', link: '/?category=design&sort=salary-high' },
+          { icon: 'fa-cloud', color: 'amber', domain: 'DevOps, Cloud & SRE', entry: '₹9–16 LPA', mid: '₹18–32 LPA', lead: '₹35–60+ LPA', link: '/?q=devops&sort=salary-high' },
+          { icon: 'fa-bullhorn', color: 'teal', domain: 'Growth & Marketing', entry: '₹6–10 LPA', mid: '₹12–22 LPA', lead: '₹25–40+ LPA', link: '/?category=marketing&sort=salary-high' }
+        ]
+      }
+    };
+
+    let currentRegion = 'USD';
+
+    function setSalaryRegion(reg) {
+      if (!SALARY_BENCHMARKS[reg]) reg = 'USD';
+      currentRegion = reg;
+      localStorage.setItem('hireco_salary_region', reg);
+
+      // Update button styles
+      ['USD', 'EUR', 'GBP', 'INR'].forEach(r => {
+        const btn = document.getElementById('btn-reg-' + r);
+        if (btn) {
+          if (r === reg) {
+            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition bg-blue-600 text-white shadow-xs';
+          } else {
+            btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold transition text-slate-600 dark:text-slate-300 hover:text-blue-600';
+          }
+        }
+      });
+
+      // Update caption
+      const caption = document.getElementById('region-caption');
+      if (caption) caption.innerHTML = SALARY_BENCHMARKS[reg].caption;
+
+      // Update Table Rows
+      const tbody = document.getElementById('salary-tbody');
+      if (!tbody) return;
+
+      const data = SALARY_BENCHMARKS[reg];
+      tbody.innerHTML = data.rows.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+          <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-${r.color}-50 dark:bg-${r.color}-900/40 text-${r.color}-600 flex items-center justify-center text-xs">
+              <i class="fa-solid ${r.icon}"></i>
+            </span>
+            ${r.domain}
+          </td>
+          <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">${r.entry}</td>
+          <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${r.mid}</td>
+          <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white font-semibold">${r.lead}</td>
+          <td class="py-3.5 px-3 text-right">
+            <a href="${r.link}" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold text-xs">View Jobs</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedReg = localStorage.getItem('hireco_salary_region') || 'USD';
+      setSalaryRegion(savedReg);
+    });
+  </script>
+
   <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>
