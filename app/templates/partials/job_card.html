@@ -1,0 +1,246 @@
+{# Job Card Partial Template - Enhanced with rich interactions #}
+{% set job_uid = job.uid or job.id or loop.index0 %}
+{% set is_verified = job.verified or false %}
+{% set is_promoted = job.promoted or false %}
+{% set is_saved = job.is_saved or false %}
+{% set category_key = job.category|lower|replace(' ', '-')|default('other') %}
+{% set work_mode_key = job.work_mode|lower|default('onsite') %}
+{% set job_type_key = job.job_type|lower|replace(' ', '-')|default('full-time') %}
+{% set salary_min = job.salary_min|default(0) %}
+{% set salary_max = job.salary_max|default(0) %}
+{% set experience_min = job.experience_min|default(0) %}
+{% set experience_max = job.experience_max|default(0) %}
+{% set skills = job.skills|default([]) %}
+{% set description = job.description|default('') %}
+{% set company_logo = job.company_logo|default('') %}
+{% set company_size = job.company_size|default('') %}
+{% set company_website = job.company_website|default('') %}
+{% set benefits = job.benefits|default([]) %}
+{% set posted_ago = job.posted_ago|default('') %}
+{% set application_count = job.application_count|default(0) %}
+{% set response_rate = job.response_rate|default(0) %}
+{% set remote_policy = job.remote_policy|default('') %}
+
+<article class="job-card" 
+         role="listitem" 
+         data-job-uid="{{ job_uid }}" 
+         data-category="{{ job.category|default('') }}" 
+         data-work-mode="{{ job.work_mode|default('') }}" 
+         data-job-type="{{ job.job_type|default('') }}" 
+         data-verified="{{ is_verified|lower }}" 
+         data-promoted="{{ is_promoted|lower }}" 
+         data-company="{{ job.company|default('') }}" 
+         data-salary-min="{{ salary_min }}" 
+         data-salary-max="{{ salary_max }}" 
+         data-experience-min="{{ experience_min }}" 
+         data-experience-max="{{ experience_max }}" 
+         data-posted-date="{{ job.posted_date|default('') }}" 
+         data-posted-ago="{{ posted_ago }}" 
+         data-application-count="{{ application_count }}" 
+         data-response-rate="{{ response_rate }}" 
+         data-skills="{{ skills|join(',') }}" 
+         style="animation-delay: {{ loop.index0 * 30 }}ms">
+  <!-- Promoted badge overlay -->
+  {% if is_promoted %}
+  <div class="job-card-promoted" aria-label="Promoted job">
+    <i class="fa-solid fa-star" aria-hidden="true"></i> Promoted
+  </div>
+  {% endif %}
+  
+  <div class="job-card-header">
+    <div class="job-card-badges">
+      <span class="badge badge-{{ category_key }}" aria-label="Category: {{ cat_labels.get(job.category, job.category) }}">
+        <i class="fa-solid {{ cat_icons.get(job.category|lower, 'fa-briefcase') }}" aria-hidden="true"></i>
+        {{ cat_labels.get(job.category, job.category) }}
+      </span>
+      <span class="badge badge-{{ work_mode_key }}" aria-label="Work mode: {{ work_mode_labels.get(job.work_mode, job.work_mode) }}">
+        {% if job.work_mode == 'remote' %}<i class="fa-solid fa-laptop" aria-hidden="true"></i>
+        {% elif job.work_mode == 'hybrid' %}<i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+        {% else %}<i class="fa-solid fa-building" aria-hidden="true"></i>{% endif %}
+        {{ work_mode_labels.get(job.work_mode, job.work_mode) }}
+      </span>
+      <span class="badge badge-{{ job_type_key }}" aria-label="Job type: {{ job_type_labels.get(job.job_type, job.job_type) }}">
+        {{ job_type_labels.get(job.job_type, job.job_type) }}
+      </span>
+      {% if is_verified %}
+      <span class="badge badge-success" aria-label="Verified employer"><i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verified</span>
+      {% endif %}
+      {% if remote_policy %}
+      <span class="badge badge-info" aria-label="Remote policy: {{ remote_policy }}"><i class="fa-solid fa-globe" aria-hidden="true"></i> {{ remote_policy }}</span>
+      {% endif %}
+    </div>
+  </div>
+  
+  <div class="job-card-body">
+    <div class="job-card-top">
+      {% if company_logo %}
+      <div class="job-card-company-logo" aria-hidden="true">
+        <img src="{{ company_logo }}" alt="{{ job.company }} logo" loading="lazy" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+        <div class="company-logo-fallback" style="display:none;"><i class="fa-solid fa-building"></i></div>
+      </div>
+      {% else %}
+      <div class="job-card-company-logo" aria-hidden="true">
+        <div class="company-logo-fallback"><i class="fa-solid fa-building"></i></div>
+      </div>
+      {% endif %}
+      <div class="job-card-title-company">
+        <h3 class="job-card-title">
+          <a href="{{ job.url }}" target="_blank" rel="noopener" class="job-link" aria-label="{{ job.title }} at {{ job.company }} - opens in new tab">{{ job.title }}</a>
+        </h3>
+        <p class="job-card-company">
+          <a href="{{ company_website }}" target="_blank" rel="noopener" class="company-link" aria-label="{{ job.company }} website">{{ job.company }}</a>
+          {% if company_size %}<span class="company-size" aria-label="Company size: {{ company_size }}">{{ company_size }}</span>{% endif %}
+        </p>
+      </div>
+    </div>
+    
+    <div class="job-card-meta">
+      {% if job.location %}
+      <span class="job-card-meta-item" aria-label="Location: {{ job.location }}">
+        <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+        <span>{{ job.location }}</span>
+      </span>
+      {% endif %}
+      {% if salary_min > 0 or salary_max > 0 %}
+      <span class="job-card-meta-item job-card-salary" aria-label="Salary range">
+        <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
+        <span>
+          {% if salary_min > 0 and salary_max > 0 %}
+            ₹{{ salary_min }}{% if salary_min != salary_max %}-{{ salary_max }}{% endif %} LPA
+          {% elif salary_max > 0 %}
+            Up to ₹{{ salary_max }} LPA
+          {% else %}
+            From ₹{{ salary_min }} LPA
+          {% endif %}
+        </span>
+      </span>
+      {% elif job.salary %}
+      <span class="job-card-meta-item job-card-salary" aria-label="Salary: {{ job.salary }}">
+        <i class="fa-solid fa-indian-rupee-sign" aria-hidden="true"></i>
+        <span>{{ job.salary }}</span>
+      </span>
+      {% endif %}
+      {% if experience_min > 0 or experience_max > 0 %}
+      <span class="job-card-meta-item" aria-label="Experience required">
+        <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+        <span>
+          {% if experience_min > 0 and experience_max > 0 %}
+            {{ experience_min }}-{{ experience_max }} yrs
+          {% elif experience_max > 0 %}
+            Up to {{ experience_max }} yrs
+          {% else %}
+            {{ experience_min }}+ yrs
+          {% endif %}
+        </span>
+      </span>
+      {% endif %}
+      {% if posted_ago %}
+      <span class="job-card-meta-item" aria-label="Posted: {{ posted_ago }}">
+        <i class="fa-solid fa-clock" aria-hidden="true"></i>
+        <span>{{ posted_ago }}</span>
+      </span>
+      {% elif job.posted_date %}
+      <span class="job-card-meta-item" aria-label="Posted: {{ job.posted_date }}">
+        <i class="fa-solid fa-clock" aria-hidden="true"></i>
+        <span>{{ job.posted_date }}</span>
+      </span>
+      {% endif %}
+    </div>
+    
+    {% if description %}
+    <div class="job-card-description" data-full-description="{{ description|escape }}">
+      <div class="description-preview">{{ description[:250] }}{% if description|length > 250 %}...{% endif %}</div>
+      {% if description|length > 250 %}
+      <button type="button" class="btn btn-link btn-sm expand-desc-btn" aria-expanded="false" aria-controls="desc-{{ job_uid }}">
+        <i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Show more
+      </button>
+      <div class="description-full" id="desc-{{ job_uid }}" hidden>{{ description }}</div>
+      {% endif %}
+    </div>
+    {% endif %}
+    
+    {% if skills %}
+    <div class="job-card-skills" aria-label="Required skills">
+      {% for skill in skills[:8] %}
+      <span class="skill-tag" data-skill="{{ skill }}">{{ skill }}</span>
+      {% endfor %}
+      {% if skills|length > 8 %}
+      <button type="button" class="skill-tag skill-tag-more show-all-skills" data-job-uid="{{ job_uid }}" aria-expanded="false">+{{ skills|length - 8 }} more</button>
+      {% endif %}
+    </div>
+    {% endif %}
+    
+    {% if benefits %}
+    <div class="job-card-benefits" aria-label="Benefits">
+      {% for benefit in benefits[:4] %}
+      <span class="benefit-tag"><i class="fa-solid fa-check" aria-hidden="true"></i> {{ benefit }}</span>
+      {% endfor %}
+      {% if benefits|length > 4 %}
+      <span class="benefit-tag benefit-tag-more">+{{ benefits|length - 4 }} more</span>
+      {% endif %}
+    </div>
+    {% endif %}
+    
+    {% if application_count > 0 or response_rate > 0 %}
+    <div class="job-card-insights" aria-label="Application insights">
+      {% if application_count > 0 %}
+      <span class="insight-item"><i class="fa-solid fa-users" aria-hidden="true"></i> {{ application_count }} applicants</span>
+      {% endif %}
+      {% if response_rate > 0 %}
+      <span class="insight-item"><i class="fa-solid fa-reply" aria-hidden="true"></i> {{ response_rate }}% response rate</span>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  
+  <div class="job-card-footer">
+    <div class="job-card-actions">
+      <button type="button" class="btn btn-sm btn-outline save-job-btn" data-job-id="{{ job_uid }}" aria-label="{% if is_saved %}Unsave{% else %}Save{% endif %} job" title="{% if is_saved %}Unsave{% else %}Save{% endif %} job">
+        <i class="fa-{% if is_saved %}solid{% else %}regular{% endif %} fa-bookmark" aria-hidden="true"></i>
+        <span class="btn-text">{% if is_saved %}Saved{% else %}Save{% endif %}</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline track-job-btn" data-job-id="{{ job_uid }}" aria-label="Track application" title="Track application">
+        <i class="fa-regular fa-clipboard" aria-hidden="true"></i>
+        <span class="btn-text">Track</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline share-job-btn" data-job-id="{{ job_uid }}" aria-label="Share job" title="Share job">
+        <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+        <span class="btn-text">Share</span>
+      </button>
+      <button type="button" class="btn btn-sm btn-outline compare-job-btn" data-job-id="{{ job_uid }}" aria-label="Add to compare" title="Add to compare">
+        <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+        <span class="btn-text">Compare</span>
+      </button>
+    </div>
+    <a href="{{ job.url }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm apply-btn" aria-label="Apply for {{ job.title }} at {{ job.company }}">
+      <i class="fa-solid fa-paper-plane me-1" aria-hidden="true"></i> Apply
+    </a>
+  </div>
+  
+  <!-- Expanded skills modal (hidden by default) -->
+  <div class="skills-modal-overlay" id="skills-modal-{{ job_uid }}" hidden>
+    <div class="skills-modal">
+      <div class="skills-modal-header">
+        <h4>All Skills for {{ job.title }}</h4>
+        <button type="button" class="skills-modal-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="skills-modal-body">
+        <div class="skills-list">
+          {% for skill in skills %}
+          <span class="skill-tag">{{ skill }}</span>
+          {% endfor %}
+        </div>
+        {% if benefits %}
+        <div class="skills-benefits">
+          <h5>Benefits</h5>
+          <ul>
+            {% for benefit in benefits %}
+            <li><i class="fa-solid fa-check" aria-hidden="true"></i> {{ benefit }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</article>

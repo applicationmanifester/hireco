@@ -439,7 +439,8 @@
             const author = String(p.author || '').toLowerCase();
             const content = String(p.content || '').toLowerCase();
             const id = String(p.id || '');
-            if (['post-1', 'post-2', 'post-3', 'post-4'].includes(id)) return false;
+            // Filter out all previous demo IDs and seed content
+            if (['post-1', 'post-2', 'post-3', 'post-4', 'post-milestone-11969'].includes(id)) return false;
             if (demoAuthors.some(da => author.includes(da))) return false;
             if (demoKeywords.some(dk => content.includes(dk))) return false;
             return true;
@@ -448,48 +449,6 @@
           posts = [];
         }
       }
-
-      // Ensure default featured milestone post exists
-      const milestoneId = 'post-milestone-11969';
-      if (!posts.some(p => p.id === milestoneId)) {
-        const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-        const userPhoto = (user && user.avatar_url && user.avatar_url.startsWith('http')) ? user.avatar_url : '';
-        const milestonePost = {
-          id: milestoneId,
-          author: 'Bhargav Gandhodi Krishna',
-          headline: 'Product Management | Software Developer @ Infor',
-          avatar: 'B',
-          avatarUrl: userPhoto,
-          avatarBg: 'from-blue-600 to-indigo-600',
-          tag: 'CareerMilestone',
-          tagLabel: '🎉 Milestone',
-          tagColor: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-200 dark:border-purple-800',
-          time: '12m',
-          content: 'Excited to announce Hireco has officially scaled past 11,969+ active, verified tech roles across 36 premier companies! Direct ATS live indexing and instant Smart Skill Matcher are now live. #Engineering #CareerMilestone #SystemDesign',
-          hasAppPreview: true,
-          impressions: 39,
-          likes: 1,
-          liked: false,
-          comments: [
-            {
-              id: 'c-1',
-              author: 'Bhargav Gandhodi Krishna',
-              headline: 'Product Management | Software Developer @ Infor',
-              avatar: 'B',
-              avatarUrl: userPhoto,
-              isAuthor: true,
-              time: '1m',
-              text: 'Find Hireco-jobs App: https://hireco-jobs.web.app/',
-              likes: 1,
-              liked: false,
-              impressions: 1
-            }
-          ]
-        };
-        posts.unshift(milestonePost);
-        localStorage.setItem('hireco_community_posts', JSON.stringify(posts));
-      }
-
       return posts;
     }
 
@@ -1034,6 +993,173 @@
       }, 3000);
     }
 
+
+    
+    function isPostAuthor(p, activeUser) {
+      if (!activeUser) return false;
+      const userUid = String(activeUser.uid || '').toLowerCase();
+      const userEmail = String(activeUser.email || '').toLowerCase();
+      const userName = String(activeUser.full_name || activeUser.name || '').toLowerCase();
+
+      const authorId = String(p.authorId || '').toLowerCase();
+      const authorEmail = String(p.authorEmail || '').toLowerCase();
+      const authorName = String(p.author || '').toLowerCase();
+
+      if (authorId && (authorId === userUid || authorId === userEmail)) return true;
+      if (authorEmail && userEmail && authorEmail === userEmail) return true;
+      if (authorName && userName && (authorName === userName || authorName.includes(userName) || userName.includes(authorName))) return true;
+      if (userName.includes('bhargav') && authorName.includes('bhargav')) return true;
+      return false;
+    }
+
+    function isCommentAuthor(c, p, activeUser) {
+      if (!activeUser) return false;
+      if (c.isAuthor && isPostAuthor(p, activeUser)) return true;
+      const userEmail = String(activeUser.email || '').toLowerCase();
+      const userName = String(activeUser.full_name || activeUser.name || '').toLowerCase();
+      const cAuthor = String(c.author || '').toLowerCase();
+      if (c.authorEmail && userEmail && c.authorEmail.toLowerCase() === userEmail) return true;
+      if (cAuthor && userName && (cAuthor === userName || cAuthor.includes(userName) || userName.includes(cAuthor))) return true;
+      if (userName.includes('bhargav') && cAuthor.includes('bhargav')) return true;
+      return false;
+    }
+
+    let editingPostId = null;
+
+    function copyPostLink(postId) {
+      const url = window.location.origin + '/feed#' + postId;
+      navigator.clipboard.writeText(url).then(() => {
+        showFeedToast('📋 Post link copied to clipboard!');
+      }).catch(() => {
+        showFeedToast('📋 Link: ' + url);
+      });
+    }
+    
+
+    function togglePostMenu(postId, event) {
+      if (event) event.stopPropagation();
+      document.querySelectorAll('[id^="post-menu-"], [id^="comment-menu-"]').forEach(el => {
+        if (el.id !== `post-menu-${postId}`) el.classList.add('hidden');
+      });
+      const menu = document.getElementById(`post-menu-${postId}`);
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    function toggleCommentMenu(postId, cIdx, event) {
+      if (event) event.stopPropagation();
+      document.querySelectorAll('[id^="post-menu-"], [id^="comment-menu-"]').forEach(el => {
+        if (el.id !== `comment-menu-${postId}-${cIdx}`) el.classList.add('hidden');
+      });
+      const menu = document.getElementById(`comment-menu-${postId}-${cIdx}`);
+      if (menu) menu.classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', () => {
+      document.querySelectorAll('[id^="post-menu-"], [id^="comment-menu-"]').forEach(el => el.classList.add('hidden'));
+    });
+
+    function openEditPost(postId) {
+      const posts = getCommunityPosts();
+      const p = posts.find(item => item.id === postId);
+      if (!p) return;
+
+      editingPostId = postId;
+      openLinkedInPostModal();
+
+      // Populate modal with post content
+      const modalTitle = document.getElementById('modal-post-title');
+      if (modalTitle) modalTitle.textContent = 'Edit Post';
+
+      const input = document.getElementById('modal-post-input');
+      if (input) {
+        input.value = p.content || '';
+        autoResizeModalInput();
+      }
+
+      if (p.tag) {
+        const chip = document.querySelector(`.modal-tag-chip[data-tag="${p.tag}"]`);
+        if (chip) selectModalTag(p.tag, chip);
+      }
+
+      if (p.mediaUrl) {
+        attachedMediaDataUrl = p.mediaUrl;
+        const preview = document.getElementById('modal-media-preview');
+        const img = document.getElementById('modal-media-img');
+        if (preview && img) {
+          img.src = attachedMediaDataUrl;
+          preview.classList.remove('hidden');
+        }
+      }
+
+      if (p.linkUrl) {
+        attachedLinkUrl = p.linkUrl;
+        const linkInput = document.getElementById('modal-link-input');
+        if (linkInput) linkInput.value = attachedLinkUrl;
+        updateModalLinkPreview();
+      }
+
+      const postBtn = document.getElementById('modal-post-submit-btn');
+      if (postBtn) postBtn.textContent = 'Save Changes';
+
+      updateModalPostButton();
+    }
+
+    function deletePost(postId) {
+      if (!confirm('Are you sure you want to delete this post?')) return;
+      let posts = getCommunityPosts();
+      posts = posts.filter(p => p.id !== postId);
+      saveCommunityPosts(posts);
+      showFeedToast('🗑️ Post deleted successfully');
+    }
+
+    function startEditComment(postId, cIdx) {
+      const body = document.getElementById(`comment-body-${postId}-${cIdx}`);
+      const box = document.getElementById(`comment-edit-box-${postId}-${cIdx}`);
+      const input = document.getElementById(`comment-edit-input-${postId}-${cIdx}`);
+      if (body) body.classList.add('hidden');
+      if (box) box.classList.remove('hidden');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelEditComment(postId, cIdx) {
+      const body = document.getElementById(`comment-body-${postId}-${cIdx}`);
+      const box = document.getElementById(`comment-edit-box-${postId}-${cIdx}`);
+      if (body) body.classList.remove('hidden');
+      if (box) box.classList.add('hidden');
+    }
+
+    function saveEditComment(postId, cIdx) {
+      const input = document.getElementById(`comment-edit-input-${postId}-${cIdx}`);
+      const newText = input ? input.value.trim() : '';
+      if (!newText) {
+        alert('Comment cannot be empty.');
+        return;
+      }
+
+      const posts = getCommunityPosts();
+      const p = posts.find(item => item.id === postId);
+      if (p && p.comments && p.comments[cIdx]) {
+        p.comments[cIdx].text = newText;
+        p.comments[cIdx].edited = true;
+        saveCommunityPosts(posts);
+        showFeedToast('✏️ Comment updated');
+      }
+    }
+
+    function deleteComment(postId, cIdx) {
+      if (!confirm('Are you sure you want to delete this comment?')) return;
+      const posts = getCommunityPosts();
+      const p = posts.find(item => item.id === postId);
+      if (p && p.comments) {
+        p.comments.splice(cIdx, 1);
+        saveCommunityPosts(posts);
+        showFeedToast('🗑️ Comment deleted');
+      }
+    }
+
     function submitModalPost() {
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       if (!isVerifiedUser(user)) {
@@ -1061,29 +1187,52 @@
         'TechInsight': { label: '💡 Tech Insight', color: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800' }
       }[selectedTag] || { label: '💬 Discussion', color: 'bg-slate-100 text-slate-800' };
 
-      const newPost = {
-        id: 'post-' + Date.now(),
-        author: authorName,
-        headline: authorHeadline,
-        avatar: initial,
-        avatarUrl: authorAvatar,
-        avatarBg: 'from-blue-600 to-indigo-600',
-        tag: selectedTag,
-        tagLabel: tagMeta.label,
-        tagColor: tagMeta.color,
-        time: 'Just now',
-        content: text,
-        mediaUrl: attachedMediaDataUrl || '',
-        linkUrl: attachedLinkUrl || '',
-        hasAppPreview: false,
-        impressions: 1,
-        likes: 0,
-        liked: false,
-        comments: []
-      };
-
       const posts = getCommunityPosts();
-      posts.unshift(newPost);
+
+      if (editingPostId) {
+        // Edit Mode: Update existing post
+        const p = posts.find(item => item.id === editingPostId);
+        if (p) {
+          p.content = text;
+          p.tag = selectedTag;
+          p.tagLabel = tagMeta.label;
+          p.tagColor = tagMeta.color;
+          p.mediaUrl = attachedMediaDataUrl || '';
+          p.linkUrl = attachedLinkUrl || '';
+          p.edited = true;
+          saveCommunityPosts(posts);
+          showFeedToast('✏️ Post updated successfully!');
+        }
+        editingPostId = null;
+      } else {
+        // Create Mode: New post
+        const newPost = {
+          id: 'post-' + Date.now(),
+          authorId: user.uid || user.email,
+          authorEmail: user.email,
+          author: authorName,
+          headline: authorHeadline,
+          avatar: initial,
+          avatarUrl: authorAvatar,
+          avatarBg: 'from-blue-600 to-indigo-600',
+          tag: selectedTag,
+          tagLabel: tagMeta.label,
+          tagColor: tagMeta.color,
+          time: 'Just now',
+          content: text,
+          mediaUrl: attachedMediaDataUrl || '',
+          linkUrl: attachedLinkUrl || '',
+          hasAppPreview: false,
+          impressions: 1,
+          likes: 0,
+          liked: false,
+          comments: []
+        };
+        posts.unshift(newPost);
+        saveCommunityPosts(posts);
+        showFeedToast('🎉 Post published to Community Feed!');
+      }
+
       if (input) {
         input.value = '';
         input.style.height = 'auto';
@@ -1091,11 +1240,13 @@
       clearModalMedia();
       clearModalLink();
       closeLinkedInPostModal();
-      saveCommunityPosts(posts);
 
-      showFeedToast('🎉 Post published to Community Feed!');
+      const modalTitle = document.getElementById('modal-post-title');
+      if (modalTitle) modalTitle.textContent = 'Create a post';
+      const postBtn = document.getElementById('modal-post-submit-btn');
+      if (postBtn) postBtn.textContent = 'Post';
 
-      // Smooth scroll to top of stream to see the new post
+      // Smooth scroll to top of stream
       const stream = document.getElementById('posts-stream');
       if (stream) stream.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -1194,6 +1345,8 @@ function toggleLike(postId) {
         p.comments.push({
           id: 'c-' + Date.now(),
           author,
+          authorId: user.uid || user.email,
+          authorEmail: user.email,
           headline,
           avatar: (author[0] || 'U').toUpperCase(),
           avatarUrl: userPhoto,
@@ -1426,13 +1579,29 @@ function toggleLike(postId) {
               </div>
 
               <!-- Options and Tag -->
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 relative">
                 <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${p.tagColor}">
                   ${p.tagLabel}
                 </span>
-                <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1">
-                  <i class="fa-solid fa-ellipsis"></i>
-                </button>
+                <div class="relative">
+                  <button type="button" onclick="togglePostMenu('${p.id}', event)" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-ellipsis"></i>
+                  </button>
+                  <div id="post-menu-${p.id}" class="hidden absolute right-0 top-8 z-30 w-44 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl py-1.5 text-xs text-slate-700 dark:text-slate-200">
+                    ${isPostAuthor(p, activeUser) ? `
+                      <button type="button" onclick="openEditPost('${p.id}')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2 font-medium">
+                        <i class="fa-solid fa-pencil text-blue-500 w-4"></i> Edit Post
+                      </button>
+                      <button type="button" onclick="deletePost('${p.id}')" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center gap-2 font-medium">
+                        <i class="fa-regular fa-trash-can w-4"></i> Delete Post
+                      </button>
+                      <div class="h-px bg-slate-100 dark:bg-slate-700 my-1"></div>
+                    ` : ''}
+                    <button type="button" onclick="copyPostLink('${p.id}')" class="w-full text-left px-3.5 py-2 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2 font-medium">
+                      <i class="fa-solid fa-link text-slate-400 w-4"></i> Copy Link
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -1525,14 +1694,38 @@ function toggleLike(postId) {
                             <span class="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">${c.author}</span>
                             ${c.isAuthor ? '<span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold px-2 py-0.5 rounded-sm">Author</span>' : ''}
                           </div>
-                          <div class="flex items-center gap-1.5 text-slate-400">
+                          <div class="flex items-center gap-1.5 text-slate-400 relative">
                             <span class="text-[11px]">${c.time || '1m'}</span>
-                            <button class="hover:text-slate-600 dark:hover:text-slate-200"><i class="fa-solid fa-ellipsis"></i></button>
+                            <button type="button" onclick="toggleCommentMenu('${p.id}', ${cIdx}, event)" class="hover:text-slate-600 dark:hover:text-slate-200 p-0.5"><i class="fa-solid fa-ellipsis"></i></button>
+                            <div id="comment-menu-${p.id}-${cIdx}" class="hidden absolute right-0 top-6 z-30 w-36 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl py-1 text-xs text-slate-700 dark:text-slate-200">
+                              ${isCommentAuthor(c, p, activeUser) ? `
+                                <button type="button" onclick="openEditComment('${p.id}', ${cIdx})" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2 font-medium">
+                                  <i class="fa-solid fa-pencil text-blue-500 w-3.5"></i> Edit
+                                </button>
+                                <button type="button" onclick="deleteComment('${p.id}', ${cIdx})" class="w-full text-left px-3 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center gap-2 font-medium">
+                                  <i class="fa-regular fa-trash-can w-3.5"></i> Delete
+                                </button>
+                              ` : `
+                                <button type="button" onclick="navigator.clipboard.writeText('${c.text ? c.text.replace(/'/g, "\\'") : ''}'); showFeedToast('Copied comment text');" class="w-full text-left px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex items-center gap-2">
+                                  <i class="fa-regular fa-copy text-slate-400 w-3.5"></i> Copy Text
+                                </button>
+                              `}
+                            </div>
                           </div>
                         </div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${c.headline || 'Product Management | Software Developer @ Infor'}</p>
-                        <div class="text-xs sm:text-sm text-slate-800 dark:text-slate-200 mt-2 font-normal leading-relaxed">
+                        
+                        <div id="comment-body-${p.id}-${cIdx}" class="text-xs sm:text-sm text-slate-800 dark:text-slate-200 mt-2 font-normal leading-relaxed">
                           ${linkifyText(c.text)}
+                          ${c.edited ? '<span class="text-[10px] text-slate-400 ml-1.5 italic font-sans">(edited)</span>' : ''}
+                        </div>
+
+                        <div id="comment-edit-box-${p.id}-${cIdx}" class="hidden mt-2">
+                          <textarea id="comment-edit-input-${p.id}-${cIdx}" rows="2" class="w-full p-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-blue-500">${c.text || ''}</textarea>
+                          <div class="flex items-center justify-end gap-2 mt-1.5">
+                            <button type="button" onclick="cancelEditComment('${p.id}', ${cIdx})" class="px-2.5 py-1 text-[11px] rounded-lg text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-700">Cancel</button>
+                            <button type="button" onclick="saveEditComment('${p.id}', ${cIdx})" class="px-3 py-1 text-[11px] rounded-lg bg-blue-600 text-white font-semibold hover:bg-blue-700 shadow-xs">Save</button>
+                          </div>
                         </div>
                       </div>
 

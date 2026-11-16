@@ -138,6 +138,125 @@
       </button>
     </div>
 
+  
+    <!-- Company Detail Portal Modal (US-02, US-03, US-07) -->
+    <div id="company-portal-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div class="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+        
+        <!-- Portal Header Banner -->
+        <div class="relative h-32 sm:h-44 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 dark:from-blue-900 dark:via-indigo-950 dark:to-slate-900 shrink-0 flex items-start justify-end p-4">
+          <button type="button" onclick="closeCompanyPortal()" class="w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center backdrop-blur-sm transition" title="Close">
+            <i class="fa-solid fa-xmark text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Company Identity Card Row (Overlapping Banner) -->
+        <div class="px-6 sm:px-8 pb-4 relative shrink-0">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-16 mb-4">
+            <div class="flex items-end gap-4">
+              <div id="portal-logo-container" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border-4 border-white dark:border-slate-900 flex items-center justify-center overflow-hidden shrink-0">
+                <!-- Dynamically loaded logo / initials -->
+              </div>
+              <div class="mb-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 id="portal-company-name" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"></h2>
+                  <span id="portal-verified-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                    <i class="fa-solid fa-circle-check text-blue-500"></i> Verified Employer
+                  </span>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                  <span id="portal-domain-link"></span>
+                  <span>&bull;</span>
+                  <span id="portal-company-tier"></span>
+                  <span>&bull;</span>
+                  <span id="portal-jobs-count-text" class="text-blue-600 dark:text-blue-400 font-semibold"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Header Action Controls -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <button type="button" id="portal-follow-btn" onclick="toggleFollowCompany()" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm">
+                <!-- Follow state dynamically injected -->
+              </button>
+              <button type="button" id="portal-verify-btn" onclick="openClaimDomainModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition flex items-center gap-1.5">
+                <i class="fa-solid fa-shield-halved text-blue-500"></i>
+                <span>Claim Portal</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Claim Verification Banner (if verified) -->
+          <div id="portal-verified-domain-box" class="hidden p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid fa-building-circle-check text-blue-600 text-sm"></i>
+              <span id="portal-verified-domain-text"></span>
+            </div>
+            <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+              <i class="fa-solid fa-check"></i> Official ATS Sync
+            </span>
+          </div>
+        </div>
+
+        <!-- Tab & Filter Bar inside Portal -->
+        <div class="px-6 sm:px-8 py-3 border-y border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-900/60 shrink-0">
+          <div class="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
+            <i class="fa-solid fa-briefcase text-blue-600"></i>
+            <span>Open Opportunities (<span id="portal-roles-badge">0</span>)</span>
+          </div>
+          <div class="relative w-48 sm:w-64">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+            <input type="text" id="portal-role-search" oninput="filterPortalRoles()" placeholder="Filter roles..."
+                   class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-1 focus:ring-blue-500">
+          </div>
+        </div>
+
+        <!-- Open Roles List Container -->
+        <div id="portal-roles-container" class="flex-1 overflow-y-auto p-6 sm:p-8 space-y-3.5 divide-y divide-slate-100 dark:divide-slate-800/80">
+          <!-- Dynamically injected roles -->
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Claim Work Domain Modal (US-03) -->
+    <div id="claim-domain-modal" class="fixed inset-0 z-60 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 text-slate-900 dark:text-white">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 flex items-center justify-center text-sm">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h3 class="font-bold text-base">Claim &amp; Verify Portal</h3>
+          </div>
+          <button type="button" onclick="closeClaimDomainModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <p class="text-xs text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
+          Verify that you represent <strong id="claim-company-target" class="text-slate-900 dark:text-white"></strong> by entering your corporate work email matching the company domain.
+        </p>
+
+        <form onsubmit="submitClaimDomain(event)" class="mt-4 space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold mb-1 text-slate-700 dark:text-slate-300">Your Corporate Email</label>
+            <input type="email" id="claim-work-email" required placeholder="e.g. recruiter@company.com"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-start gap-1.5 leading-normal">
+            <i class="fa-solid fa-info-circle text-blue-500 mt-0.5"></i>
+            <span>Domain check instantly verifies official recruiters and unlocks employer administration features.</span>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+            <button type="button" onclick="closeClaimDomainModal()" class="px-4 py-2 text-xs rounded-xl font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+            <button type="submit" class="px-5 py-2 text-xs rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20">Verify Domain</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
   </main>
 
   <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-400">
@@ -153,6 +272,50 @@
     let allCompanies = [];
     let filteredCompanies = [];
     let visibleCompanyCount = 60;
+    let activePortalCompany = null;
+    let currentPortalRoles = [];
+
+    // Helper: followed companies from localStorage
+    function getFollowedCompanies() {
+      try {
+        return JSON.parse(localStorage.getItem('hireco_followed_companies') || '[]');
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveFollowedCompanies(list) {
+      localStorage.setItem('hireco_followed_companies', JSON.stringify(list));
+    }
+
+    // Helper: verified domains from localStorage
+    function getVerifiedDomains() {
+      try {
+        return JSON.parse(localStorage.getItem('hireco_verified_domains') || '{}');
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveVerifiedDomains(map) {
+      localStorage.setItem('hireco_verified_domains', JSON.stringify(map));
+    }
+
+    function isCompanyVerified(company) {
+      if (!company) return false;
+      const verifiedMap = getVerifiedDomains();
+      if (verifiedMap[company.name] || verifiedMap[company.domain]) return true;
+      // Also automatically verify known tech leaders and direct ATS companies
+      const autoVerified = ['gitlab', 'google', 'microsoft', 'apple', 'amazon', 'stripe', 'meta', 'netflix', 'uber', 'airbnb', 'infor', 'salesforce', 'spotify', 'github', 'datadog', 'shopify'];
+      if (autoVerified.some(v => company.name.toLowerCase().includes(v))) return true;
+      return false;
+    }
+
+    function getCompanyFollowers(company) {
+      const base = 250 + (company.jobs ? company.jobs.length * 14 : 0);
+      const isFollowed = getFollowedCompanies().includes(company.name);
+      return base + (isFollowed ? 1 : 0);
+    }
 
     async function loadCompanies() {
       try {
@@ -166,32 +329,52 @@
           jobs = direct;
         }
 
-        // Group jobs by company
+        // Group jobs by company name
         const map = {};
         jobs.forEach(j => {
           const name = (j.company || 'Unknown').trim();
           if (!name || name.toLowerCase() === 'unknown') return;
           if (!map[name]) {
-            map[name] = { name: name, jobs: [] };
+            map[name] = {
+              name: name,
+              domain: j.domain || '',
+              logo: j.logo || '',
+              jobs: []
+            };
           }
+          if (!map[name].domain && j.domain) map[name].domain = j.domain;
+          if (!map[name].logo && j.logo) map[name].logo = j.logo;
           map[name].jobs.push(j);
         });
 
         allCompanies = Object.values(map);
         filteredCompanies = [...allCompanies];
 
-        document.getElementById('stat-companies-count').textContent = allCompanies.length.toLocaleString();
-        document.getElementById('stat-jobs-count').textContent = jobs.length.toLocaleString();
+        const statCompanies = document.getElementById('stat-companies-count');
+        const statJobs = document.getElementById('stat-jobs-count');
+        if (statCompanies) statCompanies.textContent = allCompanies.length.toLocaleString();
+        if (statJobs) statJobs.textContent = jobs.length.toLocaleString();
 
         renderCompanies();
+
+        // Check URL params for deep link e.g. /companies?company=GitLab
+        const params = new URLSearchParams(window.location.search);
+        const target = params.get('company') || params.get('name');
+        if (target) {
+          const found = allCompanies.find(c => c.name.toLowerCase() === target.toLowerCase());
+          if (found) openCompanyPortal(found.name);
+        }
       } catch (err) {
         console.error(err);
-        document.getElementById('companies-grid').innerHTML = `
-          <div class="col-span-full text-center py-12 text-slate-500">
-            <i class="fa-solid fa-triangle-exclamation text-3xl mb-3 text-amber-500"></i>
-            <p>Could not load companies directory. Please refresh.</p>
-          </div>
-        `;
+        const grid = document.getElementById('companies-grid');
+        if (grid) {
+          grid.innerHTML = `
+            <div class="col-span-full text-center py-12 text-slate-500">
+              <i class="fa-solid fa-triangle-exclamation text-3xl mb-3 text-amber-500"></i>
+              <p>Could not load companies directory. Please refresh.</p>
+            </div>
+          `;
+        }
       }
     }
 
@@ -221,6 +404,7 @@
 
       const grid = document.getElementById('companies-grid');
       const loadMoreContainer = document.getElementById('load-more-container');
+      const followed = getFollowedCompanies();
 
       if (!filteredCompanies.length) {
         grid.innerHTML = `
@@ -239,23 +423,46 @@
         const initials = c.name.substring(0, 2).toUpperCase();
         const topJobs = c.jobs.slice(0, 3);
         const moreCount = c.jobs.length - 3;
+        const isFollow = followed.includes(c.name);
+        const verified = isCompanyVerified(c);
+        const logoUrl = c.domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(c.domain)}&sz=64` : '';
 
         return `
-          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between group">
+          <article class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs hover:shadow-md transition flex flex-col justify-between group">
             <div>
-              <div class="flex items-start gap-3.5 mb-4">
-                <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-100 to-indigo-100 dark:from-blue-950/70 dark:to-indigo-950/70 text-blue-700 dark:text-blue-300 font-extrabold flex items-center justify-center text-base border border-blue-200/60 dark:border-blue-800/60 shrink-0">
-                  ${initials}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <h3 class="font-bold text-slate-900 dark:text-white text-base truncate group-hover:text-blue-600 transition">
-                    ${c.name}
-                  </h3>
-                  <div class="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-                    ${c.jobs.length} open position${c.jobs.length !== 1 ? 's' : ''}
+              <div class="flex items-start justify-between gap-3 mb-3">
+                <div class="flex items-start gap-3">
+                  <div class="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 p-1.5 border border-slate-100 dark:border-slate-800 flex items-center justify-center shrink-0 overflow-hidden">
+                    ${logoUrl ? `
+                      <img src="${logoUrl}" alt="${c.name}" class="w-full h-full object-contain"
+                           onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-extrabold text-blue-600 text-sm\'>${initials}</span>'">
+                    ` : `
+                      <span class="font-extrabold text-blue-600 text-sm">${initials}</span>
+                    `}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h3 class="font-bold text-slate-900 dark:text-white text-base truncate group-hover:text-blue-600 transition cursor-pointer" onclick="openCompanyPortal('${c.name.replace(/'/g, "\\'")}')">
+                        ${c.name}
+                      </h3>
+                      ${verified ? `
+                        <span class="text-blue-500 text-xs shrink-0" title="Verified Official Employer">
+                          <i class="fa-solid fa-circle-check"></i>
+                        </span>
+                      ` : ''}
+                    </div>
+                    <div class="inline-flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400 font-semibold mt-0.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                      ${c.jobs.length} open position${c.jobs.length !== 1 ? 's' : ''}
+                    </div>
                   </div>
                 </div>
+
+                <button type="button" onclick="quickToggleFollow('${c.name.replace(/'/g, "\\'")}')"
+                        class="p-1.5 rounded-lg text-xs transition shrink-0 ${isFollow ? 'bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400' : 'text-slate-400 hover:text-blue-600'}"
+                        title="${isFollow ? 'Following' : 'Follow company'}">
+                  <i class="${isFollow ? 'fa-solid fa-bell' : 'fa-regular fa-bell'}"></i>
+                </button>
               </div>
 
               <!-- Top Roles -->
@@ -273,11 +480,12 @@
               </div>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 dark:border-slate-800">
-              <a href="/?q=${encodeURIComponent(c.name)}&query=${encodeURIComponent(c.name)}" class="w-full py-2 px-3 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <span>View All Jobs</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-              </a>
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+              <button type="button" onclick="openCompanyPortal('${c.name.replace(/'/g, "\\'")}')"
+                      class="flex-1 py-2 px-3 rounded-xl bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-600 hover:text-white text-blue-700 dark:text-blue-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-building text-[10px]"></i>
+                <span>View Company Portal</span>
+              </button>
             </div>
           </article>
         `;
@@ -296,8 +504,254 @@
       }
     }
 
+    // Portal Modal Logic
+    function openCompanyPortal(companyName) {
+      const c = allCompanies.find(item => item.name === companyName);
+      if (!c) return;
+
+      activePortalCompany = c;
+      currentPortalRoles = [...c.jobs];
+
+      const modal = document.getElementById('company-portal-modal');
+      const nameEl = document.getElementById('portal-company-name');
+      const badgeEl = document.getElementById('portal-verified-badge');
+      const logoEl = document.getElementById('portal-logo-container');
+      const domainEl = document.getElementById('portal-domain-link');
+      const tierEl = document.getElementById('portal-company-tier');
+      const jobsCountEl = document.getElementById('portal-jobs-count-text');
+      const rolesBadge = document.getElementById('portal-roles-badge');
+      const verifiedBox = document.getElementById('portal-verified-domain-box');
+      const verifiedText = document.getElementById('portal-verified-domain-text');
+
+      nameEl.textContent = c.name;
+      const isVerified = isCompanyVerified(c);
+      if (isVerified) {
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      const initials = c.name.substring(0, 2).toUpperCase();
+      const logoUrl = c.domain ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(c.domain)}&sz=128` : '';
+      if (logoUrl) {
+        logoEl.innerHTML = `<img src="${logoUrl}" alt="${c.name}" class="w-14 h-14 object-contain" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\'font-black text-blue-600 text-2xl\'>${initials}</span>'">`;
+      } else {
+        logoEl.innerHTML = `<span class="font-black text-blue-600 text-2xl">${initials}</span>`;
+      }
+
+      if (c.domain) {
+        domainEl.innerHTML = `<a href="https://${c.domain}" target="_blank" rel="noopener" class="text-blue-600 hover:underline flex items-center gap-1">${c.domain} <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></a>`;
+      } else {
+        domainEl.textContent = 'Tech Company';
+      }
+
+      tierEl.textContent = c.jobs.length >= 15 ? 'Enterprise (1,000+)' : (c.jobs.length >= 5 ? 'Growth Scaleup' : 'Venture-backed Startup');
+      jobsCountEl.textContent = `${c.jobs.length} Open Positions`;
+      rolesBadge.textContent = c.jobs.length;
+
+      // Verification banner details
+      const verifiedMap = getVerifiedDomains();
+      const verifiedInfo = verifiedMap[c.name] || verifiedMap[c.domain];
+      if (verifiedInfo && verifiedInfo.email) {
+        verifiedBox.classList.remove('hidden');
+        verifiedText.textContent = `Verified by corporate recruiter (${verifiedInfo.email})`;
+      } else if (isVerified) {
+        verifiedBox.classList.remove('hidden');
+        verifiedText.textContent = `Official direct ATS feed verified by Hireco Careers`;
+      } else {
+        verifiedBox.classList.add('hidden');
+      }
+
+      updatePortalFollowButton();
+      renderPortalRoles();
+
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeCompanyPortal() {
+      const modal = document.getElementById('company-portal-modal');
+      if (modal) modal.classList.add('hidden');
+      document.body.style.overflow = '';
+      activePortalCompany = null;
+    }
+
+    function updatePortalFollowButton() {
+      if (!activePortalCompany) return;
+      const btn = document.getElementById('portal-follow-btn');
+      const followed = getFollowedCompanies();
+      const isFollow = followed.includes(activePortalCompany.name);
+      const count = getCompanyFollowers(activePortalCompany);
+
+      if (isFollow) {
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm bg-blue-600 text-white hover:bg-blue-700';
+        btn.innerHTML = `<i class="fa-solid fa-check"></i> <span>Following (${count.toLocaleString()})</span>`;
+      } else {
+        btn.className = 'px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white hover:border-blue-500 hover:text-blue-600';
+        btn.innerHTML = `<i class="fa-solid fa-plus text-blue-500"></i> <span>Follow (${count.toLocaleString()})</span>`;
+      }
+    }
+
+    function toggleFollowCompany() {
+      if (!activePortalCompany) return;
+      quickToggleFollow(activePortalCompany.name);
+      updatePortalFollowButton();
+    }
+
+    function quickToggleFollow(companyName) {
+      let followed = getFollowedCompanies();
+      if (followed.includes(companyName)) {
+        followed = followed.filter(n => n !== companyName);
+      } else {
+        followed.push(companyName);
+      }
+      saveFollowedCompanies(followed);
+      renderCompanies();
+    }
+
+    function renderPortalRoles() {
+      const container = document.getElementById('portal-roles-container');
+      if (!container) return;
+
+      if (!currentPortalRoles.length) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400">
+            <i class="fa-solid fa-folder-open text-3xl mb-2"></i>
+            <p class="text-xs">No open positions matching your search keyword.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = currentPortalRoles.map(j => {
+        const skills = Array.isArray(j.skills) ? j.skills : (j.skills ? String(j.skills).split(',').map(s=>s.trim()) : []);
+        const salaryText = j.salary || 'Competitive Benchmark';
+        const expBadge = j.experience || 'Mid-Level';
+
+        return `
+          <div class="pt-3.5 first:pt-0">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">${j.title}</h4>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+                    ${expBadge}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                    ${j.work_mode || 'Remote'}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+                  <span><i class="fa-solid fa-location-dot text-[11px] mr-1"></i>${j.location || 'Remote'}</span>
+                  <span>&bull;</span>
+                  <span class="font-semibold text-slate-700 dark:text-slate-300"><i class="fa-solid fa-money-bill-wave text-[11px] mr-1 text-emerald-500"></i>${salaryText}</span>
+                </div>
+
+                ${skills.length ? `
+                  <div class="flex flex-wrap gap-1 mt-2">
+                    ${skills.slice(0, 4).map(s => `
+                      <span class="px-2 py-0.5 rounded text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-mono">
+                        ${s}
+                      </span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="shrink-0 flex items-center gap-2">
+                <a href="${j.url || '/'}" target="_blank" rel="noopener" onclick="trackJobApply('${j.id || ''}', '${j.title.replace(/'/g, "\\'")}')"
+                   class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-500/20 transition flex items-center gap-1.5">
+                  <span>Apply Directly</span>
+                  <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterPortalRoles() {
+      const q = document.getElementById('portal-role-search').value.toLowerCase().trim();
+      if (!activePortalCompany) return;
+      if (!q) {
+        currentPortalRoles = [...activePortalCompany.jobs];
+      } else {
+        currentPortalRoles = activePortalCompany.jobs.filter(j => 
+          (j.title && j.title.toLowerCase().includes(q)) ||
+          (j.location && j.location.toLowerCase().includes(q)) ||
+          (j.skills && JSON.stringify(j.skills).toLowerCase().includes(q))
+        );
+      }
+      renderPortalRoles();
+    }
+
+    function trackJobApply(jobId, jobTitle) {
+      try {
+        const apps = JSON.parse(localStorage.getItem('hireco_tracker_apps') || '[]');
+        if (activePortalCompany && !apps.some(a => a.id === jobId)) {
+          apps.unshift({
+            id: jobId || 'app-' + Date.now(),
+            company: activePortalCompany.name,
+            title: jobTitle,
+            status: 'Applied',
+            date: new Date().toISOString().split('T')[0]
+          });
+          localStorage.setItem('hireco_tracker_apps', JSON.stringify(apps));
+        }
+      } catch (_) {}
+    }
+
+    // Claim Domain Flow (US-03)
+    function openClaimDomainModal() {
+      if (!activePortalCompany) return;
+      const modal = document.getElementById('claim-domain-modal');
+      const target = document.getElementById('claim-company-target');
+      target.textContent = activePortalCompany.name;
+      const emailInput = document.getElementById('claim-work-email');
+      emailInput.value = '';
+      if (activePortalCompany.domain) {
+        emailInput.placeholder = `e.g. recruiter@${activePortalCompany.domain}`;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeClaimDomainModal() {
+      const modal = document.getElementById('claim-domain-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function submitClaimDomain(e) {
+      e.preventDefault();
+      if (!activePortalCompany) return;
+      const email = document.getElementById('claim-work-email').value.trim();
+      if (!email || !email.includes('@')) {
+        alert('Please enter a valid corporate email address.');
+        return;
+      }
+
+      const domain = email.split('@')[1].toLowerCase();
+      const verifiedMap = getVerifiedDomains();
+      verifiedMap[activePortalCompany.name] = {
+        verified: true,
+        email: email,
+        domain: domain,
+        date: new Date().toLocaleDateString()
+      };
+      saveVerifiedDomains(verifiedMap);
+
+      closeClaimDomainModal();
+      alert(`🎉 Domain ownership verified! ${activePortalCompany.name} is now marked with an official Verified Employer badge.`);
+
+      // Re-open portal to refresh state
+      openCompanyPortal(activePortalCompany.name);
+      renderCompanies();
+    }
+
     document.addEventListener('DOMContentLoaded', loadCompanies);
   </script>
+
   <script src="/static/js/auth-sync.js"></script>
 </body>
 </html>

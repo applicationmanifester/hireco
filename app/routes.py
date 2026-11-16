@@ -170,6 +170,9 @@ def feed_page(
     q: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     work_mode: Optional[str] = Query(None),
+    job_type: Optional[str] = Query(None),
+    sort: Optional[str] = Query(None),
+    tab: Optional[str] = Query(None),
 ):
     with _POSTED_JOBS_LOCK:
         posted = list(POSTED_JOBS)
@@ -189,10 +192,22 @@ def feed_page(
             continue
         if work_mode and j.get("work_mode", "").lower() != work_mode.lower():
             continue
+        if job_type and j.get("job_type", "").lower() != job_type.lower():
+            continue
         filtered.append(j)
 
     verified_count = sum(1 for j in posted if j.get("verified"))
     remote_count = sum(1 for j in posted if (j.get("work_mode") or "").lower() == "remote")
+    companies_count = len(set(j.get("company") for j in posted if j.get("company")))
+
+    # Apply server-side sorting
+    sort = sort or "newest"
+    filtered.sort(key=lambda j: (
+        0 if sort == "verified" and not j.get("verified") else 1,
+        j.get("posted_date", "") if sort in ("newest", "oldest") else "",
+        -parse_salary(j.get("salary", "")) if sort in ("salary_desc", "salary_asc") else 0,
+        j.get("company", "").lower() if sort == "company" else ""
+    ), reverse=(sort in ("newest", "salary_desc")))
 
     return templates.TemplateResponse(request, "feed.html", {
         "request": request,
@@ -200,11 +215,17 @@ def feed_page(
         "total_posts": len(posted),
         "verified_count": verified_count,
         "remote_count": remote_count,
+        "companies_count": companies_count,
         "categories": CATEGORIES,
         "cat_labels": CAT_LABELS,
+        "job_types": JOB_TYPES,
+        "job_type_labels": JOB_TYPE_LABELS,
         "active_query": q or "",
         "active_category": category or "",
         "active_mode": work_mode or "",
+        "active_job_type": job_type or "",
+        "active_sort": sort,
+        "active_tab": tab or "all",
     })
 
 
