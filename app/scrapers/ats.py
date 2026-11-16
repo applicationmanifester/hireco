@@ -22,23 +22,34 @@ from .boards import (
 
 # Slugs verified live (HTTP 200) — extend as needed; 404s are skipped at runtime.
 GREENHOUSE_SLUGS = [
-    "airbnb", "stripe", "databricks", "figma", "reddit", "coinbase",
-    "cloudflare", "discord", "vercel", "duolingo", "lyft", "pinterest",
-    "elastic", "gitlab", "twilio", "datadog", "asana", "anthropic", "ramp",
-    "brex", "robinhood", "instacart", "samsara", "attentive", "klaviyo",
-    "typeform", "netlify", "verkada", "gusto", "notion", "mongodb",
-    "doordash", "webflow", "postman", "retool", "palantir", "automattic",
-    "box", "okta", "splunk", "chime", "squarespace", "crowdstrike", "plaid",
-    "dbt", "snyk", "chainalysis", "checkr",
+    "affirm", "airbnb", "airtable", "algolia", "anthropic", "asana",
+    "attentive", "automattic", "bitwarden", "blend", "box", "braze",
+    "brex", "carta", "chainalysis", "checkr", "chime", "cloudflare",
+    "cockroachlabs", "coinbase", "coursera", "crowdstrike", "databricks", "datadog",
+    "dbt", "discord", "doordash", "doximity", "dremio", "duolingo",
+    "elastic", "epicgames", "figma", "fivetran", "flexport", "gemini",
+    "gitlab", "glossier", "gusto", "hootsuite", "instacart", "intercom",
+    "klaviyo", "lattice", "launchdarkly", "lyft", "mattermost", "mixpanel",
+    "modernhealth", "mongodb", "neo4j", "netlify", "nextdoor", "notion",
+    "okta", "pagerduty", "palantir", "pinterest", "plaid", "postman",
+    "purestorage", "qualtrics", "ramp", "reddit", "retool", "ripple",
+    "robinhood", "roblox", "rubrik", "samsara", "scaleai", "seatgeek",
+    "snyk", "splunk", "squarespace", "starburst", "stitchfix", "stripe",
+    "sumologic", "tanium", "tripadvisor", "twilio", "typeform", "upwork",
+    "vercel", "verkada", "warp", "webflow", "workato", "ziprecruiter",
+    "zoominfo",
 ]
 LEVER_SLUGS = [
-    "kraken", "binance", "affirm", "replit", "spotify", "atlassian",
-    "kinsta", "loom",
+    "affirm", "atlassian", "binance", "kinsta", "kraken", "loom",
+    "outreach", "replit", "spotify",
 ]
 ASHBY_SLUGS = [
-    "openai", "perplexity", "modal", "linear", "resend", "elevenlabs",
-    "synthesia", "character", "cohere", "posthog", "vanta", "supabase",
-    "railway", "pinecone", "baseten",
+    "baseten", "braintrust", "browserbase", "cartesia", "character", "cohere",
+    "cursor", "deepgram", "elevenlabs", "firecrawl", "hyperbolic", "inngest",
+    "langchain", "linear", "livekit", "midjourney", "mintlify", "modal",
+    "neon", "openai", "perplexity", "pinecone", "poolside", "posthog",
+    "railway", "replit", "resend", "runway", "sentry", "supabase",
+    "synthesia", "unstructured", "vanta",
 ]
 
 _BOARD_TIMEOUT = 10

@@ -424,4 +424,3 @@ def filter_by_category(jobs: List[dict], category: str,
             if subcategory is None or job.get('subcategory') == subcategory:
                 filtered.append(job)
     return filtered
-```

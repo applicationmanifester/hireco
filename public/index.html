@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hireco – Modern Tech Job Search & Aggregator</title>
-  <meta name="description" content="Search 11,000+ live verified jobs across top company career sites, ATS platforms, and job boards with instant search, skill fit scoring, and AI cover letters." />
+  <meta name="description" content="Search 17,500+ live verified jobs across top company career sites, ATS platforms, and job boards with instant search, skill fit scoring, and AI cover letters." />
 
   <!-- Tailwind Play CDN configured for class-based dark mode -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -232,7 +232,7 @@
     <!-- Live Status Pill -->
     <div class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span>11,000+ Active Roles Across 16+ Platforms • Sub-50ms Search</span>
+      <span>17,500+ Active Roles Across 18+ Platforms • Sub-50ms Search</span>
     </div>
 
     <!-- Title -->
@@ -288,19 +288,19 @@
     <!-- Hero Stats -->
     <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">11,074</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">17,500</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">2,377</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">2,434</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">16</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">18</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
       </div>
       <div class="hero-stat-card">
-        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">17</span>
+        <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">34</span>
         <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
       </div>
     </div>
@@ -612,7 +612,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
       <div>
         <h2 id="results-heading" class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          <span id="results-heading-text">11,074 Jobs Available</span>
+          <span id="results-heading-text">17,500 Jobs Available</span>
         </h2>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="results-subtitle">
           Showing results for "all roles"
@@ -621,7 +621,7 @@
         </p>
       </div>
       <div class="flex items-center gap-3">
-        <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="results-count">Showing 1–50 of 11,074 verified opportunities</span>
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="results-count">Showing 1–50 of 17,500 verified opportunities</span>
         <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm rounded-xl text-xs" title="Download current search results as CSV">
           <i class="fa-solid fa-file-arrow-down text-blue-600 mr-1" aria-hidden="true"></i>
           <span>Export CSV</span>
@@ -6112,7 +6112,7 @@
     function renderJobResults(data) {
       const jobs = data.jobs || [];
       const total = typeof data.total === 'number' ? data.total : jobs.length;
-      const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 11074);
+      const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 17500);
       const page = data.page || currentFilters.page || 1;
       const pageSize = 50;
 
@@ -6170,15 +6170,15 @@
 
       if (statTotal) statTotal.textContent = totalJobs.toLocaleString();
       if (statComp) {
-        const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size : 2377;
+        const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size : 2434;
         statComp.textContent = comps.toLocaleString();
       }
       if (statFeeds) {
-        const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 16;
+        const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 18;
         statFeeds.textContent = feeds.toString();
       }
       if (statCats) {
-        const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 28;
+        const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
         statCats.textContent = cats.toString();
       }
 

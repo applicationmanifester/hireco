@@ -686,4 +686,3 @@ def _compute_user_affinity(job: dict, user_profile: dict) -> float:
         score += 0.3
     
     return min(1.0, score)
-```

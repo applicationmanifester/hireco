@@ -30,7 +30,7 @@ _RAW_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 _CONFIG_CACHE: Optional[List[Dict[str, Any]]] = None  # loaded once per process
 
-MAX_PER_COMPANY = 50
+MAX_PER_COMPANY = 150
 MAX_WORKERS = 12
 
 # Default "this href is a job posting" pattern for the HTML fallback.
