@@ -26,14 +26,23 @@ GREENHOUSE_SLUGS = [
     "cloudflare", "discord", "vercel", "duolingo", "lyft", "pinterest",
     "elastic", "gitlab", "twilio", "datadog", "asana", "anthropic", "ramp",
     "brex", "robinhood", "instacart", "samsara", "attentive", "klaviyo",
-    "typeform", "netlify", "verkada",
+    "typeform", "netlify", "verkada", "gusto", "notion", "mongodb",
+    "doordash", "webflow", "postman", "retool", "palantir", "automattic",
+    "box", "okta", "splunk", "chime", "squarespace", "crowdstrike", "plaid",
+    "dbt", "snyk", "chainalysis", "checkr",
 ]
 LEVER_SLUGS = [
-    "kraken", "binance",
+    "kraken", "binance", "affirm", "replit", "spotify", "atlassian",
+    "kinsta", "loom",
+]
+ASHBY_SLUGS = [
+    "openai", "perplexity", "modal", "linear", "resend", "elevenlabs",
+    "synthesia", "character", "cohere", "posthog", "vanta", "supabase",
+    "railway", "pinecone", "baseten",
 ]
 
-_BOARD_TIMEOUT = 8
-_MAX_PER_COMPANY = 50
+_BOARD_TIMEOUT = 10
+_MAX_PER_COMPANY = 200
 
 
 class ATSScraper(_BoardBase):
@@ -43,13 +52,14 @@ class ATSScraper(_BoardBase):
                work_mode: str = "", category: str = "", limit: int = 20,
                page: int = 1, per_page: int = 20) -> List[Dict[str, Any]]:
         tokens = self._query_tokens(query)
-        cap = min(1500, max(limit, 300))
+        cap = min(15000, max(limit, 1000))
 
         def fetch():
             tasks = ([("greenhouse", s) for s in GREENHOUSE_SLUGS]
-                     + [("lever", s) for s in LEVER_SLUGS])
+                     + [("lever", s) for s in LEVER_SLUGS]
+                     + [("ashby", s) for s in ASHBY_SLUGS])
             jobs: List[Dict[str, Any]] = []
-            with ThreadPoolExecutor(max_workers=15) as pool:
+            with ThreadPoolExecutor(max_workers=25) as pool:
                 futures = {
                     pool.submit(self._fetch_board, provider, slug, tokens):
                         (provider, slug)
@@ -75,6 +85,8 @@ class ATSScraper(_BoardBase):
                      tokens: List[str]) -> List[Dict[str, Any]]:
         if provider == "greenhouse":
             return self._greenhouse(slug, tokens)
+        elif provider == "ashby":
+            return self._ashby(slug, tokens)
         return self._lever(slug, tokens)
 
     def _greenhouse(self, slug: str, tokens: List[str]) -> List[Dict[str, Any]]:
@@ -147,6 +159,45 @@ class ATSScraper(_BoardBase):
                 job_type=commitment,
                 work_mode="remote" if "remote" in (location or "").lower() else "",
                 extra_text=f"{team} {commitment} {slug}",
+            ))
+            if len(out) >= _MAX_PER_COMPANY:
+                break
+        return out
+
+    def _ashby(self, slug: str, tokens: List[str]) -> List[Dict[str, Any]]:
+        resp = self.session.get(
+            f"https://api.ashbyhq.com/posting-api/job-board/{slug}",
+            timeout=_BOARD_TIMEOUT)
+        resp.raise_for_status()
+        out = []
+        for item in resp.json().get("jobs", []):
+            title = item.get("title", "")
+            if not title:
+                continue
+            location = item.get("location", "") or ""
+            sec_locations = item.get("secondaryLocations") or []
+            if isinstance(sec_locations, list) and sec_locations:
+                location = location + (", " + ", ".join(sec_locations) if location else ", ".join(sec_locations))
+            department = item.get("department", "") or ""
+            team = item.get("team", "") or ""
+            is_remote = bool(item.get("isRemote"))
+            workplace_type = (item.get("workplaceType") or "").lower()
+            work_mode = "remote" if (is_remote or "remote" in workplace_type) else ("hybrid" if "hybrid" in workplace_type else "onsite")
+            bits = [title, slug, location, department, team]
+            if tokens and not _matches_query(bits, tokens):
+                continue
+            job_type_raw = item.get("employmentType", "") or ""
+            job_type = "full-time" if "full" in job_type_raw.lower() else ("internship" if "intern" in job_type_raw.lower() else ("part-time" if "part" in job_type_raw.lower() else ""))
+            out.append(self._job(
+                title=title,
+                company=slug.replace("-", " ").title(),
+                location=location or ("Remote" if is_remote else "Worldwide"),
+                url=item.get("jobUrl") or item.get("applyUrl") or "",
+                posted_date=_parse_iso(item.get("publishedAt", "")),
+                description=_strip_html(item.get("descriptionPlain") or item.get("descriptionHtml") or ""),
+                job_type=job_type,
+                work_mode=work_mode,
+                extra_text=f"{department} {team} {slug}",
             ))
             if len(out) >= _MAX_PER_COMPANY:
                 break

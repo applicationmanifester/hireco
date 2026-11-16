@@ -31,7 +31,7 @@ BOARD_CACHE_TTL = int(os.environ.get("BOARD_CACHE_TTL", "1800"))  # seconds
 _BOARD_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 
-PER_SOURCE = int(os.environ.get("PER_SOURCE", "100"))  # jobs fetched per board per search
+PER_SOURCE = int(os.environ.get("PER_SOURCE", "1500"))  # jobs fetched per board per search
 _STRIP_TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 
@@ -227,7 +227,7 @@ class ArbeitnowScraper(_BoardBase):
         def fetch():
             jobs = []
             seen_pages = set()
-            for page_num in (1, 2, 3, 4):  # API returns ~20 jobs per page
+            for page_num in range(1, 11):  # API returns ~100 jobs per page
                 resp = self.session.get(
                     f"https://www.arbeitnow.com/api/job-board-api?page={page_num}",
                     timeout=20)
@@ -384,8 +384,8 @@ class HNWhoIsHiringScraper(_BoardBase):
         def fetch():
             jobs = []
             seen = set()
-            for algolia_page in (0, 1):  # Algolia paginates from 0; 2 pages x 50
-                params = {"tags": "job", "hitsPerPage": min(100, max(cap, 50)),
+            for algolia_page in range(5):  # Algolia paginates from 0; 5 pages x 100
+                params = {"tags": "job", "hitsPerPage": 100,
                           "page": algolia_page}
                 if tokens:
                     params["query"] = query.strip()
@@ -442,9 +442,9 @@ class HimalayasScraper(_BoardBase):
             jobs = []
             cursor = None
             pages_fetched = 0
-            max_pages = 5
-            while pages_fetched < max_pages and len(jobs) < cap * 3:
-                params = {"limit": 50}
+            max_pages = 10
+            while pages_fetched < max_pages and len(jobs) < cap:
+                params = {"limit": 100}
                 if cursor:
                     params["cursor"] = cursor
                 resp = self.session.get("https://himalayas.app/jobs/api", params=params, timeout=20)
@@ -478,7 +478,7 @@ class HimalayasScraper(_BoardBase):
                         extra_text=" ".join(item.get("categories") or []),
                         salary=salary,
                     ))
-                    if len(jobs) >= cap * 3:
+                    if len(jobs) >= cap:
                         break
                 cursor = data.get("nextCursor")
                 pages_fetched += 1
@@ -502,7 +502,7 @@ class PythonOrgScraper(_BoardBase):
             from bs4 import BeautifulSoup
             jobs = []
             seen_urls = set()
-            for page_num in ("", "2"):  # listing paginates at /jobs/?page=2
+            for page_num in ("", "2", "3", "4", "5"):  # listing paginates at /jobs/?page=N
                 try:
                     resp = self.session.get(
                         "https://www.python.org/jobs/" + (f"?page={page_num}" if page_num else ""),

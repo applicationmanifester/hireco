@@ -135,8 +135,8 @@ def ingest_once() -> Dict[str, Any]:
         return {"ok": False, "error": "engine unavailable"}
     try:
         # per_page must cover the whole pool — result.jobs is a page slice.
-        result = get_engine().fetch(query="", limit=200, per_page=1000,
-                                    use_cache=False, auto_categorize=False)
+        result = get_engine().fetch(query="", limit=15000, per_page=15000,
+                                    use_cache=False, auto_categorize=True)
     except Exception as exc:
         logger.exception("ingest fetch failed")
         return {"ok": False, "error": str(exc)}
@@ -173,7 +173,7 @@ def stored_count() -> int:
 
 def search_stored(query: str = "", location: str = "", job_type: str = "",
                   work_mode: str = "", category: str = "", source: str = "",
-                  limit: int = 400) -> List[Dict[str, Any]]:
+                  limit: int = 15000) -> List[Dict[str, Any]]:
     """Stored jobs matching the token-OR query and the structured filters."""
     conn = _connect()
     try:
@@ -228,6 +228,33 @@ def ingest_status() -> Dict[str, Any]:
                 "interval_s": INGEST_INTERVAL, "by_source": by_source}
     except Exception as exc:
         return {"stored": 0, "error": str(exc)}
+    finally:
+        conn.close()
+
+
+def export_to_static_json(output_path: str = "public/data/jobs.json") -> int:
+    """Export all stored jobs to public/data/jobs.json for client-side search engine."""
+    import json
+    import os
+    conn = _connect()
+    try:
+        _ensure_schema(conn)
+        rows = conn.execute(
+            "SELECT * FROM ingested_jobs ORDER BY last_seen DESC"
+        ).fetchall()
+        jobs = []
+        for r in rows:
+            d = dict(r)
+            d["uid"] = d["id"]
+            jobs.append(d)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+        with open(output_path, "w", encoding="utf-8") as f:
+            json.dump({"jobs": jobs, "total": len(jobs)}, f, ensure_ascii=False)
+        logger.info("Exported %d jobs to %s", len(jobs), output_path)
+        return len(jobs)
+    except Exception:
+        logger.exception("Failed to export static jobs")
+        return 0
     finally:
         conn.close()
 

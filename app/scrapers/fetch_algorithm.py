@@ -363,7 +363,11 @@ def dedupe_jobs(jobs: List[Dict[str, Any]]):
         title_key = str(job.get('title', '')).strip().lower()
         company_key = str(job.get('company', '')).strip().lower()
         location_key = str(job.get('location', '')).strip().lower()
-        composite = (title_key, company_key, location_key)
+        url_key = str(job.get('url', '')).strip().lower()
+        if url_key and url_key != '#':
+            composite = (title_key, company_key, url_key)
+        else:
+            composite = (title_key, company_key, location_key)
         if job_id in seen_ids or composite in seen_composite:
             duplicates += 1
             continue
@@ -465,7 +469,7 @@ class JobFetchEngine:
         page = max(1, int(page or 1))
         per_page = max(1, int(per_page or 20))
         needed = page * per_page * 2 + 20
-        raw_limit = min(800, max(30, int(limit or needed), needed))
+        raw_limit = min(15000, max(30, int(limit or needed), needed))
 
         cache_key = TTLCache.make_key(
             query=query or '', location=location or '',

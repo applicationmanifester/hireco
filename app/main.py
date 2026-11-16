@@ -576,7 +576,7 @@ def get_filtered_jobs(
     source: Optional[str] = None,
     sort: str = "relevance",
     refresh: bool = False,
-    limit: int = 2000
+    limit: int = 15000
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Instant database-first search with SQLite stored jobs and live fallback."""
     seen_sigs: set = set()
