@@ -5412,6 +5412,8 @@
       const menu = document.getElementById('mobile-menu');
       let isOpen = false;
 
+      if (!btn || !menu) return;
+
       btn.addEventListener('click', () => {
         isOpen = !isOpen;
         menu.classList.toggle('open', isOpen);
@@ -5895,7 +5897,7 @@
       async function executeStaticSearch() {
         try {
           if (!window._cachedStaticJobs) {
-            const staticRes = await fetch('/data/jobs.json');
+            const staticRes = await fetch('/data/jobs.json?v=20261116-v3');
             const staticData = await staticRes.json();
             const baseJobs = staticData.jobs || [];
             let directPosts = [];

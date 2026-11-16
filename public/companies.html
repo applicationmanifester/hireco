@@ -321,7 +321,7 @@
       try {
         let jobs = [];
         try {
-          const res = await fetch('/data/jobs.json');
+          const res = await fetch('/data/jobs.json?v=20261116-v3');
           const data = await res.json();
           jobs = data.jobs || data || [];
         } catch (_) {
