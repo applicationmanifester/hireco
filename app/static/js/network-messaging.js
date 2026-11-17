@@ -45,8 +45,9 @@
     }
   }
 
-  /** Extracts a numeric backend user id from a targetKey like "uid_12", or null. */
+  /** Extracts a numeric backend user id from a number, object, or targetKey like "uid_12". */
   function idFromKey(keyOrUser) {
+    if (typeof keyOrUser === 'number') return keyOrUser > 1 ? keyOrUser : null;
     if (typeof keyOrUser === 'object' && keyOrUser) {
       if (keyOrUser.id && Number(keyOrUser.id) > 1) return Number(keyOrUser.id);
       keyOrUser = keyOrUser.targetKey || '';
@@ -486,8 +487,11 @@
 
     const store = getStoredMessages();
     const localMsgs = store[convKey] || [];
+    const now = Date.now();
+    let localChanged = false;
 
-    // Drop local copies that were already acknowledged by the server
+    // Drop local copies that were already acknowledged by the server;
+    // promote stale 'pending' messages to retryable 'failed'
     const merged = serverMsgs.slice();
     localMsgs.forEach(lm => {
       const matched = serverMsgs.some(sm =>
@@ -495,9 +499,22 @@
         sm.content === lm.content &&
         Math.abs(new Date(sm.timestamp).getTime() - new Date(lm.timestamp).getTime()) < 15000
       );
-      if (!matched) merged.push(lm);
+      if (!matched) {
+        if (lm.status === 'pending' && now - new Date(lm.timestamp).getTime() > 30000) {
+          lm.status = 'failed';
+          localChanged = true;
+        }
+        merged.push(lm);
+      } else {
+        localChanged = true; // matched copy will be dropped from the local store
+      }
     });
     merged.sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp)));
+
+    if (localChanged) {
+      store[convKey] = merged;
+      saveStoredMessages(store);
+    }
 
     store[convKey] = merged;
     saveStoredMessages(store);
@@ -820,6 +837,7 @@
       updateAllFollowButtons();
       updateNotificationBadge();
       syncFromServer(true);
+      notifyNetworkChanged();
 
       if ((serverStatus || 'pending') === 'accepted') {
         showToast(`You and ${esc(profile.name)} are now connected — direct messaging is unlocked!`, 'success');
@@ -858,6 +876,7 @@
       showToast(`Follow request accepted! You can now direct message with ${esc(record.name || 'this member')}.`, 'success');
 
       syncFromServer(true);
+      notifyNetworkChanged();
       window.hirecoNetwork.openDirectChat(record);
     },
 
@@ -886,6 +905,7 @@
       updateAllFollowButtons();
       showToast(`Follow request declined.`, 'info');
       syncFromServer(true);
+      notifyNetworkChanged();
     },
 
     unfollowUser: async function (targetUser) {
@@ -907,6 +927,7 @@
       renderChatConversationsList();
       showToast(`Unfollowed. Direct messaging with this member is now locked.`, 'info');
       syncFromServer(true);
+      notifyNetworkChanged();
       void active;
     },
 
@@ -1187,6 +1208,13 @@
 
   // Expose for other pages (profile.html etc.)
   window.hirecoToast = showToast;
+
+  /** Notifies listening pages that a connection state changed. */
+  function notifyNetworkChanged() {
+    try {
+      window.dispatchEvent(new CustomEvent('hireco:network-changed'));
+    } catch (_) { }
+  }
 
   // --- Public Profile Modal Injection ---
   function injectPublicProfileModal() {
@@ -1789,6 +1817,7 @@
     renderChatConversationsList();
 
     await deliverMessage(localMsg);
+    saveStoredMessages(msgsStore);
     renderMessageHistory(currentActiveChatUser);
     renderChatConversationsList();
   };

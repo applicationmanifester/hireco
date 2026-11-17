@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Companies Hiring – Hireco</title>
-  <meta name="description" content="Explore top tech companies, startups, and enterprises actively hiring developers and engineers on Hireco." />
+  <meta name="description"
+    content="Explore top tech companies, startups, and enterprises actively hiring developers and engineers on Hireco." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: {} } };
   </script>
   <script>
-    (function() {
+    (function () {
       try {
         const saved = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -18,65 +20,88 @@
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.classList.toggle('light', theme === 'light');
         document.documentElement.setAttribute('data-theme', theme);
-      } catch (_) {}
+      } catch (_) { }
     })();
   </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/auth-sync.js?v=20261117_v3"></script>
 </head>
-<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+<body
+  class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Header -->
   <header class="site-header" id="site-header">
     <div class="container header-inner flex items-center justify-between py-2.5 px-4 max-w-7xl mx-auto">
       <a href="/" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+        <div
+          class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
           <i class="fa-solid fa-briefcase"></i>
         </div>
         <div>
           <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
-          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Companies</span>
+          <span
+            class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Companies</span>
         </div>
       </a>
 
       <nav class="hidden md:flex items-center gap-2 text-xs font-semibold">
-        <a href="/" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Live Jobs</a>
-        <a href="/feed" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Community Feed</a>
-        <a href="/companies" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs">Companies</a>
-        <a href="/salaries" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
-        <a href="/tracker" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
-        <a href="/post-job" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+ Post a Job</a>
+        <a href="/"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Live
+          Jobs</a>
+        <a href="/feed"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Community
+          Feed</a>
+        <a href="/companies"
+          class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs">Companies</a>
+        <a href="/salaries"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
+        <a href="/tracker"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
+        <a href="/post-job"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+
+          Post a Job</a>
       </nav>
 
       <div class="header-actions flex items-center gap-2.5">
         <!-- Dual Domain Track Switcher -->
-        <div class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
+        <div
+          class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
           <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
-            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold" title="Switch to Tech & IT Roles">
+            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
+            title="Switch to Tech & IT Roles">
             <i class="fa-solid fa-code text-[10px]"></i>
             <span class="hidden sm:inline">Tech &amp; IT</span>
             <span class="sm:hidden">Tech</span>
           </button>
           <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
-            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium" title="Switch to Business & Non-Tech Roles">
+            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
+            title="Switch to Business & Non-Tech Roles">
             <i class="fa-solid fa-briefcase text-[10px]"></i>
             <span class="hidden sm:inline">Business &amp; Non-Tech</span>
             <span class="sm:hidden">Non-Tech</span>
           </button>
         </div>
 
-        <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs">
+        <a href="/saved-jobs"
+          class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
-        <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme">
+        <button type="button" onclick="hirecoTheme.toggle()"
+          class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Toggle theme">
           <i class="fa-solid fa-moon dark:hidden"></i>
           <i class="fa-solid fa-sun hidden dark:inline"></i>
         </button>
-        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+        <a href="/login" id="nav-signin-btn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
           <i class="fa-solid fa-user text-xs"></i>
           <span>Sign In</span>
         </a>
@@ -96,19 +121,22 @@
     <!-- Header Banner -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
       <div>
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 mb-2 border border-blue-200 dark:border-blue-800">
+        <div
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 mb-2 border border-blue-200 dark:border-blue-800">
           <i class="fa-solid fa-building text-xs"></i> Verified Employers Directory
         </div>
         <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
           Explore Hiring Companies
         </h1>
         <p class="text-slate-600 dark:text-slate-400 text-sm mt-1 max-w-xl">
-          Browse top tech companies, funded startups, and global teams actively hiring through direct ATS integrations and verified job feeds.
+          Browse top tech companies, funded startups, and global teams actively hiring through direct ATS integrations
+          and verified job feeds.
         </p>
       </div>
 
       <!-- Stats Summary -->
-      <div class="flex items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+      <div
+        class="flex items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div>
           <div class="text-2xl font-black text-blue-600 dark:text-blue-400" id="stat-companies-count">3,209</div>
           <div class="text-xs text-slate-500 uppercase font-semibold tracking-wider">Companies</div>
@@ -122,14 +150,16 @@
     </div>
 
     <!-- Search & Filter Controls -->
-    <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 mb-8 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-4">
+    <div
+      class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 mb-8 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row gap-4">
       <div class="relative flex-grow">
         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
         <input type="text" id="company-search" oninput="filterCompanies()" placeholder="Filter companies by name..."
-               class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
       </div>
       <div class="flex items-center gap-3">
-        <select id="company-sort" onchange="renderCompanies()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none">
+        <select id="company-sort" onchange="renderCompanies()"
+          class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none">
           <option value="jobs-desc">Most Open Positions</option>
           <option value="name-asc">Alphabetical (A - Z)</option>
         </select>
@@ -139,29 +169,43 @@
     <!-- Companies Grid -->
     <div id="companies-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mb-8">
       <!-- Loading skeleton cards -->
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
-      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48"></div>
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48">
+      </div>
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48">
+      </div>
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48">
+      </div>
+      <div
+        class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 animate-pulse h-48">
+      </div>
     </div>
 
     <!-- Load More Container -->
     <div id="load-more-container" class="hidden text-center pb-12">
       <p id="load-more-text" class="text-xs text-slate-500 dark:text-slate-400 mb-3 font-medium"></p>
-      <button type="button" onclick="loadMoreCompanies()" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition">
+      <button type="button" onclick="loadMoreCompanies()"
+        class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition">
         <span>Load More Companies</span>
         <i class="fa-solid fa-arrow-down text-[11px]"></i>
       </button>
     </div>
 
-  
+
     <!-- Company Detail Portal Modal (US-02, US-03, US-07) -->
-    <div id="company-portal-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div class="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
-        
+    <div id="company-portal-modal"
+      class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+      <div
+        class="relative bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+
         <!-- Portal Header Banner -->
-        <div class="relative h-32 sm:h-44 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 dark:from-blue-900 dark:via-indigo-950 dark:to-slate-900 shrink-0 flex items-start justify-end p-4">
-          <button type="button" onclick="closeCompanyPortal()" class="w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center backdrop-blur-sm transition" title="Close">
+        <div
+          class="relative h-32 sm:h-44 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-600 dark:from-blue-900 dark:via-indigo-950 dark:to-slate-900 shrink-0 flex items-start justify-end p-4">
+          <button type="button" onclick="closeCompanyPortal()"
+            class="w-9 h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center backdrop-blur-sm transition"
+            title="Close">
             <i class="fa-solid fa-xmark text-sm"></i>
           </button>
         </div>
@@ -170,13 +214,16 @@
         <div class="px-6 sm:px-8 pb-4 relative shrink-0">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-16 mb-4">
             <div class="flex items-end gap-4">
-              <div id="portal-logo-container" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border-4 border-white dark:border-slate-900 flex items-center justify-center overflow-hidden shrink-0">
+              <div id="portal-logo-container"
+                class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border-4 border-white dark:border-slate-900 flex items-center justify-center overflow-hidden shrink-0">
                 <!-- Dynamically loaded logo / initials -->
               </div>
               <div class="mb-1">
                 <div class="flex items-center gap-2 flex-wrap">
-                  <h2 id="portal-company-name" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"></h2>
-                  <span id="portal-verified-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                  <h2 id="portal-company-name"
+                    class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight"></h2>
+                  <span id="portal-verified-badge"
+                    class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                     <i class="fa-solid fa-circle-check text-blue-500"></i> Verified Employer
                   </span>
                 </div>
@@ -192,10 +239,12 @@
 
             <!-- Header Action Controls -->
             <div class="flex items-center gap-2.5 flex-wrap">
-              <button type="button" id="portal-follow-btn" onclick="toggleFollowCompany()" class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm">
+              <button type="button" id="portal-follow-btn" onclick="toggleFollowCompany()"
+                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 shadow-sm">
                 <!-- Follow state dynamically injected -->
               </button>
-              <button type="button" id="portal-verify-btn" onclick="openClaimDomainModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition flex items-center gap-1.5">
+              <button type="button" id="portal-verify-btn" onclick="openClaimDomainModal()"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition flex items-center gap-1.5">
                 <i class="fa-solid fa-shield-halved text-blue-500"></i>
                 <span>Claim Portal</span>
               </button>
@@ -203,7 +252,8 @@
           </div>
 
           <!-- Claim Verification Banner (if verified) -->
-          <div id="portal-verified-domain-box" class="hidden p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between gap-3">
+          <div id="portal-verified-domain-box"
+            class="hidden p-3 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-100 dark:border-blue-800/60 text-xs text-blue-800 dark:text-blue-300 flex items-center justify-between gap-3">
             <div class="flex items-center gap-2">
               <i class="fa-solid fa-building-circle-check text-blue-600 text-sm"></i>
               <span id="portal-verified-domain-text"></span>
@@ -215,7 +265,8 @@
         </div>
 
         <!-- Tab & Filter Bar inside Portal -->
-        <div class="px-6 sm:px-8 py-3 border-y border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-900/60 shrink-0">
+        <div
+          class="px-6 sm:px-8 py-3 border-y border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-900/60 shrink-0">
           <div class="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200">
             <i class="fa-solid fa-briefcase text-blue-600"></i>
             <span>Open Opportunities (<span id="portal-roles-badge">0</span>)</span>
@@ -223,12 +274,13 @@
           <div class="relative w-48 sm:w-64">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
             <input type="text" id="portal-role-search" oninput="filterPortalRoles()" placeholder="Filter roles..."
-                   class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-1 focus:ring-blue-500">
+              class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs focus:outline-none focus:ring-1 focus:ring-blue-500">
           </div>
         </div>
 
         <!-- Open Roles List Container -->
-        <div id="portal-roles-container" class="flex-1 overflow-y-auto p-6 sm:p-8 space-y-3.5 divide-y divide-slate-100 dark:divide-slate-800/80">
+        <div id="portal-roles-container"
+          class="flex-1 overflow-y-auto p-6 sm:p-8 space-y-3.5 divide-y divide-slate-100 dark:divide-slate-800/80">
           <!-- Dynamically injected roles -->
         </div>
 
@@ -236,38 +288,48 @@
     </div>
 
     <!-- Claim Work Domain Modal (US-03) -->
-    <div id="claim-domain-modal" class="fixed inset-0 z-60 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 text-slate-900 dark:text-white">
+    <div id="claim-domain-modal"
+      class="fixed inset-0 z-60 hidden bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div
+        class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl max-w-md w-full p-6 text-slate-900 dark:text-white">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 flex items-center justify-center text-sm">
+            <div
+              class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-950 text-blue-600 flex items-center justify-center text-sm">
               <i class="fa-solid fa-shield-halved"></i>
             </div>
             <h3 class="font-bold text-base">Claim &amp; Verify Portal</h3>
           </div>
-          <button type="button" onclick="closeClaimDomainModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <button type="button" onclick="closeClaimDomainModal()"
+            class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
 
         <p class="text-xs text-slate-600 dark:text-slate-300 mt-3 leading-relaxed">
-          Verify that you represent <strong id="claim-company-target" class="text-slate-900 dark:text-white"></strong> by entering your corporate work email matching the company domain.
+          Verify that you represent <strong id="claim-company-target" class="text-slate-900 dark:text-white"></strong>
+          by entering your corporate work email matching the company domain.
         </p>
 
         <form onsubmit="submitClaimDomain(event)" class="mt-4 space-y-3.5">
           <div>
-            <label class="block text-xs font-semibold mb-1 text-slate-700 dark:text-slate-300">Your Corporate Email</label>
+            <label class="block text-xs font-semibold mb-1 text-slate-700 dark:text-slate-300">Your Corporate
+              Email</label>
             <input type="email" id="claim-work-email" required placeholder="e.g. recruiter@company.com"
-                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-blue-500">
           </div>
           <div class="text-[11px] text-slate-400 flex items-start gap-1.5 leading-normal">
             <i class="fa-solid fa-info-circle text-blue-500 mt-0.5"></i>
-            <span>Domain check instantly verifies official recruiters and unlocks employer administration features.</span>
+            <span>Domain check instantly verifies official recruiters and unlocks employer administration
+              features.</span>
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <button type="button" onclick="closeClaimDomainModal()" class="px-4 py-2 text-xs rounded-xl font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-            <button type="submit" class="px-5 py-2 text-xs rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20">Verify Domain</button>
+            <button type="button" onclick="closeClaimDomainModal()"
+              class="px-4 py-2 text-xs rounded-xl font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
+            <button type="submit"
+              class="px-5 py-2 text-xs rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md shadow-blue-500/20">Verify
+              Domain</button>
           </div>
         </form>
       </div>
@@ -397,7 +459,7 @@
               return KNOWN_COMPANY_DOMAINS[slug];
             }
           }
-        } catch (_) {}
+        } catch (_) { }
       }
       const slugClean = clean.replace(/[^a-z0-9]/g, '');
       return slugClean ? `${slugClean}.com` : 'tech.com';
@@ -733,7 +795,7 @@
       }
 
       container.innerHTML = currentPortalRoles.map(j => {
-        const skills = Array.isArray(j.skills) ? j.skills : (j.skills ? String(j.skills).split(',').map(s=>s.trim()) : []);
+        const skills = Array.isArray(j.skills) ? j.skills : (j.skills ? String(j.skills).split(',').map(s => s.trim()) : []);
         const salaryText = j.salary || 'Competitive Benchmark';
         const expBadge = j.experience || 'Mid-Level';
 
@@ -787,7 +849,7 @@
       if (!q) {
         currentPortalRoles = [...activePortalCompany.jobs];
       } else {
-        currentPortalRoles = activePortalCompany.jobs.filter(j => 
+        currentPortalRoles = activePortalCompany.jobs.filter(j =>
           (j.title && j.title.toLowerCase().includes(q)) ||
           (j.location && j.location.toLowerCase().includes(q)) ||
           (j.skills && JSON.stringify(j.skills).toLowerCase().includes(q))
@@ -809,7 +871,7 @@
           });
           localStorage.setItem('hireco_tracker_apps', JSON.stringify(apps));
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     // Claim Domain Flow (US-03)
@@ -864,6 +926,6 @@
     }
   </script>
 
-  <script src="/static/js/auth-sync.js"></script>
-</body>
+  </body>
+
 </html>

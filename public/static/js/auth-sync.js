@@ -65,7 +65,7 @@
           const rec = conns[k];
           const lrName = (rec && rec.name) ? String(rec.name).toLowerCase() : '';
           const isDemo = demoKeys.some(function (kw) { return lk.includes(kw) || lrName.includes(kw); });
-          const isSelf = lk.includes('bhargavgk00') || lk.includes('bhargav@');
+          const isSelf = lk.includes('bhargav') || lrName.includes('bhargav') || lk.includes('bhargavgk00') || lk.includes('bhargav@') || lrName.includes('bhargavgk00');
           if (isDemo || isSelf) {
             delete conns[k];
             connsChanged = true;

@@ -27,6 +27,7 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/auth-sync.js?v=20261117_v3"></script>
 </head>
 <body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -344,8 +345,7 @@
     &copy; 2026 Hireco – The Technical Community &amp; Career Network
   </footer>
 
-  <script src="/static/js/network-messaging.js?v=20261117_v3"></script>
-  <script src="/static/js/auth-sync.js"></script>
+  <script src="/static/js/network-messaging.js?v=20261117_v4"></script>
   <script>
     // ---------- Helpers ----------
     function esc(value) {
@@ -874,6 +874,13 @@
     window.shareProfileLink = shareProfileLink;
 
     document.addEventListener('DOMContentLoaded', loadUserProfile);
+    // Re-render relationship UI when the messaging engine reports a connection change
+    window.addEventListener('hireco:network-changed', function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('u') || params.get('user') || params.get('id')) {
+        loadUserProfile();
+      }
+    });
   </script>
 </body>
 </html>

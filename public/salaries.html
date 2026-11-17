@@ -27,6 +27,7 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="/static/js/auth-sync.js?v=20261117_v3"></script>
 </head>
 <body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -442,9 +443,9 @@
           </td>
           <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">${r.entry}</td>
           <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${r.mid}</td>
-          <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white">${r.lead}</td>
+          <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white font-semibold">${r.lead}</td>
           <td class="py-3.5 px-3 text-right">
-            <a href="${r.link}" class="text-blue-600 hover:underline font-semibold text-xs">View Jobs</a>
+            <a href="${r.link}" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold text-xs">View Jobs</a>
           </td>
         </tr>
       `).join('');
@@ -455,23 +456,6 @@
         setSalaryRegion(currentRegion);
       });
     }
-      tbody.innerHTML = data.rows.map(r => `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-          <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <span class="w-7 h-7 rounded-lg bg-${r.color}-50 dark:bg-${r.color}-900/40 text-${r.color}-600 flex items-center justify-center text-xs">
-              <i class="fa-solid ${r.icon}"></i>
-            </span>
-            ${r.domain}
-          </td>
-          <td class="py-3.5 px-3 font-mono text-slate-600 dark:text-slate-300">${r.entry}</td>
-          <td class="py-3.5 px-3 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${r.mid}</td>
-          <td class="py-3.5 px-3 font-mono text-slate-900 dark:text-white font-semibold">${r.lead}</td>
-          <td class="py-3.5 px-3 text-right">
-            <a href="${r.link}" class="text-blue-600 dark:text-blue-400 hover:underline font-semibold text-xs">View Jobs</a>
-          </td>
-        </tr>
-      `).join('');
-    }
 
     document.addEventListener('DOMContentLoaded', () => {
       const savedReg = localStorage.getItem('hireco_salary_region') || 'USD';
@@ -479,6 +463,5 @@
     });
   </script>
 
-  <script src="/static/js/auth-sync.js"></script>
-</body>
+  </body>
 </html>
