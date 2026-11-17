@@ -86,8 +86,11 @@
               if (!j) return false;
               const id = String(j.id || j.uid || '');
               const comp = String(j.company || '').toLowerCase();
+              const title = String(j.title || '').toLowerCase();
               if (id.startsWith('emp-post-') || id === '1' || id === '2') return false;
-              if (comp.includes('hireco core team')) return false;
+              if (comp.includes('hireco core team') || comp.includes('hireco team')) return false;
+              if (title.includes('senior full stack engineer') && comp.includes('hireco')) return false;
+              if (title.includes('ai / machine learning engineer') && comp.includes('hireco')) return false;
               return true;
             });
             if (cleanDirect.length !== direct.length) {
@@ -196,91 +199,59 @@
   } catch (_) {}
 
   /* ============================================================
-     2.5 UNIVERSAL DOMAIN TRACK ENGINE (TECH IT vs NON-TECH BUSINESS)
-     Persists active domain, synchronizes toggle buttons across all pages
-     and informs page components via custom reactive events.
+     2.5 UNIFIED PLATFORM ENGINE (Tech & Business Combined)
+     Unifies catalog into single holistic platform across all pages.
      ============================================================ */
   window.hirecoDomain = {
     STORAGE_KEY: 'hireco_job_domain',
     get: function () {
-      try {
-        const val = localStorage.getItem(this.STORAGE_KEY);
-        return (val === 'non-tech') ? 'non-tech' : 'tech';
-      } catch (_) {
-        return 'tech';
-      }
+      return 'all';
     },
     set: function (domain, notify) {
-      if (domain !== 'non-tech' && domain !== 'tech') domain = 'tech';
       try {
-        localStorage.setItem(this.STORAGE_KEY, domain);
+        localStorage.setItem(this.STORAGE_KEY, 'all');
       } catch (_) {}
 
       const root = document.documentElement;
-      root.setAttribute('data-domain', domain);
-      if (document.body) document.body.setAttribute('data-domain', domain);
-
-      this.updateToggles(domain);
+      root.setAttribute('data-domain', 'all');
+      if (document.body) document.body.setAttribute('data-domain', 'all');
 
       if (notify !== false) {
         window.dispatchEvent(new CustomEvent('hireco:domain-changed', {
-          detail: { domain: domain }
+          detail: { domain: 'all' }
         }));
       }
-      return domain;
+      return 'all';
     },
     toggle: function () {
-      const next = (this.get() === 'tech') ? 'non-tech' : 'tech';
-      return this.set(next, true);
+      return 'all';
     },
     onChange: function (callback) {
       if (typeof callback === 'function') {
         window.addEventListener('hireco:domain-changed', function (e) {
-          callback(e.detail ? e.detail.domain : window.hirecoDomain.get());
+          callback('all');
         });
       }
     },
-    updateToggles: function (domain) {
-      domain = domain || this.get();
-      const isTech = (domain === 'tech');
-
-      // Update Tech buttons
-      document.querySelectorAll('.domain-btn-tech, [data-domain-btn="tech"]').forEach(function (btn) {
-        if (isTech) {
-          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold';
-        } else {
-          btn.className = 'domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
-        }
-      });
-
-      // Update Non-Tech buttons
-      document.querySelectorAll('.domain-btn-nontech, [data-domain-btn="non-tech"]').forEach(function (btn) {
-        if (!isTech) {
-          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs font-bold';
-        } else {
-          btn.className = 'domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium';
-        }
-      });
-    },
+    updateToggles: function () {},
     init: function () {
-      const current = this.get();
-      document.documentElement.setAttribute('data-domain', current);
-      if (document.body) document.body.setAttribute('data-domain', current);
-      this.updateToggles(current);
+      document.documentElement.setAttribute('data-domain', 'all');
+      if (document.body) document.body.setAttribute('data-domain', 'all');
     }
   };
 
   // Cross-tab domain synchronization
   window.addEventListener('storage', function (e) {
     if (e.key === 'hireco_job_domain') {
-      window.hirecoDomain.set(e.newValue || 'tech', true);
+      window.hirecoDomain.set('all', true);
     }
   });
 
   // Global helper for inline HTML buttons
   window.setHirecoDomain = function (domain) {
-    return window.hirecoDomain.set(domain, true);
+    return window.hirecoDomain.set('all', true);
   };
+  window.hirecoTheme = window.hirecoTheme || {};
 
   /* ============================================================
      3. UNIVERSAL AUTH & NAVBAR STATE ENGINE

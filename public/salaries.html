@@ -27,7 +27,7 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
-  <script src="/static/js/auth-sync.js?v=20261117_v4"></script>
+  <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
 </head>
 <body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
@@ -54,20 +54,10 @@
       </nav>
 
       <div class="header-actions flex items-center gap-2.5">
-        <!-- Dual Domain Track Switcher -->
-        <div class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
-          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
-            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold" title="Switch to Tech & IT Roles">
-            <i class="fa-solid fa-code text-[10px]"></i>
-            <span class="hidden sm:inline">Tech &amp; IT</span>
-            <span class="sm:hidden">Tech</span>
-          </button>
-          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
-            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium" title="Switch to Business & Non-Tech Roles">
-            <i class="fa-solid fa-briefcase text-[10px]"></i>
-            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
-            <span class="sm:hidden">Non-Tech</span>
-          </button>
+        <!-- Unified Tech & Business Badge -->
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50/80 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 text-[11px] font-bold shrink-0">
+          <i class="fa-solid fa-layer-group text-blue-500 text-[10px]"></i>
+          <span>Tech &amp; Business</span>
         </div>
 
         <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs">
@@ -409,8 +399,9 @@
       currentRegion = reg;
       localStorage.setItem('hireco_salary_region', reg);
 
-      const domain = (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
-      const benchmarkSet = (domain === 'non-tech') ? SALARY_BENCHMARKS_NON_TECH : SALARY_BENCHMARKS_TECH;
+            const techData = SALARY_BENCHMARKS_TECH[reg] || SALARY_BENCHMARKS_TECH['USD'];
+      const nonTechData = SALARY_BENCHMARKS_NON_TECH[reg] || SALARY_BENCHMARKS_NON_TECH['USD'];
+      const combinedRows = [...techData.rows, ...nonTechData.rows];
 
       // Update button styles
       ['USD', 'EUR', 'GBP', 'INR'].forEach(r => {
@@ -426,14 +417,13 @@
 
       // Update caption
       const caption = document.getElementById('region-caption');
-      if (caption && benchmarkSet[reg]) caption.innerHTML = benchmarkSet[reg].caption;
+      if (caption) caption.innerHTML = `<i class="fa-solid fa-layer-group"></i> ${reg} Market Compensation • Tech &amp; Business Careers`;
 
       // Update Table Rows
       const tbody = document.getElementById('salary-tbody');
       if (!tbody) return;
 
-      const data = benchmarkSet[reg] || benchmarkSet['USD'];
-      tbody.innerHTML = data.rows.map(r => `
+      tbody.innerHTML = combinedRows.map(r => `
         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
           <td class="py-3.5 px-3 font-semibold text-slate-900 dark:text-white flex items-center gap-2">
             <span class="w-7 h-7 rounded-lg bg-${r.color}-50 dark:bg-${r.color}-900/40 text-${r.color}-600 flex items-center justify-center text-xs">

@@ -87,7 +87,9 @@
   <link rel="stylesheet" href="/static/css/style.css" />
 
   <!-- Intelligent Search & Ranking Engine -->
-  <script src="/static/js/search-engine.js?v=20261117_v2"></script>
+  <script src="/static/js/search-engine.js?v=20261117_v5"></script>
+  <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
+  <script src="/static/js/hireco-telemetry.js?v=20261117_v5"></script>
 </head>
 
 <body
@@ -139,23 +141,10 @@
 
       <!-- Header Actions -->
       <div class="header-actions flex items-center gap-2.5">
-        <!-- Dual Domain Track Switcher (Tech IT vs Business Non-Tech) -->
-        <div
-          class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
-          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
-            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
-            title="Switch to Tech & IT Roles">
-            <i class="fa-solid fa-code text-[10px]"></i>
-            <span class="hidden sm:inline">Tech &amp; IT</span>
-            <span class="sm:hidden">Tech</span>
-          </button>
-          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
-            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
-            title="Switch to Business & Non-Tech Roles">
-            <i class="fa-solid fa-briefcase text-[10px]"></i>
-            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
-            <span class="sm:hidden">Non-Tech</span>
-          </button>
+        <!-- Unified Platform Badge -->
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50/80 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 text-[11px] font-bold shrink-0">
+          <i class="fa-solid fa-layer-group text-blue-500 text-[10px]"></i>
+          <span>Tech &amp; Business</span>
         </div>
 
         <a href="/saved-jobs"
@@ -290,20 +279,18 @@
         <div
           class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="hero-status-pill-text">18,022+ Active Roles Across 19+ Platforms • Sub-50ms Search</span>
+          <span id="hero-status-pill-text">26,768+ Active Tech &amp; Business Roles Across 19+ Platforms • Sub-50ms Search</span>
         </div>
 
         <!-- Title -->
         <h1 id="hero-title"
           class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
           Find Your Next <span
-            class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp;
-            IT Role</span>
+            class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; Business Role</span>
         </h1>
         <p id="hero-subtitle"
           class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
-          Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds. Built-in skill
-          matching and instant AI application tools.
+          Aggregating 26,768+ verified roles across Engineering, AI, Product, Sales, Marketing, HR, Finance, Operations, and Customer Success worldwide.
         </p>
 
         <!-- Unified Search Console -->
@@ -311,7 +298,7 @@
           <div class="flex items-center flex-1 px-3">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
             <input type="search" name="q" id="hero-query" class="search-input-field w-full"
-              placeholder="Job title, tech stack, or company name..." value="" autocomplete="off"
+              placeholder="Job title (e.g. Software Engineer, Product Manager, Account Executive, Marketing)..." value="" autocomplete="off"
               aria-label="Job title or keywords" />
           </div>
 
@@ -346,11 +333,11 @@
         <!-- Hero Stats -->
         <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">19,520</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">26,768</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">2,625</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">3,208</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
           </div>
           <div class="hero-stat-card">
@@ -358,7 +345,7 @@
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">15</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">19</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
           </div>
         </div>
@@ -7212,95 +7199,72 @@
       }
       initCategoryPills();
 
-      // Reactive Domain UI Adapter (Tech IT vs Business Non-Tech)
-      function adaptDomainUI(domain) {
-        domain = domain || (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
-        const isTech = (domain === 'tech');
-
+      // Unified Platform UI Adapter (Tech & Business Combined)
+      function adaptDomainUI() {
         const heroTitle = document.getElementById('hero-title');
         if (heroTitle) {
-          heroTitle.innerHTML = isTech
-            ? 'Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; IT Role</span>'
-            : 'Find Your Next <span class="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-300 bg-clip-text text-transparent">Business &amp; Non-Tech Role</span>';
+          heroTitle.innerHTML = 'Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; Business Role</span>';
         }
 
         const heroSubtitle = document.getElementById('hero-subtitle');
         if (heroSubtitle) {
-          heroSubtitle.textContent = isTech
-            ? 'Aggregating verified software engineering, AI/ML, cloud, DevOps, and technical roles worldwide.'
-            : 'Aggregating verified sales, marketing, HR, corporate finance, operations, customer success, and leadership roles worldwide.';
+          heroSubtitle.textContent = 'Aggregating 26,768+ verified roles across Engineering, AI, Product, Sales, Marketing, HR, Finance, Operations, and Customer Success worldwide.';
         }
 
         const heroQuery = document.getElementById('hero-query');
         if (heroQuery) {
-          heroQuery.placeholder = isTech
-            ? 'Job title, tech stack (e.g. Senior Backend Engineer, React, Go, PyTorch)...'
-            : 'Job title, domain skills (e.g. Account Executive, Product Marketing, Talent Acquisition, FP&A)...';
+          heroQuery.placeholder = 'Job title (e.g. Software Engineer, Product Manager, Account Executive, Marketing)...';
         }
 
         const statTotalJobs = document.getElementById('stat-total-jobs');
-        if (statTotalJobs) {
-          statTotalJobs.textContent = isTech ? '18,022' : '8,746';
-        }
+        if (statTotalJobs) statTotalJobs.textContent = '26,768';
+
+        const statCompanies = document.getElementById('stat-companies');
+        if (statCompanies) statCompanies.textContent = '3,208';
+
+        const statFeeds = document.getElementById('stat-job-feeds');
+        if (statFeeds) statFeeds.textContent = '19';
+
+        const statCategories = document.getElementById('stat-categories');
+        if (statCategories) statCategories.textContent = '19';
 
         const statTotalPill = document.getElementById('hero-status-pill-text');
         if (statTotalPill) {
-          statTotalPill.textContent = isTech
-            ? '18,022+ Active Tech Roles Across 19+ Platforms • Sub-50ms Search'
-            : '8,746+ Active Business & Non-Tech Roles Across 19+ Platforms • Sub-50ms Search';
+          statTotalPill.textContent = '26,768+ Active Tech & Business Roles Across 19+ Platforms • Sub-50ms Search';
         }
 
         const categoryContainer = document.getElementById('category-pills-bar');
         if (categoryContainer) {
-          if (isTech) {
-            categoryContainer.innerHTML = `
-            <button type="button" class="category-pill active" data-cat="" aria-label="All Tech Jobs">
-              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Tech</span>
+          categoryContainer.innerHTML = `
+            <button type="button" class="category-pill active" data-cat="" aria-label="All Roles">
+              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Opportunities</span>
             </button>
             <button type="button" class="category-pill" data-cat="ai-ml">
               <i class="fa-solid fa-brain text-xs text-purple-500"></i> <span>AI &amp; ML</span>
             </button>
-            <button type="button" class="category-pill" data-cat="fullstack">
-              <i class="fa-solid fa-layer-group text-xs text-indigo-500"></i> <span>Fullstack</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="cloud-devops">
-              <i class="fa-solid fa-cloud text-xs text-sky-500"></i> <span>Cloud &amp; DevOps</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="backend">
-              <i class="fa-solid fa-server text-xs text-blue-500"></i> <span>Backend</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="frontend">
-              <i class="fa-solid fa-desktop text-xs text-cyan-500"></i> <span>Frontend</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="cybersecurity">
-              <i class="fa-solid fa-shield-halved text-xs text-emerald-500"></i> <span>Cybersecurity</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="mobile">
-              <i class="fa-solid fa-mobile-screen text-xs text-amber-500"></i> <span>Mobile Apps</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="product-tech">
-              <i class="fa-solid fa-compass text-xs text-rose-500"></i> <span>Product</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="qa-testing">
-              <i class="fa-solid fa-vial-circle-check text-xs text-teal-500"></i> <span>QA &amp; Testing</span>
-            </button>
-            <button type="button" class="category-pill" data-mode="remote">
-              <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
-            </button>
-          `;
-          } else {
-            categoryContainer.innerHTML = `
-            <button type="button" class="category-pill active" data-cat="" aria-label="All Non-Tech Jobs">
-              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Business</span>
+            <button type="button" class="category-pill" data-cat="engineering">
+              <i class="fa-solid fa-code text-xs text-blue-500"></i> <span>Software Engineering</span>
             </button>
             <button type="button" class="category-pill" data-cat="sales-gtm">
               <i class="fa-solid fa-handshake text-xs text-emerald-500"></i> <span>Sales &amp; GTM</span>
             </button>
+            <button type="button" class="category-pill" data-cat="product">
+              <i class="fa-solid fa-compass text-xs text-rose-500"></i> <span>Product Management</span>
+            </button>
             <button type="button" class="category-pill" data-cat="marketing-growth">
               <i class="fa-solid fa-bullhorn text-xs text-indigo-500"></i> <span>Marketing &amp; Growth</span>
             </button>
+            <button type="button" class="category-pill" data-cat="cloud-devops">
+              <i class="fa-solid fa-cloud text-xs text-sky-500"></i> <span>Cloud &amp; DevOps</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="customer-success">
+              <i class="fa-solid fa-headset text-xs text-purple-500"></i> <span>Customer Success</span>
+            </button>
             <button type="button" class="category-pill" data-cat="hr-talent">
               <i class="fa-solid fa-users text-xs text-pink-500"></i> <span>People &amp; HR</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="cybersecurity">
+              <i class="fa-solid fa-shield-halved text-xs text-emerald-500"></i> <span>Cybersecurity</span>
             </button>
             <button type="button" class="category-pill" data-cat="finance-accounting">
               <i class="fa-solid fa-calculator text-xs text-amber-500"></i> <span>Finance &amp; Accounting</span>
@@ -7308,61 +7272,42 @@
             <button type="button" class="category-pill" data-cat="operations-bizops">
               <i class="fa-solid fa-gears text-xs text-blue-500"></i> <span>Operations &amp; BizOps</span>
             </button>
-            <button type="button" class="category-pill" data-cat="customer-success">
-              <i class="fa-solid fa-headset text-xs text-purple-500"></i> <span>Customer Success</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="legal-compliance">
-              <i class="fa-solid fa-scale-balanced text-xs text-teal-500"></i> <span>Legal &amp; Compliance</span>
-            </button>
             <button type="button" class="category-pill" data-mode="remote">
               <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
             </button>
           `;
-          }
           initCategoryPills();
         }
 
         const filterCat = document.getElementById('filter-category');
         if (filterCat) {
-          if (isTech) {
-            filterCat.innerHTML = `
-            <option value="">All Categories</option>
+          filterCat.innerHTML = `
+            <option value="">All Categories (26,768)</option>
             <option value="ai-ml">AI, ML &amp; LLMs (6,360)</option>
+            <option value="sales-gtm">Sales &amp; GTM (5,015)</option>
             <option value="fullstack">Fullstack Engineering (1,455)</option>
             <option value="cloud-devops">Cloud, DevOps &amp; SRE (1,371)</option>
+            <option value="marketing-growth">Marketing &amp; Growth (1,693)</option>
             <option value="backend">Backend Engineering (912)</option>
+            <option value="customer-success">Customer Success &amp; Support (710)</option>
+            <option value="product">Product Management (603)</option>
+            <option value="hr-talent">People &amp; HR (470)</option>
             <option value="cybersecurity">Cybersecurity &amp; InfoSec (469)</option>
+            <option value="finance-accounting">Finance &amp; Accounting (315)</option>
             <option value="frontend">Frontend Engineering (291)</option>
+            <option value="legal-compliance">Legal &amp; Compliance (273)</option>
+            <option value="operations-bizops">Operations &amp; BizOps (270)</option>
+            <option value="embedded-systems">Embedded &amp; Systems (176)</option>
             <option value="mobile">Mobile Apps (165)</option>
             <option value="qa-testing">QA &amp; Testing (93)</option>
             <option value="data-engineering">Data Engineering (66)</option>
-            <option value="general-tech">General Tech &amp; IT (6,292)</option>
+            <option value="general-tech">General Tech &amp; Operations (6,292)</option>
           `;
-          } else {
-            filterCat.innerHTML = `
-            <option value="">All Categories</option>
-            <option value="sales-gtm">Sales &amp; GTM (5,015)</option>
-            <option value="marketing-growth">Marketing &amp; Growth (1,693)</option>
-            <option value="customer-success">Customer Success (710)</option>
-            <option value="hr-talent">People &amp; HR (470)</option>
-            <option value="finance-accounting">Finance &amp; Accounting (315)</option>
-            <option value="legal-compliance">Legal &amp; Compliance (273)</option>
-            <option value="operations-bizops">Operations &amp; BizOps (270)</option>
-          `;
-          }
         }
       }
 
-      // Bind domain change listener
-      if (window.hirecoDomain) {
-        window.hirecoDomain.onChange(function (domain) {
-          currentFilters.category = '';
-          currentFilters.page = 1;
-          adaptDomainUI(domain);
-          fetchJobsLive();
-        });
-        adaptDomainUI(window.hirecoDomain.get());
-      }
+      // Initialize Unified Platform UI
+      adaptDomainUI();
 
       // Quick Location Pills
       document.querySelectorAll('.location-pill').forEach(pill => {
@@ -7431,24 +7376,21 @@
 
         async function executeStaticSearch() {
           try {
-            const currentDomain = (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
-            const cacheKey = '_cached_' + currentDomain + '_jobs';
+            const cacheKey = '_cached_all_jobs';
             if (!window[cacheKey]) {
-              const dataFile = (currentDomain === 'non-tech') ? '/data/jobs_non_tech.json?v=20261117' : '/data/jobs_tech.json?v=20261117';
+              const dataFile = '/data/jobs.json?v=20261117_v5';
               const staticRes = await fetch(dataFile);
               const staticData = await staticRes.json();
               const baseJobs = staticData.jobs || [];
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
-                directPosts = directPosts.filter(d => (d.track || 'tech') === currentDomain);
               } catch (_) { }
               window[cacheKey] = [...directPosts, ...baseJobs];
             } else {
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
-                directPosts = directPosts.filter(d => (d.track || 'tech') === currentDomain);
               } catch (_) { }
               if (directPosts.length > 0) {
                 const existingIds = new Set(window[cacheKey].map(j => j.uid || j.id));
@@ -7472,7 +7414,7 @@
               page: currentFilters.page || 1,
               page_size: 50,
               candidate_skills: candidateSkills,
-              track: currentDomain
+              track: 'all'
             });
             renderJobResults(result);
           } catch (fallbackErr) {
@@ -7571,7 +7513,7 @@
         if (window.HirecoTelemetry && (currentFilters.q || currentFilters.location)) {
           window.HirecoTelemetry.trackSearch(currentFilters.q, currentFilters.location, total);
         }
-        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 18100);
+        const totalJobs = window._cached_all_jobs ? window._cached_all_jobs.length : (data.total_jobs || 26768);
         const page = data.page || currentFilters.page || 1;
         const pageSize = 50;
 
@@ -7589,7 +7531,7 @@
           if (hasActiveFilters) {
             resultsHeadingText.textContent = `${total.toLocaleString()} Matching Role${total !== 1 ? 's' : ''}`;
           } else {
-            resultsHeadingText.textContent = `${totalJobs.toLocaleString()} Active Tech Roles`;
+            resultsHeadingText.textContent = `${totalJobs.toLocaleString()} Active Tech & Business Roles`;
           }
         }
 
@@ -7617,7 +7559,7 @@
             if (userSkills) parts.push(`Matched to your skill profile`);
             resultsSubtitle.textContent = `Filtered by: ${parts.join(' • ')}`;
           } else {
-            resultsSubtitle.textContent = `Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds.`;
+            resultsSubtitle.textContent = `Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds worldwide.`;
           }
         }
 
@@ -7629,15 +7571,15 @@
 
         if (statTotal) statTotal.textContent = totalJobs.toLocaleString();
         if (statComp) {
-          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size : 2471;
+          const comps = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.company).filter(Boolean)).size : 3209;
           statComp.textContent = comps.toLocaleString();
         }
         if (statFeeds) {
-          const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 19;
+          const feeds = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.source).filter(Boolean)).size : 19;
           statFeeds.textContent = feeds.toString();
         }
         if (statCats) {
-          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
+          const cats = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.category).filter(Boolean)).size : 19;
           statCats.textContent = cats.toString();
         }
 
@@ -8623,7 +8565,7 @@
   </script>
 
   <script src="/static/js/network-messaging.js?v=20261117_v4"></script>
-  <script src="/static/js/hireco-telemetry.js"></script>
+  <script src="/static/js/hireco-telemetry.js?v=20261117_v5"></script>
 </body>
 
 </html>

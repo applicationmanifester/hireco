@@ -30,7 +30,7 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
-  <script src="/static/js/auth-sync.js?v=20261117_v3"></script>
+  <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
 </head>
 
 <body
@@ -70,23 +70,10 @@
       </nav>
 
       <div class="header-actions flex items-center gap-2.5">
-        <!-- Dual Domain Track Switcher -->
-        <div
-          class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
-          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
-            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
-            title="Switch to Tech & IT Roles">
-            <i class="fa-solid fa-code text-[10px]"></i>
-            <span class="hidden sm:inline">Tech &amp; IT</span>
-            <span class="sm:hidden">Tech</span>
-          </button>
-          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
-            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
-            title="Switch to Business & Non-Tech Roles">
-            <i class="fa-solid fa-briefcase text-[10px]"></i>
-            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
-            <span class="sm:hidden">Non-Tech</span>
-          </button>
+        <!-- Unified Tech & Business Badge -->
+        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50/80 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 text-[11px] font-bold shrink-0">
+          <i class="fa-solid fa-layer-group text-blue-500 text-[10px]"></i>
+          <span>Tech &amp; Business</span>
         </div>
 
         <a href="/saved-jobs"
@@ -138,7 +125,7 @@
       <div
         class="flex items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
         <div>
-          <div class="text-2xl font-black text-blue-600 dark:text-blue-400" id="stat-companies-count">3,209</div>
+          <div class="text-2xl font-black text-blue-600 dark:text-blue-400" id="stat-companies-count">3,208</div>
           <div class="text-xs text-slate-500 uppercase font-semibold tracking-wider">Companies</div>
         </div>
         <div class="h-8 w-px bg-slate-200 dark:bg-slate-800"></div>
@@ -482,7 +469,7 @@
     async function loadCompanies() {
       try {
         const currentDomain = (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
-        const dataFile = (currentDomain === 'non-tech') ? '/data/jobs_non_tech.json?v=20261117' : '/data/jobs_tech.json?v=20261117';
+        const dataFile = '/data/jobs.json?v=20261117_v5';
         let jobs = [];
         try {
           const res = await fetch(dataFile);
@@ -490,7 +477,7 @@
           jobs = data.jobs || data || [];
         } catch (_) {
           const direct = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
-          jobs = direct.filter(d => (d.track || 'tech') === currentDomain);
+          jobs = direct;
         }
 
         // Group jobs by company name (using prototype-safe map)

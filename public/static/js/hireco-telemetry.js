@@ -140,5 +140,4 @@
       sendEvent(type, data);
     }
   };
-  };
 })();
