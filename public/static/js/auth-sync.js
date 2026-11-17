@@ -76,6 +76,27 @@
         }
       }
 
+      // Purge Employer Demo Job Postings (Senior Full Stack, AI/ML, Hireco Core Team)
+      const rawDirect = localStorage.getItem('hireco_direct_posts');
+      if (rawDirect) {
+        try {
+          const direct = JSON.parse(rawDirect);
+          if (Array.isArray(direct)) {
+            const cleanDirect = direct.filter(function (j) {
+              if (!j) return false;
+              const id = String(j.id || j.uid || '');
+              const comp = String(j.company || '').toLowerCase();
+              if (id.startsWith('emp-post-') || id === '1' || id === '2') return false;
+              if (comp.includes('hireco core team')) return false;
+              return true;
+            });
+            if (cleanDirect.length !== direct.length) {
+              localStorage.setItem('hireco_direct_posts', JSON.stringify(cleanDirect));
+            }
+          }
+        } catch (_) {}
+      }
+
       // Purge Demo Direct Messages
       const rawMsgs = localStorage.getItem('hireco_direct_messages');
       if (rawMsgs) {
