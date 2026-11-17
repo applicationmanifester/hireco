@@ -470,6 +470,29 @@
     };
   }
 
+  function parseSalaryNumber(salaryStr, pick = 'high') {
+    if (!salaryStr) return 0;
+    const s = String(salaryStr).toLowerCase();
+    const isHourly = s.includes('/ hour') || s.includes('/ hr') || s.includes('/hr') || s.includes('/hourly') || s.includes('per hour') || s.includes('/h');
+    const cleaned = s.replace(/[^0-9.\-]/g, ' ');
+    const parts = cleaned.split(/\s+/).filter(Boolean);
+    const nums = [];
+    for (const p of parts) {
+      const n = parseFloat(p);
+      if (!isNaN(n) && n > 0) nums.push(n);
+    }
+    if (!nums.length) return 0;
+    let val = (pick === 'high') ? Math.max(...nums) : Math.min(...nums);
+    if (isHourly && val < 1000) {
+      val = val * 2080;
+    } else if (s.includes('k') && val < 1000) {
+      val = val * 1000;
+    } else if (s.includes('lpa') || s.includes('lakh')) {
+      val = val * 1200;
+    }
+    return val;
+  }
+
   // Unified Filter, Search, Rank and Facet Dispatcher
   function filterAndRank(allJobs, options = {}) {
     if (!Array.isArray(allJobs) || allJobs.length === 0) {
@@ -636,13 +659,29 @@
         if (fb !== fa) return fb - fa;
         return (b._relevance_raw || 0) - (a._relevance_raw || 0);
       });
-    } else if (sort === 'newest') {
+    } else if (sort === 'date' || sort === 'newest') {
       matchedJobs.sort((a, b) => {
         const da = parseDaysAgo(a.posted_date);
         const db = parseDaysAgo(b.posted_date);
         const ageA = da !== null ? da : 9999;
         const ageB = db !== null ? db : 9999;
         return ageA - ageB;
+      });
+    } else if (sort === 'salary-high') {
+      matchedJobs.sort((a, b) => {
+        const sa = parseSalaryNumber(a.salary, 'high');
+        const sb = parseSalaryNumber(b.salary, 'high');
+        if (sb !== sa) return sb - sa;
+        return (b._relevance_raw || 0) - (a._relevance_raw || 0);
+      });
+    } else if (sort === 'salary-low') {
+      matchedJobs.sort((a, b) => {
+        const sa = parseSalaryNumber(a.salary, 'low');
+        const sb = parseSalaryNumber(b.salary, 'low');
+        if (sa <= 0 && sb > 0) return 1;
+        if (sb <= 0 && sa > 0) return -1;
+        if (sa !== sb) return sa - sb;
+        return (b._relevance_raw || 0) - (a._relevance_raw || 0);
       });
     } else if (sort === 'company') {
       matchedJobs.sort((a, b) => String(a.company || '').localeCompare(String(b.company || '')));
