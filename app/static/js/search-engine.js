@@ -570,6 +570,8 @@
             matchesCat = (jCat === 'cybersecurity');
           } else if (cat === 'cloud' || cat === 'devops' || cat === 'sre') {
             matchesCat = (jCat === 'cloud-devops');
+          } else if (cat === 'product' || cat === 'product-tech' || cat === 'pm') {
+            matchesCat = (jCat === 'product' || jCat === 'product-tech' || (job.title && job.title.toLowerCase().includes('product manager')));
           }
         }
         if (!matchesCat) continue;
