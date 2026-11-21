@@ -194,8 +194,9 @@
     const host = window.location.host;
     // Resolve user id from localStorage or demo fallback
     const storedUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-    currentUserId = (storedUser && !storedUser.is_guest && storedUser.id) ? storedUser.id : 1;
-    currentUserName = (storedUser && storedUser.full_name) ? storedUser.full_name : 'Demo User';
+    const isAuthed = storedUser && !storedUser.is_guest && storedUser.provider !== 'guest' && (storedUser.email || storedUser.uid || storedUser.id);
+    currentUserId = isAuthed ? (storedUser.id || storedUser.uid || storedUser.email || 1) : 1;
+    currentUserName = (storedUser && (storedUser.full_name || storedUser.name)) ? (storedUser.full_name || storedUser.name) : 'Demo User';
 
     const wsUrl = `${protocol}//${host}/api/ws/messages?user_id=${currentUserId}&user_name=${encodeURIComponent(currentUserName)}`;
     ws = new WebSocket(wsUrl);
@@ -599,7 +600,8 @@
   // Initialize
   document.addEventListener('DOMContentLoaded', () => {
     const storedUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-    if (!storedUser || storedUser.is_guest) {
+    const isAuthed = storedUser && !storedUser.is_guest && storedUser.provider !== 'guest' && (storedUser.email || storedUser.uid || storedUser.id);
+    if (!isAuthed) {
       showGuestView();
     } else {
       showAppView();

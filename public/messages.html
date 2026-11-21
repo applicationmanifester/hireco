@@ -330,7 +330,7 @@
     let selectedPartnerName = null;
     let conversations = [];
     let allMembers = [
-      { id: 'usr_101', name: 'Priya Sharma', title: 'Senior Talent Acquisition Lead at Razorpay', avatar: 'PS', connected: true },
+      { id: 'usr_101', name: 'Aarav Sen', title: 'Senior Talent Acquisition Lead at Razorpay', avatar: 'AS', connected: true },
       { id: 'usr_102', name: 'Arjun Mehta', title: 'VP of Engineering at Swiggy', avatar: 'AM', connected: true },
       { id: 'usr_103', name: 'Rohan Verma', title: 'Staff Cloud Architect at AWS', avatar: 'RV', connected: false },
       { id: 'usr_104', name: 'Sneha Patel', title: 'Lead Product Designer at Flipkart', avatar: 'SP', connected: false },
@@ -339,8 +339,16 @@
 
     function getActiveUser() {
       try {
-        const u = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-        return u;
+        if (window.HirecoAuth && typeof window.HirecoAuth.getUser === 'function') {
+          const authUser = window.HirecoAuth.getUser();
+          if (authUser) return authUser;
+        }
+        const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+        if (!user) return null;
+        if (user.is_guest === true || user.provider === 'guest') return null;
+        const email = String(user.email || '').toLowerCase().trim();
+        if (!email || email.endsWith('@hireco.internal') || email.includes('guest')) return null;
+        return user;
       } catch (_) {
         return null;
       }
@@ -348,15 +356,20 @@
 
     function initUser() {
       const user = getActiveUser();
-      if (user && !user.is_guest && user.id) {
-        currentUserId = String(user.id);
-        currentUserName = user.full_name || user.name || 'User';
-        showAppView();
-      } else if (user && user.is_guest) {
-        currentUserId = 'guest_user';
-        currentUserName = user.name || 'Guest User';
+      if (user) {
+        currentUserId = String(user.id || user.uid || user.oauth_id || user.email || 'user');
+        currentUserName = user.full_name || user.name || (user.email ? user.email.split('@')[0] : 'Member');
         showAppView();
       } else {
+        try {
+          const raw = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+          if (raw && (raw.is_guest || raw.provider === 'guest')) {
+            currentUserId = 'guest_user';
+            currentUserName = raw.name || raw.full_name || 'Guest Explorer';
+            showAppView();
+            return;
+          }
+        } catch (_) {}
         showGuestView();
       }
     }
@@ -392,7 +405,7 @@
           conversations = [
             {
               partner_id: 'usr_101',
-              partner_name: 'Priya Sharma',
+              partner_name: 'Aarav Sen',
               title: 'Senior Talent Acquisition Lead at Razorpay',
               last_message: 'Hi! We reviewed your profile for the Staff Platform role. Are you available for a brief sync tomorrow?',
               timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
@@ -669,7 +682,17 @@
         .replace(/"/g, '&quot;');
     }
 
-    document.addEventListener('DOMContentLoaded', initUser);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initUser);
+    } else {
+      initUser();
+    }
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'hireco_user' || e.key === 'hireco_user_profiles') {
+        initUser();
+      }
+    });
+    window.addEventListener('hireco:auth-changed', initUser);
   </script>
 </body>
 </html>
