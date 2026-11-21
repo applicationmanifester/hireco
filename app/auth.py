@@ -147,6 +147,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
             "full_name": user["full_name"],
             "role": user["role"],
             "is_active": bool(user["is_active"]),
+            "created_at": user.get("created_at", ""),
         }
 
 
@@ -159,10 +160,11 @@ def register(user_in: UserCreate):
                 detail="Email already registered",
             )
         hashed = get_password_hash(user_in.password)
+        now = datetime.now(timezone.utc).isoformat()
         cur = conn.execute(
-            "INSERT INTO users (email, password_hash, full_name, role, is_active) "
-            "VALUES (?, ?, ?, ?, ?)",
-            (user_in.email, hashed, user_in.full_name or "", "jobseeker", 1),
+            "INSERT INTO users (email, password_hash, full_name, role, is_active, created_at, updated_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (user_in.email, hashed, user_in.full_name or "", "jobseeker", 1, now, now),
         )
         conn.commit()
         user = get_user_by_id(conn, cur.lastrowid)
@@ -172,6 +174,7 @@ def register(user_in: UserCreate):
             "full_name": user["full_name"],
             "role": user["role"],
             "is_active": bool(user["is_active"]),
+            "created_at": user.get("created_at", ""),
         }
 
 
@@ -203,4 +206,13 @@ def read_users_me(current_user: dict = Depends(get_current_user)):
         "full_name": current_user["full_name"],
         "role": current_user["role"],
         "is_active": current_user["is_active"],
+        "created_at": current_user.get("created_at", ""),
     }
+
+
+@router.post("/logout")
+def logout():
+    """Client-side logout endpoint. Tokens are stateless JWTs; the frontend
+    clears its stored credentials. Present so the frontend's
+    POST /api/auth/logout returns 200 instead of 404."""
+    return {"success": True, "message": "Logged out"}

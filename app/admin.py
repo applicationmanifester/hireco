@@ -18,9 +18,12 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["admin-telemetry"])
 
-_DB_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "hireco.db",
+# Use the SAME database path the app uses (honors HIRECO_DB_PATH) so admin
+# telemetry tables/queries never diverge from the core schema. This prevents
+# "no such table: users" when admin runs against a different/empty DB file.
+_DB_PATH = os.environ.get(
+    "HIRECO_DB_PATH",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "hireco.db"),
 )
 
 
@@ -34,8 +37,40 @@ def _db_conn():
         conn.close()
 
 
+def _ensure_analytics_columns(conn):
+    """Idempotently guarantee analytics_events has every column telemetry writes.
+
+    `analytics_events` is also declared in app.db's schema; whichever creator runs
+    first wins (CREATE TABLE IF NOT EXISTS won't add columns to an existing table).
+    On a DB where the older/stub version was created first, `payload_json` (and
+    friends) are missing and telemetry ingestion crashes with
+    'no such column: payload_json'. This fixes that for any DB.
+    """
+    existing = {row[1] for row in conn.execute("PRAGMA table_info(analytics_events)").fetchall()}
+    required = {
+        "event_type": "TEXT NOT NULL DEFAULT ''",
+        "user_id": "INTEGER DEFAULT NULL",
+        "session_id": "TEXT NOT NULL DEFAULT ''",
+        "payload_json": "TEXT NOT NULL DEFAULT ''",
+        "ip_hash": "TEXT NOT NULL DEFAULT ''",
+        "user_agent": "TEXT DEFAULT ''",
+        "created_at": "TEXT NOT NULL DEFAULT ''",
+    }
+    for col, decl in required.items():
+        if col not in existing:
+            conn.execute(f"ALTER TABLE analytics_events ADD COLUMN {col} {decl}")
+
+
 def init_admin_tables():
     """Initializes tables for telemetry, daily analytics rollups, and audit trails."""
+    # Guarantee the CORE schema (users, jobs, ...) exists in this DB first, so the
+    # admin endpoints never hit "no such table: users" when they run before/without
+    # the app lifespan having initialized the core DB (e.g. under bare TestClient).
+    try:
+        from app import db as _core_db
+        _core_db.init_db()
+    except Exception as _exc:
+        logger.warning("core DB init from admin skipped: %s", _exc)
     with _db_conn() as conn:
         conn.executescript(
             """
@@ -89,6 +124,7 @@ CREATE INDEX IF NOT EXISTS idx_events_type_time ON analytics_events(event_type, 
 CREATE INDEX IF NOT EXISTS idx_search_freq ON analytics_search_queries(times_searched DESC);
             """
         )
+        _ensure_analytics_columns(conn)
         conn.commit()
     logger.info("Hireco Admin & Telemetry tables initialized at %s", _DB_PATH)
 

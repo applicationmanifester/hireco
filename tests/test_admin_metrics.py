@@ -54,6 +54,11 @@ def test_admin_metrics_timeseries():
 
 
 def test_admin_search_insights():
+    # Seed a search event so the intelligence table is non-empty on a cold DB.
+    client.post("/api/telemetry/event", json={
+        "event_type": "search", "session_id": "test_session_123",
+        "query": "python backend", "location": "Bangalore", "results_count": 7
+    })
     resp = client.get("/api/admin/metrics/search-insights?limit=5", headers={"X-User-Id": "1"})
     assert resp.status_code == 200
     data = resp.json()
@@ -75,6 +80,10 @@ def test_admin_providers_breakdown():
 
 
 def test_admin_users_list_and_role_management():
+    # Ensure at least one user exists so the list is non-empty on a cold DB.
+    client.post("/api/auth/register", json={
+        "email": "admin_metrics_user@example.com", "password": "Passw0rd!", "full_name": "Admin Metrics User"
+    })
     # 1. Fetch user list
     resp = client.get("/api/admin/users?limit=10", headers={"X-User-Id": "1"})
     assert resp.status_code == 200
