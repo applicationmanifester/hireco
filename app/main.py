@@ -619,7 +619,7 @@ app.add_middleware(
     exempt_paths={
         "/health", "/api/health", "/api/sources", "/api/auth/login",
         "/api/auth/register", "/api/auth/google-login", "/api/auth/apple-login",
-        "/api/auth/guest-login", "/api/auth/me", "/static/", "/favicon.ico",
+        "/api/auth/guest-login", "/api/auth/me", "/api/auth/logout", "/static/", "/favicon.ico",
         "/manifest.json", "/api/ingest/status", "/api/ingest/run",
         "/api/telemetry", "/api/admin/", "/api/post-job",
         "/api/save-job", "/api/unsave-job", "/api/track-job",
@@ -685,6 +685,10 @@ async def security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+
+    # Service Worker is served from /static/ but must claim scope "/".
+    if request.url.path.endswith("/sw.js"):
+        response.headers["Service-Worker-Allowed"] = "/"
     
     # Only set HSTS on HTTPS
     if request.url.scheme == "https":

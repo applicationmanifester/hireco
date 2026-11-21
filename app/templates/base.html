@@ -3,6 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <!-- Signed CSRF token for AJAX/form double-submit (populated by CSRFMiddleware) -->
+  <meta name="csrf-token" content="{{ request.state.csrf_token|default('') }}" />
+  <script>
+    /* Auto-attach the CSRF token to every same-origin mutating request so the
+       CSRFMiddleware's signed-token check passes for the endpoints that are not
+       exempt. Runs before page scripts to wrap window.fetch globally. */
+    (function () {
+      if (typeof window.fetch !== 'function') { return; }
+      function getCsrf() {
+        var m = document.querySelector('meta[name="csrf-token"]');
+        return (m && m.getAttribute('content')) || '';
+      }
+      var origFetch = window.fetch;
+      window.fetch = function (input, init) {
+        try {
+          init = init || {};
+          var method = (init.method || 'GET').toUpperCase();
+          var url = (typeof input === 'string') ? input : (input && input.url) || '';
+          var sameOrigin = !/^https?:\/\//i.test(url) || url.indexOf(window.location.origin) === 0;
+          if (sameOrigin && method !== 'GET' && method !== 'HEAD') {
+            init.headers = init.headers || {};
+            if (typeof Headers !== 'undefined' && init.headers instanceof Headers) {
+              if (!init.headers.get('X-CSRF-Token') && getCsrf()) { init.headers.set('X-CSRF-Token', getCsrf()); }
+            } else {
+              var has = false, k;
+              for (k in init.headers) { if (k.toLowerCase() === 'x-csrf-token') { has = true; break; } }
+              if (!has && getCsrf()) { init.headers['X-CSRF-Token'] = getCsrf(); }
+            }
+          }
+        } catch (e) { /* never block a request because of CSRF helper */ }
+        return origFetch.call(this, input, init);
+      };
+    })();
+  </script>
   <title>{% block title %}Hireco – Find Your Next Opportunity{% endblock %}</title>
   <meta name="description" content="{% block description %}Hireco brings together live jobs from top career sites, ATS platforms and job boards — with skill-fit scoring, salary insights and instant application tools.{% endblock %}" />
 

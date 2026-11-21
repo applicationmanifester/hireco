@@ -110,8 +110,10 @@ class CSRFMiddleware(BaseHTTPMiddleware):
                 token = self._generate_token()
                 signed_token = self._sign_token(token)
         
-        # Add token to request state for templates
-        request.state.csrf_token = token
+        # Add token to request state for templates.
+        # Expose the SIGNED token: it is what the server verifies, so the value
+        # handed to templates/AJAX must be verifiable (the unsigned value fails).
+        request.state.csrf_token = signed_token
         request.state.csrf_header_name = self.header_name
         
         # Check CSRF on non-exempt requests
@@ -162,8 +164,8 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             
             response.headers["Set-Cookie"] = "; ".join(cookie_parts)
         
-        # Add CSRF token to response headers for AJAX
-        response.headers["X-CSRF-Token"] = token
+        # Add CSRF token to response headers for AJAX (signed, so it round-trips)
+        response.headers["X-CSRF-Token"] = signed_token
         
         return response
 

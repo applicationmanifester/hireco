@@ -12,12 +12,12 @@
 {% set experience_max = job.experience_max|default(0) %}
 {# skills may be a comma-separated string from the scrapers or a list from the DB #}
 {% set raw_skills = job.skills|default([]) %}
-{% set skills = (raw_skills.split(',') | map('trim') | select('ne', '') | list) if raw_skills is string else (raw_skills or []) %}
+{% set skills = (raw_skills.split(',') | map('trim') | select('ne', '') | list) if raw_skills is string else (raw_skills | list if raw_skills else []) %}
 {% set description = job.description|default('') %}
 {% set company_logo = job.company_logo|default('') %}
 {% set company_size = job.company_size|default('') %}
 {% set company_website = job.company_website|default('') %}
-{% set benefits = job.benefits|default([]) %}
+{% set benefits = (job.benefits | list) if job.benefits else [] %}
 {% set posted_ago = job.posted_ago|default('') %}
 {% set application_count = job.application_count|default(0) %}
 {% set response_rate = job.response_rate|default(0) %}

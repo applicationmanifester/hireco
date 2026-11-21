@@ -16,6 +16,7 @@ from urllib.parse import urlencode as _urlencode
 from app.utils.salary import parse_salary_number
 from app.scrapers.aggregator import SENIORITY_LEVELS, SENIORITY_LABELS
 from app.db import _LOCK
+from app.utils.salary import parse_salary
 
 # Import shared state lazily to avoid circular imports
 # These will be set by init_app()
@@ -63,6 +64,8 @@ def _init_shared_state(main_module):
     templates = main_module.templates
     if templates is not None and hasattr(templates, "env"):
         templates.env.globals["page_url"] = page_url
+        # Register pagination helper used by feed.html
+        templates.env.filters["urlencode_without"] = _urlencode_without
     POSTED_JOBS = main_module.POSTED_JOBS
     SAVED_JOBS = main_module.SAVED_JOBS
     JOB_CACHE = main_module.JOB_CACHE
@@ -276,6 +279,7 @@ def feed_page(
     job_type: Optional[str] = Query(None),
     sort: Optional[str] = Query(None),
     tab: Optional[str] = Query(None),
+    page: int = Query(1),
 ):
     with _POSTED_JOBS_LOCK:
         posted = list(POSTED_JOBS)
@@ -312,9 +316,20 @@ def feed_page(
         j.get("company", "").lower() if sort == "company" else ""
     ), reverse=(sort in ("newest", "salary_desc")))
 
+    # Pagination — feed.html template reads current_page / total_pages / total_filtered
+    per_page = 12
+    total_filtered = len(filtered)
+    total_pages = max(1, (total_filtered + per_page - 1) // per_page)
+    current_page = max(1, min(page, total_pages))
+    paginated_jobs = filtered[(current_page - 1) * per_page: current_page * per_page]
+
     return templates.TemplateResponse(request, "feed.html", {
         "request": request,
-        "jobs": filtered,
+        "jobs": paginated_jobs,
+        "current_page": current_page,
+        "total_pages": total_pages,
+        "total_filtered": total_filtered,
+        "page": current_page,
         "total_posts": len(posted),
         "verified_count": verified_count,
         "remote_count": remote_count,
@@ -677,6 +692,11 @@ def init_app(app):
 # ---------------------------------------------------------------------------
 # Pagination helper — preserves all query params while switching pages
 # ---------------------------------------------------------------------------
+
+def _urlencode_without(query_params, drop_key):
+    """Re-encode query params excluding one key (used for pagination links)."""
+    return _urlencode([(k, v) for k, v in query_params.multi_items() if k != drop_key])
+
 
 def page_url(request: Request, page: int) -> str:
     """Build '?...&page=N' keeping current filters (replaces the fragile
