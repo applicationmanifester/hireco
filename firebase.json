@@ -40,6 +40,10 @@
         "destination": "/tracker.html"
       },
       {
+        "source": "/messages",
+        "destination": "/messages.html"
+      },
+      {
         "source": "/profile",
         "destination": "/profile.html"
       },
