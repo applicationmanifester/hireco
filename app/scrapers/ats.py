@@ -8,6 +8,7 @@ parallel; dead slugs are skipped silently.
     Greenhouse  https://boards-api.greenhouse.io/v1/boards/{slug}/jobs
     Lever       https://api.lever.co/v0/postings/{slug}?mode=json
 """
+import os
 from typing import Any, Dict, List
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -25,35 +26,61 @@ GREENHOUSE_SLUGS = [
     "affirm", "airbnb", "airtable", "algolia", "anthropic", "asana",
     "attentive", "automattic", "bitwarden", "blend", "box", "braze",
     "brex", "carta", "chainalysis", "checkr", "chime", "cloudflare",
-    "cockroachlabs", "coinbase", "coursera", "crowdstrike", "databricks", "datadog",
+    "cockroachlabs", "coinbase", "confluent", "coursera", "crowdstrike", "databricks", "datadog",
     "dbt", "discord", "doordash", "doximity", "dremio", "duolingo",
     "elastic", "epicgames", "figma", "fivetran", "flexport", "gemini",
-    "gitlab", "glossier", "gusto", "hootsuite", "instacart", "intercom",
+    "gitlab", "glossier", "gusto", "hashicorp", "hootsuite", "instacart", "intercom",
     "klaviyo", "lattice", "launchdarkly", "lyft", "mattermost", "mixpanel",
     "modernhealth", "mongodb", "neo4j", "netlify", "nextdoor", "notion",
     "okta", "pagerduty", "palantir", "pinterest", "plaid", "postman",
     "purestorage", "qualtrics", "ramp", "reddit", "retool", "ripple",
     "robinhood", "roblox", "rubrik", "samsara", "scaleai", "seatgeek",
-    "snyk", "splunk", "squarespace", "starburst", "stitchfix", "stripe",
-    "sumologic", "tanium", "tripadvisor", "twilio", "typeform", "upwork",
+    "shopify", "slack", "snyk", "snowflake", "splunk", "squarespace",
+    "stripe", "sumologic", "tanium", "tripadvisor", "twilio", "typeform", "uber",
     "vercel", "verkada", "warp", "webflow", "workato", "ziprecruiter",
     "zoominfo",
+    # Additional fast-growing tech & global companies
+    "amplitude", "angellist", "benchling", "canva", "capchase", "cerebras",
+    "clickup", "crunchbase", "datadoghq", "docker", "eventbrite",
+    "freshworks", "github", "gong", "grafana", "grammarly", "headspace",
+    "huggingface", "humane", "ironclad", "kraken", "linear", "logitech",
+    "mapbox", "mural", "n26", "nerdwallet", "newrelic", "nutanix",
+    "openrouter", "optimizely", "paddle", "patreon", "persona", "pipedrive",
+    "pleo", "qualys", "recharge", "redhat", "remote", "revolut",
+    "segment", "semrush", "sendbird", "shift", "simplisafe", "sketch",
+    "skydio", "sonos", "sorare", "sofi", "stackadapt", "superhuman",
+    "surveymonkey", "thoughtspot", "toast", "udemy", "unity3d", "upwork",
+    "venmo", "vimeo", "wealthfront", "wise", "ycombinator", "yext",
+    "zapier", "zendesk", "zocdoc", "zynga", "monzo", "deliveroo", "klarna",
+    "checkout", "deepl", "strava", "alltrails", "whoop", "peloton",
+    "roku", "opendoor", "compass", "redfin", "zillow", "clari", "drift",
+    "dialpad", "aircall", "supermetrics"
 ]
 LEVER_SLUGS = [
-    "affirm", "atlassian", "binance", "kinsta", "kraken", "loom",
-    "outreach", "replit", "spotify",
+    "affirm", "atlassian", "binance", "cred", "kinsta", "kraken", "loom",
+    "meesho", "outreach", "paytm", "replit", "spotify",
+    # Additional Lever employers
+    "auth0", "clearbit", "coupa", "fullstory", "invision", "liferay",
+    "marqeta", "medallia", "mux", "quora", "scribd", "twitch",
+    "udacity", "wealthsimple", "wpengine", "zeplin", "zoox", "postscript",
+    "podium", "handshake", "carta", "dremio", "sourcegraph"
 ]
 ASHBY_SLUGS = [
     "baseten", "braintrust", "browserbase", "cartesia", "character", "cohere",
     "cursor", "deepgram", "elevenlabs", "firecrawl", "hyperbolic", "inngest",
     "langchain", "linear", "livekit", "midjourney", "mintlify", "modal",
-    "neon", "openai", "perplexity", "pinecone", "poolside", "posthog",
+    "neon", "notion", "openai", "perplexity", "pinecone", "poolside", "posthog",
     "railway", "replit", "resend", "runway", "sentry", "supabase",
     "synthesia", "unstructured", "vanta",
+    # Additional AI & High-growth tech employers on Ashby
+    "agentops", "airplane", "anysphere", "axiom", "calcom", "convex",
+    "crawlee", "daily", "fal", "langfuse", "mem0", "mistral", "n8n",
+    "pydantic", "together", "tldraw", "triggerdev", "unkey", "v0",
+    "groq", "scale", "llamaindex", "magic", "cursor-ai"
 ]
 
 _BOARD_TIMEOUT = 10
-_MAX_PER_COMPANY = 200
+_MAX_PER_COMPANY = int(os.environ.get("MAX_PER_COMPANY", "1000000"))  # no effective cap
 
 
 class ATSScraper(_BoardBase):
@@ -63,7 +90,7 @@ class ATSScraper(_BoardBase):
                work_mode: str = "", category: str = "", limit: int = 20,
                page: int = 1, per_page: int = 20) -> List[Dict[str, Any]]:
         tokens = self._query_tokens(query)
-        cap = min(15000, max(limit, 1000))
+        cap = max(limit, 1000)
 
         def fetch():
             tasks = ([("greenhouse", s) for s in GREENHOUSE_SLUGS]

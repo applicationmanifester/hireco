@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Any
+import os
 import requests
 import re
 import hashlib
@@ -24,14 +25,47 @@ logger = logging.getLogger(__name__)
 class BaseScraper(ABC):
     source_name = "base"
 
+    # Pool of realistic, up-to-date User-Agent strings for rotation.
+    _UA_POOL = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:125.0) Gecko/20100101 Firefox/125.0",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15",
+    ]
+
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-                          "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "User-Agent": random.choice(self._UA_POOL),
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
+            "Accept-Encoding": "gzip, deflate, br",
+            "DNT": "1",
+            "Connection": "keep-alive",
+            "Upgrade-Insecure-Requests": "1",
         })
+        # Optional rotating proxy: set PROXY_URL or HTTP_PROXY/HTTPS_PROXY env vars.
+        proxy = None
+        try:
+            from app.config import settings
+            proxy = getattr(settings, "PROXY_URL", None)
+        except Exception:
+            proxy = None
+        proxy = (proxy
+                 or os.environ.get("PROXY_URL")
+                 or os.environ.get("HTTPS_PROXY")
+                 or os.environ.get("HTTP_PROXY"))
+        # Fall back to the free proxy pool if no explicit proxy is configured.
+        if not proxy:
+            try:
+                from app.scrapers.proxy_pool import get_proxy
+                proxy = get_proxy()
+            except Exception:
+                proxy = None
+        if proxy:
+            self.session.proxies.update({"http": proxy, "https": proxy})
+            logger.debug("%s: using proxy %s", self.source_name, proxy)
         # Rate limiting
         self._last_request_time = 0
         self._min_interval = 1.0  # seconds between requests
@@ -43,11 +77,18 @@ class BaseScraper(ABC):
             time.sleep(self._min_interval - elapsed + random.uniform(0, 0.3))
         self._last_request_time = time.time()
 
+    def _rotate_ua(self):
+        try:
+            self.session.headers["User-Agent"] = random.choice(self._UA_POOL)
+        except Exception:
+            pass
+
     def fetch(self, url: str, max_retries: int = 3) -> BeautifulSoup:
-        """Fetch with exponential backoff and jitter."""
+        """Fetch with exponential backoff, jitter and UA rotation."""
         for attempt in range(max_retries):
             try:
                 self._rate_limit()
+                self._rotate_ua()
                 resp = self.session.get(url, timeout=15)
                 resp.raise_for_status()
                 return BeautifulSoup(resp.text, "lxml")

@@ -30,7 +30,7 @@ _RAW_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 _CONFIG_CACHE: Optional[List[Dict[str, Any]]] = None  # loaded once per process
 
-MAX_PER_COMPANY = 150
+MAX_PER_COMPANY = int(os.environ.get("MAX_PER_COMPANY", "1000000"))  # no effective cap
 MAX_WORKERS = 12
 
 # Default "this href is a job posting" pattern for the HTML fallback.
@@ -366,36 +366,51 @@ class CompanySitesScraper(BaseScraper):
         site = entry.get("site", "")
         base = f"https://{tenant}.{wd}.myworkdayjobs.com"
         url = f"{base}/wday/cxs/{tenant}/{site}/jobs"
-        resp = self.session.post(url, json={
-            "appliedFacets": {},
-            "limit": per_company,
-            "offset": 0,
-            "searchText": query or "",
-        }, timeout=12)
-        resp.raise_for_status()
+        # Workday rejects absurdly large limits; cap per request.
         jobs = []
-        for item in resp.json().get("jobPostings", []):
-            ext = item.get("externalPath", "")
-            bullets = item.get("bulletFields") or []
-            job = self._job(
-                entry,
-                title=item.get("title", ""),
-                url=f"{base}/{site}{ext}" if ext else "",
-                location=item.get("locationsText", ""),
-                posted_date=item.get("postedOn", ""),  # e.g. "Posted 13 Days Ago"
-                commitment="",
-                extra_text=" ".join(str(b) for b in bullets),
-            )
-            if job:
-                jobs.append(job)
-            if len(jobs) >= per_company:
+        offset = 0
+        page_size = 20
+        while len(jobs) < per_company:
+            try:
+                resp = self.session.post(url, json={
+                    "appliedFacets": {},
+                    "limit": page_size,
+                    "offset": offset,
+                    "searchText": query or "",
+                }, timeout=12)
+                resp.raise_for_status()
+                data = resp.json()
+            except Exception:
                 break
-        return jobs
+            postings = data.get("jobPostings") or []
+            if not postings:
+                break
+            for item in postings:
+                ext = item.get("externalPath", "")
+                bullets = item.get("bulletFields") or []
+                job = self._job(
+                    entry,
+                    title=item.get("title", ""),
+                    url=f"{base}/{site}{ext}" if ext else "",
+                    location=item.get("locationsText", ""),
+                    posted_date=item.get("postedOn", ""),
+                    commitment="",
+                    extra_text=" ".join(str(b) for b in bullets),
+                )
+                if job:
+                    jobs.append(job)
+                if len(jobs) >= per_company:
+                    break
+            total = data.get("total", 0)
+            offset += page_size
+            if offset >= total or len(postings) < page_size:
+                break
+        return jobs[:per_company]
 
     def _search_smartrecruiters(self, entry, query, per_company):
         token = entry.get("token", "")
         url = f"https://api.smartrecruiters.com/v1/companies/{token}/postings"
-        resp = self.session.get(url, params={"limit": per_company}, timeout=10)
+        resp = self.session.get(url, params={"limit": min(max(1, per_company), 100)}, timeout=10)
         resp.raise_for_status()
         jobs = []
         for item in resp.json().get("content", []):
@@ -425,7 +440,7 @@ class CompanySitesScraper(BaseScraper):
         params = {
             "query": query or "",
             "offset": 0,
-            "result_limit": per_company,
+            "result_limit": min(max(1, per_company), 100),
             "sort": "recent",
         }
         if country:
@@ -433,7 +448,7 @@ class CompanySitesScraper(BaseScraper):
         resp = self.session.get("https://www.amazon.jobs/en/search.json", params=params, timeout=12)
         resp.raise_for_status()
         jobs = []
-        for item in resp.json().get("jobs", []):
+        for item in resp.json().get("jobs") or []:
             loc = item.get("normalized_location") or item.get("location", "")
             loc = re.sub(r"\bIND\b", "India", str(loc))
             job_path = item.get("job_path", "")

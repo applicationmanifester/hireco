@@ -1,15 +1,73 @@
 services:
   hireco:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.web
     container_name: hireco-app
     ports:
       - "8000:8000"
     environment:
       - HIRECO_DB_PATH=/app/data/hireco.db
       - INGEST_INTERVAL=300
+      - DATABASE_URL=sqlite:////app/data/hireco.db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - MEILISEARCH_URL=http://meilisearch:7700
+      - MEILISEARCH_API_KEY=masterKey
+      - FEATURE_WEBSOCKET_MESSAGING=true
     volumes:
       - hireco_data:/app/data
+    depends_on:
+      - redis
+      - meilisearch
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: hireco-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --save 60 1 --maxmemory 256mb --maxmemory-policy allkeys-lru
+
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    container_name: hireco-meilisearch
+    ports:
+      - "7700:7700"
+    environment:
+      - MEILISEARCH_MASTER_KEY=masterKey
+      - MEILISEARCH_NO_ANALYTICS=true
+    volumes:
+      - meilisearch_data:/data
+    restart: unless-stopped
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hireco-celery
+    command: celery -A app.scrapers.tasks.celery_app worker --loglevel=info --concurrency=4
+    environment:
+      - DATABASE_URL=sqlite:////app/data/hireco.db
+      - REDIS_URL=redis://redis:6379/0
+      - CELERY_BROKER_URL=redis://redis:6379/1
+      - CELERY_RESULT_BACKEND=redis://redis:6379/2
+      - MEILISEARCH_URL=http://meilisearch:7700
+      - MEILISEARCH_API_KEY=masterKey
+      - FEATURE_VECTOR_SEARCH=false
+    volumes:
+      - hireco_data:/app/data
+    depends_on:
+      - redis
+      - meilisearch
+      - hireco
     restart: unless-stopped
 
 volumes:
   hireco_data:
+  redis_data:
+  meilisearch_data:

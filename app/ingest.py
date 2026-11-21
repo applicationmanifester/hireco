@@ -8,6 +8,7 @@ every INGEST_INTERVAL seconds (default 15 min).
 from __future__ import annotations
 
 import logging
+import os
 import sqlite3
 import threading
 import time
@@ -29,9 +30,27 @@ try:
 except Exception:  # pragma: no cover
     query_matches = None
 
+try:
+    from app.algorithms.dedup import deduplicate_jobs
+    from app.algorithms.fraud import detect_fraud
+    from app.algorithms.job_validity import check_job_validity
+    _ALGORITHMS_AVAILABLE = True
+except Exception:  # pragma: no cover
+    _ALGORITHMS_AVAILABLE = False
+
 logger = logging.getLogger(__name__)
 
-INGEST_INTERVAL = int(__import__("os").environ.get("INGEST_INTERVAL", "300"))
+INGEST_INTERVAL = int(os.environ.get("INGEST_INTERVAL", "300"))
+MAX_STORED_JOBS = int(os.environ.get("MAX_STORED_JOBS", "150000"))
+FRAUD_RISK_THRESHOLD = float(os.environ.get("FRAUD_RISK_THRESHOLD", "0.6"))
+VALIDITY_THRESHOLD = float(os.environ.get("VALIDITY_THRESHOLD", "40.0"))
+
+# Seed keywords for multi-query deep sweeps to maximize yield from query-capped job boards
+SEED_KEYWORDS = [
+    "software engineer", "frontend", "backend", "fullstack",
+    "devops cloud", "data science ai", "product manager", "designer ux",
+    "sales marketing", "security analyst"
+]
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ingested_jobs (
@@ -128,23 +147,117 @@ def upsert_jobs(jobs: Iterable[Dict[str, Any]]) -> int:
     return added
 
 
-def ingest_once() -> Dict[str, Any]:
+def _enforce_job_retention(max_jobs: int) -> int:
+    """Delete oldest jobs beyond the cap to bound DB growth.
+
+    Returns the number of jobs pruned.
+    """
+    conn = _connect()
+    try:
+        _ensure_schema(conn)
+        current = conn.execute(
+            "SELECT COUNT(*) FROM ingested_jobs"
+        ).fetchone()[0]
+        excess = current - max_jobs
+        if excess > 0:
+            conn.execute(
+                """
+                DELETE FROM ingested_jobs
+                WHERE id IN (
+                    SELECT id FROM ingested_jobs
+                    ORDER BY last_seen ASC
+                    LIMIT ?
+                )
+                """, (excess,)
+            )
+            conn.commit()
+            logger.info("Retention: pruned %d oldest jobs (cap %d)", excess, max_jobs)
+        return excess
+    except Exception:
+        logger.exception("job retention pruning failed")
+        return 0
+    finally:
+        conn.close()
+
+
+def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
     """Fetch a fresh pool from all sources and store it. Returns a report."""
     started = time.time()
     if get_engine is None:
         return {"ok": False, "error": "engine unavailable"}
-    try:
-        # per_page must cover the whole pool — result.jobs is a page slice.
-        result = get_engine().fetch(query="", limit=15000, per_page=15000,
-                                    use_cache=False, auto_categorize=True)
-    except Exception as exc:
-        logger.exception("ingest fetch failed")
-        return {"ok": False, "error": str(exc)}
-    added = upsert_jobs(result.jobs)
+
+    all_jobs: List[Dict[str, Any]] = []
+    queries = [query] if query else ([""] + (SEED_KEYWORDS[:5] if deep_scan else []))
+    sources_summary = {}
+    sources_failed = []
+    total_fetched = 0
+
+    for q in queries:
+        try:
+            result = get_engine().fetch(
+                query=q,
+                limit=1000000,
+                per_page=1000000,
+                use_cache=False,
+                auto_categorize=True,
+                return_all=True
+            )
+            all_jobs.extend(result.jobs)
+            total_fetched += result.total
+            for s, cnt in result.sources.items():
+                sources_summary[s] = sources_summary.get(s, 0) + cnt
+            sources_failed.extend(result.sources_failed)
+        except Exception as exc:
+            logger.warning("Ingest query %r failed: %s", q, exc)
+
+    jobs_list = all_jobs
+    
+    # Step 1: Near-duplicate removal (MinHash LSH)
+    dedup_removed = 0
+    if _ALGORITHMS_AVAILABLE and jobs_list:
+        unique_jobs, dedup_removed = deduplicate_jobs(jobs_list, threshold=0.85)
+        jobs_list = unique_jobs
+        logger.info("Ingest dedup: removed %d near-duplicates", dedup_removed)
+    
+    # Step 2: Fraud detection (flag suspicious jobs, store score)
+    fraud_flagged = 0
+    if _ALGORITHMS_AVAILABLE and jobs_list:
+        for job in jobs_list:
+            score, reasons = detect_fraud(job, risk_threshold=FRAUD_RISK_THRESHOLD)
+            job["_fraud_risk_score"] = round(score, 4)
+            job["_fraud_reasons"] = reasons
+            job["_fraud_suspicious"] = score >= FRAUD_RISK_THRESHOLD
+            if score >= FRAUD_RISK_THRESHOLD:
+                fraud_flagged += 1
+        logger.info("Ingest fraud: flagged %d suspicious jobs", fraud_flagged)
+    
+    # Step 3: Validity / eligibility check (expired, closed, missing fields, etc.)
+    validity_flagged = 0
+    if _ALGORITHMS_AVAILABLE and jobs_list:
+        for job in jobs_list:
+            v_result = check_job_validity(
+                job,
+                min_applicable_score=VALIDITY_THRESHOLD,
+            )
+            job["_validity_is_applicable"] = v_result.is_applicable
+            job["_validity_score"] = v_result.eligibility_score
+            job["_validity_blocking_issues"] = v_result.blocking_issues
+            job["_validity_warnings"] = v_result.warnings
+            job["_validity_reasons"] = v_result.reasons
+            if not v_result.is_applicable:
+                validity_flagged += 1
+        logger.info("Ingest validity: flagged %d non-applicable jobs", validity_flagged)
+    
+    added = upsert_jobs(jobs_list)
+    pruned = _enforce_job_retention(MAX_STORED_JOBS)
     report = {
         "ok": True,
         "fetched": result.total,
+        "dedup_removed": dedup_removed,
+        "fraud_flagged": fraud_flagged,
+        "validity_flagged": validity_flagged,
         "new_stored": added,
+        "pruned": pruned,
         "stored_total": stored_count(),
         "sources": result.sources,
         "sources_failed": result.sources_failed,
@@ -232,7 +345,7 @@ def find_stored_job(title: str = "", company: str = "", url: str = "") -> Option
 
 def search_stored(query: str = "", location: str = "", job_type: str = "",
                   work_mode: str = "", category: str = "", source: str = "",
-                  limit: int = 15000) -> List[Dict[str, Any]]:
+                  limit: int = 1000000) -> List[Dict[str, Any]]:
     """Stored jobs matching the token-OR query and the structured filters."""
     conn = _connect()
     try:

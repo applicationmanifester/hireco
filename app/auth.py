@@ -28,7 +28,16 @@ from app.models import Token, TokenData, User, UserCreate, UserInDB
 
 load_dotenv()
 
-SECRET_KEY = os.getenv("HIRECO_SECRET_KEY", "hireco-secure-default-jwt-secret-key-39f82d1b7e4a90c582")
+SECRET_KEY = os.getenv("HIRECO_SECRET_KEY")
+if not SECRET_KEY:
+    import warnings
+    warnings.warn(
+        "HIRECO_SECRET_KEY not set! Using ephemeral key - tokens will be invalid on restart. "
+        "Set HIRECO_SECRET_KEY in production.",
+        RuntimeWarning
+    )
+    import secrets
+    SECRET_KEY = secrets.token_urlsafe(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("HIRECO_TOKEN_EXPIRE_MINUTES", "60"))
 

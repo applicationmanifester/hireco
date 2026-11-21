@@ -93,6 +93,25 @@ CREATE INDEX IF NOT EXISTS idx_search_freq ON analytics_search_queries(times_sea
     logger.info("Hireco Admin & Telemetry tables initialized at %s", _DB_PATH)
 
 
+def prune_stale_telemetry(retention_days: int = 14) -> int:
+    """
+    Purge raw granular analytics events older than retention_days.
+    Daily aggregations and rollup metrics in analytics_daily_rollup are preserved forever.
+    Does NOT affect jobs or candidate data in any way.
+    """
+    try:
+        with _db_conn() as conn:
+            cur = conn.execute(
+                "DELETE FROM analytics_events WHERE created_at < date('now', ?)",
+                (f"-{retention_days} days",)
+            )
+            conn.commit()
+            return cur.rowcount
+    except Exception as exc:
+        logger.warning("Failed to prune stale telemetry: %s", exc)
+        return 0
+
+
 # ---------------------------------------------------------------------------
 # Admin Authorization Dependency
 # ---------------------------------------------------------------------------

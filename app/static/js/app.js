@@ -191,6 +191,7 @@
           const text = saveBtn.querySelector('span');
           icon.classList.toggle('fa-solid', !isSaved);
           icon.classList.toggle('fa-regular', isSaved);
+          saveBtn.classList.toggle('on', !isSaved);
           if (text) text.textContent = !isSaved ? 'Saved' : 'Save';
           saveBtn.setAttribute('aria-label', (!isSaved ? 'Unsave' : 'Save') + ' job');
           saveBtn.title = !isSaved ? 'Unsave job' : 'Save job';
@@ -269,24 +270,115 @@
     });
   });
 
-  // Expose utilities globally
+  // ===== PWA FEATURES =====
+  
+  // Offline indicator management
+  const offlineIndicator = document.getElementById('offline-indicator');
+  
+  function updateOfflineIndicator() {
+    if (!offlineIndicator) return;
+    
+    if (!navigator.onLine) {
+      offlineIndicator.classList.add('visible');
+      offlineIndicator.setAttribute('aria-hidden', 'false');
+    } else {
+      offlineIndicator.classList.remove('visible');
+      offlineIndicator.setAttribute('aria-hidden', 'true');
+    }
+  }
+  
+  // Listen for online/offline events
+  window.addEventListener('online', () => {
+    updateOfflineIndicator();
+    Hireco.showToast('Back Online', 'You are connected again. Syncing data...', 'success');
+    
+    // Trigger background sync if available
+    if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+      navigator.serviceWorker.ready.then(reg => {
+        reg.sync.register('save-job').catch(console.error);
+        reg.sync.register('track-job').catch(console.error);
+        reg.sync.register('post-job').catch(console.error);
+      });
+    }
+  });
+  
+  window.addEventListener('offline', () => {
+    updateOfflineIndicator();
+    Hireco.showToast('Offline Mode', 'You are offline. Changes will sync when reconnected.', 'warning');
+  });
+  
+  // Initial check
+  updateOfflineIndicator();
+  
+  // PWA detection
+  function isPWA() {
+    return window.matchMedia('(display-mode: standalone)').matches ||
+           window.navigator.standalone === true ||
+           document.referrer.includes('android-app://');
+  }
+  
+  if (isPWA()) {
+    document.documentElement.classList.add('pwa-mode');
+    console.log('[PWA] Running as installed app');
+  }
+  
+  // Handle "beforeinstallprompt" for custom install button
+  let deferredInstallPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    
+    // Dispatch custom event for UI to handle
+    window.dispatchEvent(new CustomEvent('pwa-install-available', { detail: e }));
+  });
+  
+  window.addEventListener('appinstalled', () => {
+    console.log('[PWA] App installed');
+    Hireco.showToast('Installed!', 'Hireco is now available on your home screen.', 'success');
+    deferredInstallPrompt = null;
+    window.dispatchEvent(new CustomEvent('pwa-installed'));
+  });
+  
+  // Expose PWA utilities
   window.Hireco = window.Hireco || {
     showToast: function(title, message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
       const toast = document.createElement('div');
       toast.className = `toast ${type}`;
-      toast.innerHTML = `
-        <div class="toast-icon">
-          <i class="fa-solid ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-triangle-exclamation' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-circle-info'}" aria-hidden="true"></i>
-        </div>
-        <div class="toast-content">
-          <div class="toast-title">${title}</div>
-          <div class="toast-message">${message}</div>
-        </div>
-        <button class="toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-      `;
-      toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+      
+      // Create elements safely to prevent XSS
+      const iconDiv = document.createElement('div');
+      iconDiv.className = 'toast-icon';
+      const icon = document.createElement('i');
+      icon.className = `fa-solid ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-triangle-exclamation' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-circle-info'}`;
+      icon.setAttribute('aria-hidden', 'true');
+      iconDiv.appendChild(icon);
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = 'toast-content';
+      const titleDiv = document.createElement('div');
+      titleDiv.className = 'toast-title';
+      titleDiv.textContent = title;
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'toast-message';
+      messageDiv.textContent = message;
+      contentDiv.appendChild(titleDiv);
+      contentDiv.appendChild(messageDiv);
+      
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'toast-close';
+      closeBtn.setAttribute('aria-label', 'Dismiss');
+      const closeIcon = document.createElement('i');
+      closeIcon.className = 'fa-solid fa-xmark';
+      closeIcon.setAttribute('aria-hidden', 'true');
+      closeBtn.appendChild(closeIcon);
+      
+      toast.appendChild(iconDiv);
+      toast.appendChild(contentDiv);
+      toast.appendChild(closeBtn);
+      
+      closeBtn.addEventListener('click', () => toast.remove());
       container.appendChild(toast);
       setTimeout(() => toast.remove(), 5000);
     },
@@ -299,6 +391,69 @@
     
     getInitials: function(name) {
       return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+    },
+    
+    // PWA utilities
+    pwa: {
+      isInstalled: isPWA(),
+      isOnline: () => navigator.onLine,
+      deferredPrompt: () => deferredInstallPrompt,
+      
+      install: async function() {
+        if (!deferredInstallPrompt) return { success: false, reason: 'No install prompt available' };
+        
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          return { success: true };
+        }
+        return { success: false, reason: 'User dismissed' };
+      },
+      
+      requestNotificationPermission: async function() {
+        if (!('Notification' in window)) {
+          return { success: false, reason: 'Notifications not supported' };
+        }
+        
+        const permission = await Notification.requestPermission();
+        if (permission === 'granted') {
+          try {
+            const registration = await navigator.serviceWorker.ready;
+            const subscription = await registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(window.VAPID_PUBLIC_KEY || '')
+            });
+            
+            // Send subscription to server
+            await fetch('/api/push/subscribe', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(subscription)
+            });
+            
+            return { success: true, subscription };
+          } catch (err) {
+            console.error('Push subscription failed:', err);
+            return { success: false, reason: err.message };
+          }
+        }
+        return { success: false, reason: 'Permission denied' };
+      }
     }
+  };
+  
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - base64String.length % 4) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    return new Uint8Array([...rawData].map(char => char.charCodeAt(0)));
+  }
+
+  // Expose for other scripts
+  window.HirecoApp = {
+    checkAuthState: checkAuthState,
+    updateUserUI: updateUserUI
   };
 })();

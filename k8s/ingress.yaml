@@ -1,0 +1,30 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hireco-ingress
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "60s"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "60s"
+    nginx.ingress.kubernetes.io/use-websocket: "true"
+spec:
+  tls:
+    - hosts:
+        - hireco.example.com
+      secretName: hireco-tls
+  rules:
+    - host: hireco.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hireco-app
+                port:
+                  number: 80

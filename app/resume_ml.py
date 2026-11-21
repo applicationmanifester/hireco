@@ -21,6 +21,7 @@ from fastapi.responses import JSONResponse
 from app.resume_parser import extract_text, extract_skills, infer_candidate_role
 from app.ml_matching import score_job, match_resume_to_jobs
 from app.utils.skills import categorize_skills
+from app.config import settings
 from app.schemas_new import FitScoreRequest
 
 logger = logging.getLogger(__name__)
@@ -108,13 +109,26 @@ async def upload_resume(
     if ext not in (".pdf", ".docx", ".txt", ".md", ".rtf"):
         raise HTTPException(status_code=400, detail="Only PDF, DOCX, TXT, MD allowed")
 
+    contents = await file.read()
+    max_mb = getattr(settings, "MAX_ATTACHMENT_SIZE_MB", 5)
+    if len(contents) > max_mb * 1024 * 1024:
+        raise HTTPException(status_code=400, detail=f"File exceeds maximum allowed size ({max_mb} MB)")
+
     fname = f"{uuid.uuid4().hex}{ext}"
     fpath = os.path.join(UPLOAD_DIR, fname)
-    contents = await file.read()
     with open(fpath, "wb") as f:
         f.write(contents)
 
-    text = extract_text(fpath)
+    try:
+        text = extract_text(fpath)
+    finally:
+        # In-memory ephemeral parsing: Purge heavy raw binary to prevent storage build-up
+        try:
+            if os.path.exists(fpath):
+                os.remove(fpath)
+        except Exception:
+            pass
+
     skills = extract_skills(text)
     suggested_role = infer_candidate_role(skills)
     experience_years = _infer_years(text)

@@ -85,10 +85,12 @@
 
   <!-- Hireco Design System -->
   <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/ui-fixes.css?v=20261121" />
 
   <!-- Intelligent Search & Ranking Engine -->
   <script src="/static/js/search-engine.js?v=20261117_v5"></script>
   <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
+  <script src="/static/js/hireco-device-storage.js?v=20261121_v1"></script>
   <script src="/static/js/hireco-telemetry.js?v=20261117_v5"></script>
 </head>
 
@@ -116,7 +118,7 @@
         <div>
           <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
           <span
-            class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Careers</span>
+            class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Job Search</span>
         </div>
       </a>
 
@@ -141,10 +143,23 @@
 
       <!-- Header Actions -->
       <div class="header-actions flex items-center gap-2.5">
-        <!-- Unified Platform Badge -->
-        <div class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-blue-50/80 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80 text-[11px] font-bold shrink-0">
-          <i class="fa-solid fa-layer-group text-blue-500 text-[10px]"></i>
-          <span>Tech &amp; Business</span>
+        <!-- Dual Domain Track Switcher (Tech IT vs Business Non-Tech) -->
+        <div
+          class="hireco-domain-toggle flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-[11px] font-bold shrink-0">
+          <button type="button" onclick="window.hirecoDomain.set('tech')" data-domain-btn="tech"
+            class="domain-btn-tech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-400 shadow-xs font-bold"
+            title="Switch to Tech & IT Roles">
+            <i class="fa-solid fa-code text-[10px]"></i>
+            <span class="hidden sm:inline">Tech &amp; IT</span>
+            <span class="sm:hidden">Tech</span>
+          </button>
+          <button type="button" onclick="window.hirecoDomain.set('non-tech')" data-domain-btn="non-tech"
+            class="domain-btn-nontech px-2.5 py-1 rounded-lg transition-all flex items-center gap-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium"
+            title="Switch to Business & Non-Tech Roles">
+            <i class="fa-solid fa-briefcase text-[10px]"></i>
+            <span class="hidden sm:inline">Business &amp; Non-Tech</span>
+            <span class="sm:hidden">Non-Tech</span>
+          </button>
         </div>
 
         <a href="/saved-jobs"
@@ -279,18 +294,20 @@
         <div
           class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="hero-status-pill-text">26,768+ Active Tech &amp; Business Roles Across 19+ Platforms • Sub-50ms Search</span>
+          <span id="hero-status-pill-text">18,022+ Active Roles Across 19+ Platforms • Sub-50ms Search</span>
         </div>
 
         <!-- Title -->
         <h1 id="hero-title"
           class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-white mb-4 leading-tight">
           Find Your Next <span
-            class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; Business Role</span>
+            class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp;
+            IT Role</span>
         </h1>
         <p id="hero-subtitle"
           class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto mb-8 font-normal leading-relaxed">
-          Aggregating 26,768+ verified roles across Engineering, AI, Product, Sales, Marketing, HR, Finance, Operations, and Customer Success worldwide.
+          Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds. Built-in skill
+          matching and instant AI application tools.
         </p>
 
         <!-- Unified Search Console -->
@@ -298,7 +315,7 @@
           <div class="flex items-center flex-1 px-3">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm mr-2 shrink-0" aria-hidden="true"></i>
             <input type="search" name="q" id="hero-query" class="search-input-field w-full"
-              placeholder="Job title (e.g. Software Engineer, Product Manager, Account Executive, Marketing)..." value="" autocomplete="off"
+              placeholder="Job title, tech stack, or company name..." value="" autocomplete="off"
               aria-label="Job title or keywords" />
           </div>
 
@@ -333,11 +350,11 @@
         <!-- Hero Stats -->
         <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">26,768</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">19,520</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">3,208</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">2,625</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
           </div>
           <div class="hero-stat-card">
@@ -345,7 +362,7 @@
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">19</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">15</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
           </div>
         </div>
@@ -843,13 +860,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="a5ee615e-3ec5-475c-99d3-284e2932a5f8" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="a5ee615e-3ec5-475c-99d3-284e2932a5f8" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="a5ee615e-3ec5-475c-99d3-284e2932a5f8" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="a5ee615e-3ec5-475c-99d3-284e2932a5f8" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -954,13 +969,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="e332a20f-1f66-4fb3-8278-0f5c7fdffbe3" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="e332a20f-1f66-4fb3-8278-0f5c7fdffbe3" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="e332a20f-1f66-4fb3-8278-0f5c7fdffbe3" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="e332a20f-1f66-4fb3-8278-0f5c7fdffbe3" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1065,13 +1078,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="09f5b265-e335-4fbd-8a38-ea7d7b4b4f48" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="09f5b265-e335-4fbd-8a38-ea7d7b4b4f48" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="09f5b265-e335-4fbd-8a38-ea7d7b4b4f48" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="09f5b265-e335-4fbd-8a38-ea7d7b4b4f48" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1175,13 +1186,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="53012729-893e-4081-9656-105678c8198a" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="53012729-893e-4081-9656-105678c8198a" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="53012729-893e-4081-9656-105678c8198a" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="53012729-893e-4081-9656-105678c8198a" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1285,13 +1294,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="491a893c-5b34-4469-9c60-605cf7fe4110" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="491a893c-5b34-4469-9c60-605cf7fe4110" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="491a893c-5b34-4469-9c60-605cf7fe4110" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="491a893c-5b34-4469-9c60-605cf7fe4110" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1396,13 +1403,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="6d1fd9d1-abe0-4995-a9e0-a4533b3c1607" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="6d1fd9d1-abe0-4995-a9e0-a4533b3c1607" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="6d1fd9d1-abe0-4995-a9e0-a4533b3c1607" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="6d1fd9d1-abe0-4995-a9e0-a4533b3c1607" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1506,13 +1511,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="d3fcf43d-a37d-425f-ae17-1900341b91e4" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="d3fcf43d-a37d-425f-ae17-1900341b91e4" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="d3fcf43d-a37d-425f-ae17-1900341b91e4" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="d3fcf43d-a37d-425f-ae17-1900341b91e4" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1619,13 +1622,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="58b10ff2-74fe-442f-8ac8-8fee00c6e955" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="58b10ff2-74fe-442f-8ac8-8fee00c6e955" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="58b10ff2-74fe-442f-8ac8-8fee00c6e955" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="58b10ff2-74fe-442f-8ac8-8fee00c6e955" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1724,13 +1725,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="8efd7a50-4742-4886-8002-f455bb5de57e" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="8efd7a50-4742-4886-8002-f455bb5de57e" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="8efd7a50-4742-4886-8002-f455bb5de57e" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="8efd7a50-4742-4886-8002-f455bb5de57e" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1837,13 +1836,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="5ccb57c4-4fe5-43bb-9def-e00102876f15" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="5ccb57c4-4fe5-43bb-9def-e00102876f15" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="5ccb57c4-4fe5-43bb-9def-e00102876f15" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="5ccb57c4-4fe5-43bb-9def-e00102876f15" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -1950,13 +1947,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="6f13fe38-d538-4da3-9be6-dce162f8f646" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="6f13fe38-d538-4da3-9be6-dce162f8f646" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="6f13fe38-d538-4da3-9be6-dce162f8f646" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="6f13fe38-d538-4da3-9be6-dce162f8f646" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2063,13 +2058,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="85b4c904-5243-42ff-9bb8-bef27bc9e667" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="85b4c904-5243-42ff-9bb8-bef27bc9e667" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="85b4c904-5243-42ff-9bb8-bef27bc9e667" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="85b4c904-5243-42ff-9bb8-bef27bc9e667" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2178,13 +2171,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="d1a394ba-92e6-40e0-925d-dfa9d925eb0d" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="d1a394ba-92e6-40e0-925d-dfa9d925eb0d" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="d1a394ba-92e6-40e0-925d-dfa9d925eb0d" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="d1a394ba-92e6-40e0-925d-dfa9d925eb0d" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2289,13 +2280,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="8a35f56d-a4e7-40aa-9dc5-32870f2ab48a" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="8a35f56d-a4e7-40aa-9dc5-32870f2ab48a" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="8a35f56d-a4e7-40aa-9dc5-32870f2ab48a" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="8a35f56d-a4e7-40aa-9dc5-32870f2ab48a" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2403,13 +2392,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="66d2301a-2812-43d9-8714-bee3313eb571" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="66d2301a-2812-43d9-8714-bee3313eb571" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="66d2301a-2812-43d9-8714-bee3313eb571" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="66d2301a-2812-43d9-8714-bee3313eb571" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2518,13 +2505,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="8abcea40-953d-482d-b761-bf5cd19ffe7c" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="8abcea40-953d-482d-b761-bf5cd19ffe7c" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="8abcea40-953d-482d-b761-bf5cd19ffe7c" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="8abcea40-953d-482d-b761-bf5cd19ffe7c" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2629,13 +2614,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="52faa4c5-2750-4dfe-828a-4c73f7590a24" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="52faa4c5-2750-4dfe-828a-4c73f7590a24" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="52faa4c5-2750-4dfe-828a-4c73f7590a24" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="52faa4c5-2750-4dfe-828a-4c73f7590a24" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2744,13 +2727,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="8ef85285-4bb7-4c49-a70d-d7028ccc53d6" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="8ef85285-4bb7-4c49-a70d-d7028ccc53d6" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="8ef85285-4bb7-4c49-a70d-d7028ccc53d6" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="8ef85285-4bb7-4c49-a70d-d7028ccc53d6" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2857,13 +2838,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="cecdecce-3554-4663-b43c-c132378bc5dd" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="cecdecce-3554-4663-b43c-c132378bc5dd" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="cecdecce-3554-4663-b43c-c132378bc5dd" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="cecdecce-3554-4663-b43c-c132378bc5dd" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -2968,13 +2947,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="6c920c4c-f517-4678-942d-b6118074b652" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="6c920c4c-f517-4678-942d-b6118074b652" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="6c920c4c-f517-4678-942d-b6118074b652" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="6c920c4c-f517-4678-942d-b6118074b652" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3080,13 +3057,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="710d4b9e-614a-4dff-8b86-33974fdbf81e" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="710d4b9e-614a-4dff-8b86-33974fdbf81e" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="710d4b9e-614a-4dff-8b86-33974fdbf81e" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="710d4b9e-614a-4dff-8b86-33974fdbf81e" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3191,13 +3166,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="0adff1ab-73b6-4cc3-826c-dde12c267212" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="0adff1ab-73b6-4cc3-826c-dde12c267212" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="0adff1ab-73b6-4cc3-826c-dde12c267212" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="0adff1ab-73b6-4cc3-826c-dde12c267212" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3304,13 +3277,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="b7e0c362-759e-41b3-bb28-f93c64466b8f" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="b7e0c362-759e-41b3-bb28-f93c64466b8f" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="b7e0c362-759e-41b3-bb28-f93c64466b8f" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="b7e0c362-759e-41b3-bb28-f93c64466b8f" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3417,13 +3388,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="218785ae-039c-4bbe-a70e-95ae6e03ed69" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="218785ae-039c-4bbe-a70e-95ae6e03ed69" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="218785ae-039c-4bbe-a70e-95ae6e03ed69" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="218785ae-039c-4bbe-a70e-95ae6e03ed69" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3530,13 +3499,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="48fa87c2-26ac-4b5a-9b54-eed72b2d49e2" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="48fa87c2-26ac-4b5a-9b54-eed72b2d49e2" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="48fa87c2-26ac-4b5a-9b54-eed72b2d49e2" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="48fa87c2-26ac-4b5a-9b54-eed72b2d49e2" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3645,13 +3612,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="08a4519a-1c9c-4989-b9d8-fd8e4087dfc7" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="08a4519a-1c9c-4989-b9d8-fd8e4087dfc7" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="08a4519a-1c9c-4989-b9d8-fd8e4087dfc7" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="08a4519a-1c9c-4989-b9d8-fd8e4087dfc7" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3757,13 +3722,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="483f9dc6-9e11-44fe-a7d9-299ff1f280b7" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="483f9dc6-9e11-44fe-a7d9-299ff1f280b7" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="483f9dc6-9e11-44fe-a7d9-299ff1f280b7" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="483f9dc6-9e11-44fe-a7d9-299ff1f280b7" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3871,13 +3834,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="52a2e70b-863c-4a76-b578-65c721d48b96" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="52a2e70b-863c-4a76-b578-65c721d48b96" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="52a2e70b-863c-4a76-b578-65c721d48b96" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="52a2e70b-863c-4a76-b578-65c721d48b96" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -3985,13 +3946,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="363c5622-a6e3-4c4e-879f-5a595fe86863" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="363c5622-a6e3-4c4e-879f-5a595fe86863" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="363c5622-a6e3-4c4e-879f-5a595fe86863" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="363c5622-a6e3-4c4e-879f-5a595fe86863" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4096,13 +4055,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="5205dc4f-5208-451a-8a49-a88c7fb54357" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="5205dc4f-5208-451a-8a49-a88c7fb54357" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="5205dc4f-5208-451a-8a49-a88c7fb54357" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="5205dc4f-5208-451a-8a49-a88c7fb54357" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4208,13 +4165,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="27192057-d3a3-4b80-a8d7-3d7f94ac98fb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="27192057-d3a3-4b80-a8d7-3d7f94ac98fb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="27192057-d3a3-4b80-a8d7-3d7f94ac98fb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="27192057-d3a3-4b80-a8d7-3d7f94ac98fb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4322,13 +4277,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="3ddd3eb8-101c-462a-9d21-d05d32f83e9b" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="3ddd3eb8-101c-462a-9d21-d05d32f83e9b" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="3ddd3eb8-101c-462a-9d21-d05d32f83e9b" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="3ddd3eb8-101c-462a-9d21-d05d32f83e9b" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4436,13 +4389,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="6a7573a1-20a3-47df-b789-f32c8b39cd7d" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="6a7573a1-20a3-47df-b789-f32c8b39cd7d" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="6a7573a1-20a3-47df-b789-f32c8b39cd7d" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="6a7573a1-20a3-47df-b789-f32c8b39cd7d" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4549,13 +4500,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="405a5e06-d57f-4401-a0fb-5fd26721c89a" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="405a5e06-d57f-4401-a0fb-5fd26721c89a" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="405a5e06-d57f-4401-a0fb-5fd26721c89a" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="405a5e06-d57f-4401-a0fb-5fd26721c89a" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4661,13 +4610,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="67fca556-fab3-4c1b-8467-da2d609634cb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="67fca556-fab3-4c1b-8467-da2d609634cb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="67fca556-fab3-4c1b-8467-da2d609634cb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="67fca556-fab3-4c1b-8467-da2d609634cb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4772,13 +4719,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="774afbb4-f1ad-4cd8-9bc2-fc7319c4cb1c" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="774afbb4-f1ad-4cd8-9bc2-fc7319c4cb1c" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="774afbb4-f1ad-4cd8-9bc2-fc7319c4cb1c" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="774afbb4-f1ad-4cd8-9bc2-fc7319c4cb1c" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4884,13 +4829,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="355ca609-e83f-439c-9a82-e0747e4ebf7f" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="355ca609-e83f-439c-9a82-e0747e4ebf7f" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="355ca609-e83f-439c-9a82-e0747e4ebf7f" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="355ca609-e83f-439c-9a82-e0747e4ebf7f" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -4997,13 +4940,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="0d3639b5-0069-475f-856e-8f9edca269fb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="0d3639b5-0069-475f-856e-8f9edca269fb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="0d3639b5-0069-475f-856e-8f9edca269fb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="0d3639b5-0069-475f-856e-8f9edca269fb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5109,13 +5050,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="de648965-6dbd-4721-91dd-aa8ce4e4e994" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="de648965-6dbd-4721-91dd-aa8ce4e4e994" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="de648965-6dbd-4721-91dd-aa8ce4e4e994" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="de648965-6dbd-4721-91dd-aa8ce4e4e994" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5220,13 +5159,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="31b57da2-c6f3-4a72-b55d-6682954450a6" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="31b57da2-c6f3-4a72-b55d-6682954450a6" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="31b57da2-c6f3-4a72-b55d-6682954450a6" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="31b57da2-c6f3-4a72-b55d-6682954450a6" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5331,13 +5268,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="4d77639d-530e-4bc5-a923-d9b159490d39" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="4d77639d-530e-4bc5-a923-d9b159490d39" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="4d77639d-530e-4bc5-a923-d9b159490d39" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="4d77639d-530e-4bc5-a923-d9b159490d39" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5446,13 +5381,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="b728e7fb-9594-4f83-b7fc-d433b302f274" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="b728e7fb-9594-4f83-b7fc-d433b302f274" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="b728e7fb-9594-4f83-b7fc-d433b302f274" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="b728e7fb-9594-4f83-b7fc-d433b302f274" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5560,13 +5493,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="92c4f2f1-12a1-474e-88fa-17a9708ddf46" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="92c4f2f1-12a1-474e-88fa-17a9708ddf46" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="92c4f2f1-12a1-474e-88fa-17a9708ddf46" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="92c4f2f1-12a1-474e-88fa-17a9708ddf46" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5673,13 +5604,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="a13e8e54-604d-4209-a20a-659583b053d6" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="a13e8e54-604d-4209-a20a-659583b053d6" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="a13e8e54-604d-4209-a20a-659583b053d6" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="a13e8e54-604d-4209-a20a-659583b053d6" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5785,13 +5714,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="7d78a843-8086-4969-b6e3-eb361c3fbbeb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="7d78a843-8086-4969-b6e3-eb361c3fbbeb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="7d78a843-8086-4969-b6e3-eb361c3fbbeb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="7d78a843-8086-4969-b6e3-eb361c3fbbeb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -5898,13 +5825,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="3b646c8c-18ad-4211-8ded-c042a337a38b" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="3b646c8c-18ad-4211-8ded-c042a337a38b" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="3b646c8c-18ad-4211-8ded-c042a337a38b" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="3b646c8c-18ad-4211-8ded-c042a337a38b" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -6010,13 +5935,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="70013dea-6bbd-4745-9c41-b48bf3207470" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="70013dea-6bbd-4745-9c41-b48bf3207470" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="70013dea-6bbd-4745-9c41-b48bf3207470" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="70013dea-6bbd-4745-9c41-b48bf3207470" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -6121,13 +6044,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="1c6346f1-6ec9-4266-bab6-f07bbb4e184c" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="1c6346f1-6ec9-4266-bab6-f07bbb4e184c" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="1c6346f1-6ec9-4266-bab6-f07bbb4e184c" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="1c6346f1-6ec9-4266-bab6-f07bbb4e184c" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -6232,13 +6153,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="c423880b-021e-4e2a-bbdf-965f59f2efcb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="c423880b-021e-4e2a-bbdf-965f59f2efcb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="c423880b-021e-4e2a-bbdf-965f59f2efcb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="c423880b-021e-4e2a-bbdf-965f59f2efcb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -6345,13 +6264,11 @@
                     <span>Apply</span>
                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                   </a>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn"
-                    data-job-id="a89fd8f7-db4e-400a-805e-ddec752076fb" title="Save job">
-                    <i class="fa-regular fa-bookmark text-xs"></i>
+                  <button type="button" class="job-action-btn save-job-btn" data-job-id="a89fd8f7-db4e-400a-805e-ddec752076fb" title="Save job" aria-label="Save job" data-tip="Save this job">
+                    <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn"
-                    data-job-id="a89fd8f7-db4e-400a-805e-ddec752076fb" title="Track application">
-                    <i class="fa-solid fa-clipboard-check text-xs"></i>
+                  <button type="button" class="job-action-btn track-job-btn" data-job-id="a89fd8f7-db4e-400a-805e-ddec752076fb" title="Track application" aria-label="Track application" data-tip="Track your application">
+                    <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                   </button>
                 </div>
               </div>
@@ -6643,7 +6560,7 @@
         </nav>
       </div>
       <div class="footer-bottom">
-        <p class="footer-copyright">&copy; 2024 Hireco. All rights reserved.</p>
+        <p class="footer-copyright">&copy; 2026 Hireco. All rights reserved.</p>
         <div class="footer-social">
           <a href="#" class="footer-social-link" aria-label="Twitter"><i class="fa-brands fa-x-twitter"
               aria-hidden="true"></i></a>
@@ -7049,6 +6966,10 @@
           if (resp.ok) {
             const data = await resp.json();
             if (data && Array.isArray(data.skills) && data.skills.length > 0) {
+              // Store full binary resume on candidate's device (zero cloud storage overhead)
+              if (window.HirecoDeviceStorage && window.HirecoDeviceStorage.saveLocalResume) {
+                window.HirecoDeviceStorage.saveLocalResume(file, data);
+              }
               applyParsedSkills(data.skills, data.suggested_role || 'Engineering');
               return;
             }
@@ -7199,72 +7120,95 @@
       }
       initCategoryPills();
 
-      // Unified Platform UI Adapter (Tech & Business Combined)
-      function adaptDomainUI() {
+      // Reactive Domain UI Adapter (Tech IT vs Business Non-Tech)
+      function adaptDomainUI(domain) {
+        domain = domain || (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
+        const isTech = (domain === 'tech');
+
         const heroTitle = document.getElementById('hero-title');
         if (heroTitle) {
-          heroTitle.innerHTML = 'Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; Business Role</span>';
+          heroTitle.innerHTML = isTech
+            ? 'Find Your Next <span class="bg-gradient-to-r from-blue-400 via-indigo-300 to-teal-300 bg-clip-text text-transparent">Tech &amp; IT Role</span>'
+            : 'Find Your Next <span class="bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-300 bg-clip-text text-transparent">Business &amp; Non-Tech Role</span>';
         }
 
         const heroSubtitle = document.getElementById('hero-subtitle');
         if (heroSubtitle) {
-          heroSubtitle.textContent = 'Aggregating 26,768+ verified roles across Engineering, AI, Product, Sales, Marketing, HR, Finance, Operations, and Customer Success worldwide.';
+          heroSubtitle.textContent = isTech
+            ? 'Aggregating verified software engineering, AI/ML, cloud, DevOps, and technical roles worldwide.'
+            : 'Aggregating verified sales, marketing, HR, corporate finance, operations, customer success, and leadership roles worldwide.';
         }
 
         const heroQuery = document.getElementById('hero-query');
         if (heroQuery) {
-          heroQuery.placeholder = 'Job title (e.g. Software Engineer, Product Manager, Account Executive, Marketing)...';
+          heroQuery.placeholder = isTech
+            ? 'Job title, tech stack (e.g. Senior Backend Engineer, React, Go, PyTorch)...'
+            : 'Job title, domain skills (e.g. Account Executive, Product Marketing, Talent Acquisition, FP&A)...';
         }
 
         const statTotalJobs = document.getElementById('stat-total-jobs');
-        if (statTotalJobs) statTotalJobs.textContent = '26,768';
-
-        const statCompanies = document.getElementById('stat-companies');
-        if (statCompanies) statCompanies.textContent = '3,208';
-
-        const statFeeds = document.getElementById('stat-job-feeds');
-        if (statFeeds) statFeeds.textContent = '19';
-
-        const statCategories = document.getElementById('stat-categories');
-        if (statCategories) statCategories.textContent = '19';
+        if (statTotalJobs) {
+          statTotalJobs.textContent = isTech ? '18,022' : '8,746';
+        }
 
         const statTotalPill = document.getElementById('hero-status-pill-text');
         if (statTotalPill) {
-          statTotalPill.textContent = '26,768+ Active Tech & Business Roles Across 19+ Platforms • Sub-50ms Search';
+          statTotalPill.textContent = isTech
+            ? '18,022+ Active Tech Roles Across 19+ Platforms • Sub-50ms Search'
+            : '8,746+ Active Business & Non-Tech Roles Across 19+ Platforms • Sub-50ms Search';
         }
 
         const categoryContainer = document.getElementById('category-pills-bar');
         if (categoryContainer) {
-          categoryContainer.innerHTML = `
-            <button type="button" class="category-pill active" data-cat="" aria-label="All Roles">
-              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Opportunities</span>
+          if (isTech) {
+            categoryContainer.innerHTML = `
+            <button type="button" class="category-pill active" data-cat="" aria-label="All Tech Jobs">
+              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Tech</span>
             </button>
             <button type="button" class="category-pill" data-cat="ai-ml">
               <i class="fa-solid fa-brain text-xs text-purple-500"></i> <span>AI &amp; ML</span>
             </button>
-            <button type="button" class="category-pill" data-cat="engineering">
-              <i class="fa-solid fa-code text-xs text-blue-500"></i> <span>Software Engineering</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="sales-gtm">
-              <i class="fa-solid fa-handshake text-xs text-emerald-500"></i> <span>Sales &amp; GTM</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="product">
-              <i class="fa-solid fa-compass text-xs text-rose-500"></i> <span>Product Management</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="marketing-growth">
-              <i class="fa-solid fa-bullhorn text-xs text-indigo-500"></i> <span>Marketing &amp; Growth</span>
+            <button type="button" class="category-pill" data-cat="fullstack">
+              <i class="fa-solid fa-layer-group text-xs text-indigo-500"></i> <span>Fullstack</span>
             </button>
             <button type="button" class="category-pill" data-cat="cloud-devops">
               <i class="fa-solid fa-cloud text-xs text-sky-500"></i> <span>Cloud &amp; DevOps</span>
             </button>
-            <button type="button" class="category-pill" data-cat="customer-success">
-              <i class="fa-solid fa-headset text-xs text-purple-500"></i> <span>Customer Success</span>
+            <button type="button" class="category-pill" data-cat="backend">
+              <i class="fa-solid fa-server text-xs text-blue-500"></i> <span>Backend</span>
             </button>
-            <button type="button" class="category-pill" data-cat="hr-talent">
-              <i class="fa-solid fa-users text-xs text-pink-500"></i> <span>People &amp; HR</span>
+            <button type="button" class="category-pill" data-cat="frontend">
+              <i class="fa-solid fa-desktop text-xs text-cyan-500"></i> <span>Frontend</span>
             </button>
             <button type="button" class="category-pill" data-cat="cybersecurity">
               <i class="fa-solid fa-shield-halved text-xs text-emerald-500"></i> <span>Cybersecurity</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="mobile">
+              <i class="fa-solid fa-mobile-screen text-xs text-amber-500"></i> <span>Mobile Apps</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="product-tech">
+              <i class="fa-solid fa-compass text-xs text-rose-500"></i> <span>Product</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="qa-testing">
+              <i class="fa-solid fa-vial-circle-check text-xs text-teal-500"></i> <span>QA &amp; Testing</span>
+            </button>
+            <button type="button" class="category-pill" data-mode="remote">
+              <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
+            </button>
+          `;
+          } else {
+            categoryContainer.innerHTML = `
+            <button type="button" class="category-pill active" data-cat="" aria-label="All Non-Tech Jobs">
+              <i class="fa-solid fa-sparkles text-xs"></i> <span>All Business</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="sales-gtm">
+              <i class="fa-solid fa-handshake text-xs text-emerald-500"></i> <span>Sales &amp; GTM</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="marketing-growth">
+              <i class="fa-solid fa-bullhorn text-xs text-indigo-500"></i> <span>Marketing &amp; Growth</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="hr-talent">
+              <i class="fa-solid fa-users text-xs text-pink-500"></i> <span>People &amp; HR</span>
             </button>
             <button type="button" class="category-pill" data-cat="finance-accounting">
               <i class="fa-solid fa-calculator text-xs text-amber-500"></i> <span>Finance &amp; Accounting</span>
@@ -7272,42 +7216,61 @@
             <button type="button" class="category-pill" data-cat="operations-bizops">
               <i class="fa-solid fa-gears text-xs text-blue-500"></i> <span>Operations &amp; BizOps</span>
             </button>
+            <button type="button" class="category-pill" data-cat="customer-success">
+              <i class="fa-solid fa-headset text-xs text-purple-500"></i> <span>Customer Success</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="legal-compliance">
+              <i class="fa-solid fa-scale-balanced text-xs text-teal-500"></i> <span>Legal &amp; Compliance</span>
+            </button>
             <button type="button" class="category-pill" data-mode="remote">
               <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
             </button>
           `;
+          }
           initCategoryPills();
         }
 
         const filterCat = document.getElementById('filter-category');
         if (filterCat) {
-          filterCat.innerHTML = `
-            <option value="">All Categories (26,768)</option>
+          if (isTech) {
+            filterCat.innerHTML = `
+            <option value="">All Categories</option>
             <option value="ai-ml">AI, ML &amp; LLMs (6,360)</option>
-            <option value="sales-gtm">Sales &amp; GTM (5,015)</option>
             <option value="fullstack">Fullstack Engineering (1,455)</option>
             <option value="cloud-devops">Cloud, DevOps &amp; SRE (1,371)</option>
-            <option value="marketing-growth">Marketing &amp; Growth (1,693)</option>
             <option value="backend">Backend Engineering (912)</option>
-            <option value="customer-success">Customer Success &amp; Support (710)</option>
-            <option value="product">Product Management (603)</option>
-            <option value="hr-talent">People &amp; HR (470)</option>
             <option value="cybersecurity">Cybersecurity &amp; InfoSec (469)</option>
-            <option value="finance-accounting">Finance &amp; Accounting (315)</option>
             <option value="frontend">Frontend Engineering (291)</option>
-            <option value="legal-compliance">Legal &amp; Compliance (273)</option>
-            <option value="operations-bizops">Operations &amp; BizOps (270)</option>
-            <option value="embedded-systems">Embedded &amp; Systems (176)</option>
             <option value="mobile">Mobile Apps (165)</option>
             <option value="qa-testing">QA &amp; Testing (93)</option>
             <option value="data-engineering">Data Engineering (66)</option>
-            <option value="general-tech">General Tech &amp; Operations (6,292)</option>
+            <option value="general-tech">General Tech &amp; IT (6,292)</option>
           `;
+          } else {
+            filterCat.innerHTML = `
+            <option value="">All Categories</option>
+            <option value="sales-gtm">Sales &amp; GTM (5,015)</option>
+            <option value="marketing-growth">Marketing &amp; Growth (1,693)</option>
+            <option value="customer-success">Customer Success (710)</option>
+            <option value="hr-talent">People &amp; HR (470)</option>
+            <option value="finance-accounting">Finance &amp; Accounting (315)</option>
+            <option value="legal-compliance">Legal &amp; Compliance (273)</option>
+            <option value="operations-bizops">Operations &amp; BizOps (270)</option>
+          `;
+          }
         }
       }
 
-      // Initialize Unified Platform UI
-      adaptDomainUI();
+      // Bind domain change listener
+      if (window.hirecoDomain) {
+        window.hirecoDomain.onChange(function (domain) {
+          currentFilters.category = '';
+          currentFilters.page = 1;
+          adaptDomainUI(domain);
+          fetchJobsLive();
+        });
+        adaptDomainUI(window.hirecoDomain.get());
+      }
 
       // Quick Location Pills
       document.querySelectorAll('.location-pill').forEach(pill => {
@@ -7376,21 +7339,24 @@
 
         async function executeStaticSearch() {
           try {
-            const cacheKey = '_cached_all_jobs';
+            const currentDomain = (window.hirecoDomain ? window.hirecoDomain.get() : 'tech');
+            const cacheKey = '_cached_' + currentDomain + '_jobs';
             if (!window[cacheKey]) {
-              const dataFile = '/data/jobs.json?v=20261117_v5';
+              const dataFile = (currentDomain === 'non-tech') ? '/data/jobs_non_tech.json?v=20261117' : '/data/jobs_tech.json?v=20261117';
               const staticRes = await fetch(dataFile);
               const staticData = await staticRes.json();
               const baseJobs = staticData.jobs || [];
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
+                directPosts = directPosts.filter(d => (d.track || 'tech') === currentDomain);
               } catch (_) { }
               window[cacheKey] = [...directPosts, ...baseJobs];
             } else {
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
+                directPosts = directPosts.filter(d => (d.track || 'tech') === currentDomain);
               } catch (_) { }
               if (directPosts.length > 0) {
                 const existingIds = new Set(window[cacheKey].map(j => j.uid || j.id));
@@ -7414,7 +7380,7 @@
               page: currentFilters.page || 1,
               page_size: 50,
               candidate_skills: candidateSkills,
-              track: 'all'
+              track: currentDomain
             });
             renderJobResults(result);
           } catch (fallbackErr) {
@@ -7513,7 +7479,7 @@
         if (window.HirecoTelemetry && (currentFilters.q || currentFilters.location)) {
           window.HirecoTelemetry.trackSearch(currentFilters.q, currentFilters.location, total);
         }
-        const totalJobs = window._cached_all_jobs ? window._cached_all_jobs.length : (data.total_jobs || 26768);
+        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 18100);
         const page = data.page || currentFilters.page || 1;
         const pageSize = 50;
 
@@ -7531,7 +7497,7 @@
           if (hasActiveFilters) {
             resultsHeadingText.textContent = `${total.toLocaleString()} Matching Role${total !== 1 ? 's' : ''}`;
           } else {
-            resultsHeadingText.textContent = `${totalJobs.toLocaleString()} Active Tech & Business Roles`;
+            resultsHeadingText.textContent = `${totalJobs.toLocaleString()} Active Tech Roles`;
           }
         }
 
@@ -7559,7 +7525,7 @@
             if (userSkills) parts.push(`Matched to your skill profile`);
             resultsSubtitle.textContent = `Filtered by: ${parts.join(' • ')}`;
           } else {
-            resultsSubtitle.textContent = `Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds worldwide.`;
+            resultsSubtitle.textContent = `Aggregating live listings across tech giants, high-growth startups, and direct ATS feeds.`;
           }
         }
 
@@ -7571,15 +7537,15 @@
 
         if (statTotal) statTotal.textContent = totalJobs.toLocaleString();
         if (statComp) {
-          const comps = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.company).filter(Boolean)).size : 3209;
+          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size : 2471;
           statComp.textContent = comps.toLocaleString();
         }
         if (statFeeds) {
-          const feeds = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.source).filter(Boolean)).size : 19;
+          const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 19;
           statFeeds.textContent = feeds.toString();
         }
         if (statCats) {
-          const cats = window._cached_all_jobs ? new Set(window._cached_all_jobs.map(j => j.category).filter(Boolean)).size : 19;
+          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
           statCats.textContent = cats.toString();
         }
 
@@ -7798,11 +7764,11 @@
               </div>
               <div class="flex items-center gap-1.5">
                 ${getApplyButtonMarkup(job)}
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn ${isSaved ? 'text-blue-600' : ''}" data-job-id="${job.uid}" title="${isSaved ? 'Remove from saved' : 'Save job'}">
-                  <i class="${isSaved ? 'fa-solid text-blue-600' : 'fa-regular'} fa-bookmark text-xs"></i>
+                <button type="button" class="job-action-btn save-job-btn ${isSaved ? 'on' : ''}" data-job-id="${job.uid}" title="${isSaved ? 'Remove from saved' : 'Save job'}" aria-label="${isSaved ? 'Remove from saved' : 'Save job'}" data-tip="${isSaved ? 'Saved — click to remove' : 'Save this job'}">
+                  <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-bookmark" aria-hidden="true"></i><span>${isSaved ? 'Saved' : 'Save'}</span>
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn ${isTracked ? 'text-emerald-600' : ''}" data-job-id="${job.uid}" title="${isTracked ? 'Already in Tracker' : 'Track application'}">
-                  <i class="fa-solid fa-clipboard-check text-xs"></i>
+                <button type="button" class="job-action-btn track-job-btn ${isTracked ? 'on' : ''}" data-job-id="${job.uid}" title="${isTracked ? 'Already in Tracker' : 'Track application'}" aria-label="Track application" data-tip="${isTracked ? 'In your tracker' : 'Track your application'}">
+                  <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>${isTracked ? 'Tracking' : 'Track'}</span>
                 </button>
               </div>
             </div>
@@ -8336,16 +8302,24 @@
           if (existingIdx >= 0) {
             saved.splice(existingIdx, 1);
             isSaved = false;
-            icon.className = 'fa-regular fa-bookmark text-xs';
-            saveBtn.classList.remove('text-blue-600');
+            icon.className = 'fa-regular fa-bookmark';
+            saveBtn.classList.remove('on', 'text-blue-600');
             saveBtn.title = 'Save job';
+            saveBtn.setAttribute('aria-label', 'Save job');
+            saveBtn.setAttribute('data-tip', 'Save this job');
+            const savedLabel = saveBtn.querySelector('span');
+            if (savedLabel) savedLabel.textContent = 'Save';
             showToast('Removed', 'Job removed from your saved list', 'info');
           } else {
             saved.unshift(job);
             isSaved = true;
-            icon.className = 'fa-solid text-blue-600 fa-bookmark text-xs';
-            saveBtn.classList.add('text-blue-600');
+            icon.className = 'fa-solid fa-bookmark';
+            saveBtn.classList.add('on');
             saveBtn.title = 'Remove from saved';
+            saveBtn.setAttribute('aria-label', 'Remove from saved');
+            saveBtn.setAttribute('data-tip', 'Saved — click to remove');
+            const savedLabel = saveBtn.querySelector('span');
+            if (savedLabel) savedLabel.textContent = 'Saved';
             showToast('Saved', 'Job saved to your shortlist', 'success');
           }
           localStorage.setItem('hireco_saved_jobs', JSON.stringify(saved));
@@ -8565,7 +8539,7 @@
   </script>
 
   <script src="/static/js/network-messaging.js?v=20261117_v4"></script>
-  <script src="/static/js/hireco-telemetry.js?v=20261117_v5"></script>
+  <script src="/static/js/hireco-telemetry.js"></script>
 </body>
 
 </html>

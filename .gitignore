@@ -44,12 +44,28 @@ Thumbs.db
 
 # Runtime databases
 *.db
+*.db*
 *.sqlite3
+*.bak
 
 # Uploads
 uploads/
 
-# Local SQLite database\nhireco.db*\n
+# Local Scratch and Debug
+scratch/
+.preview_tmp/
+debug_insert.py
+check_all_fields.py
+fix_insert*.py
+fix_tuple*.py
+test_count.py
+test_db.py
+test_fix.py
+test_insert.py
+test_euro.py
+test_startup.py
+test_techjobs.py
+test_yc.py
 
 # Firebase
 .firebase/

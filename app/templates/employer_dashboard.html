@@ -1,0 +1,725 @@
+{% extends "base.html" %}
+
+{% block title %}Employer Dashboard – Hireco{% endblock %}
+
+{% block description %}Manage your job postings, track applications, schedule interviews, and build your employer brand on Hireco.{% endblock %}
+
+{% block content %}
+<!-- Dashboard Hero -->
+<section class="bg-slate-900 text-white py-12 sm:py-16 relative overflow-hidden">
+  <div class="absolute inset-0 bg-gradient-to-br from-blue-600/20 via-transparent to-indigo-600/20"></div>
+  <div class="container relative z-10">
+    <div class="max-w-7xl mx-auto">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+        <div>
+          <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-300 text-sm font-medium mb-4">
+            <i class="fa-solid fa-building"></i>
+            <span>Employer Dashboard</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Manage Your Hiring</h1>
+          <p class="text-slate-300 mt-2">Post jobs, review candidates, schedule interviews, and build your team</p>
+        </div>
+        <a href="/post-job" class="btn btn-primary px-8 py-3 shrink-0">
+          <i class="fa-solid fa-plus mr-2"></i> Post a Job
+        </a>
+      </div>
+
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-medium">Active Jobs</p>
+              <p class="text-3xl font-extrabold text-white mt-1" id="stat-active-jobs">0</p>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-blue-600/30 flex items-center justify-center">
+              <i class="fa-solid fa-briefcase text-2xl text-blue-400"></i>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-medium">Total Applications</p>
+              <p class="text-3xl font-extrabold text-white mt-1" id="stat-total-apps">0</p>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-emerald-600/30 flex items-center justify-center">
+              <i class="fa-solid fa-users text-2xl text-emerald-400"></i>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-medium">Interviews Scheduled</p>
+              <p class="text-3xl font-extrabold text-white mt-1" id="stat-interviews">0</p>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-amber-600/30 flex items-center justify-center">
+              <i class="fa-solid fa-calendar-check text-2xl text-amber-400"></i>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/10">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-medium">Hires This Month</p>
+              <p class="text-3xl font-extrabold text-white mt-1" id="stat-hires">0</p>
+            </div>
+            <div class="w-14 h-14 rounded-2xl bg-purple-600/30 flex items-center justify-center">
+              <i class="fa-solid fa-trophy text-2xl text-purple-400"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Main Dashboard -->
+<div class="container -mt-8 z-20 relative">
+  <div class="max-w-7xl mx-auto">
+    <!-- Tabs -->
+    <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div class="flex flex-wrap border-b border-slate-200 dark:border-slate-700" role="tablist">
+        <button role="tab" data-tab="jobs" class="dash-tab active flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-blue-600 dark:text-blue-400 border-b-2 border-blue-600 dark:border-blue-400" aria-selected="true">
+          <i class="fa-solid fa-briefcase mr-2"></i> Jobs
+        </button>
+        <button role="tab" data-tab="applications" class="dash-tab flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent hover:border-slate-300 dark:hover:border-slate-600" aria-selected="false">
+          <i class="fa-solid fa-inbox mr-2"></i> Applications
+        </button>
+        <button role="tab" data-tab="interviews" class="dash-tab flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent hover:border-slate-300 dark:hover:border-slate-600" aria-selected="false">
+          <i class="fa-solid fa-calendar-check mr-2"></i> Interviews
+        </button>
+        <button role="tab" data-tab="company" class="dash-tab flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent hover:border-slate-300 dark:hover:border-slate-600" aria-selected="false">
+          <i class="fa-solid fa-building mr-2"></i> Company
+        </button>
+        <button role="tab" data-tab="team" class="dash-tab flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent hover:border-slate-300 dark:hover:border-slate-600" aria-selected="false">
+          <i class="fa-solid fa-users mr-2"></i> Team
+        </button>
+        <button role="tab" data-tab="analytics" class="dash-tab flex-1 sm:flex-none px-6 py-4 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border-b-2 border-transparent hover:border-slate-300 dark:hover:border-slate-600" aria-selected="false">
+          <i class="fa-solid fa-chart-bar mr-2"></i> Analytics
+        </button>
+      </div>
+
+      <!-- Tab Panels -->
+      <div class="p-6 sm:p-8">
+        <!-- Jobs Tab -->
+        <div role="tabpanel" id="tab-jobs" class="dash-panel">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Your Job Postings</h3>
+            <div class="flex items-center gap-3">
+              <select id="job-status-filter" class="form-select sm:w-auto">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="closed">Closed</option>
+                <option value="archived">Archived</option>
+                <option value="draft">Draft</option>
+              </select>
+              <a href="/post-job" class="btn btn-primary">
+                <i class="fa-solid fa-plus mr-2"></i> New Job
+              </a>
+            </div>
+          </div>
+          
+          <div id="jobs-list" class="space-y-4">
+            <!-- Job cards inserted here -->
+            <div class="text-center py-12">
+              <i class="fa-solid fa-spinner fa-spin text-blue-600 text-3xl"></i>
+              <p class="text-slate-500 dark:text-slate-400 mt-2">Loading jobs...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Applications Tab -->
+        <div role="tabpanel" id="tab-applications" class="dash-panel hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">All Applications</h3>
+            <select id="app-status-filter" class="form-select sm:w-auto">
+              <option value="">All Status</option>
+              <option value="applied">Applied</option>
+              <option value="screening">Screening</option>
+              <option value="interview">Interview</option>
+              <option value="offer">Offer</option>
+              <option value="hired">Hired</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          
+          <div id="applications-list" class="space-y-4">
+            <div class="text-center py-12">
+              <i class="fa-solid fa-spinner fa-spin text-blue-600 text-3xl"></i>
+              <p class="text-slate-500 dark:text-slate-400 mt-2">Loading applications...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interviews Tab -->
+        <div role="tabpanel" id="tab-interviews" class="dash-panel hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Scheduled Interviews</h3>
+            <button type="button" id="schedule-interview-btn" class="btn btn-primary">
+              <i class="fa-solid fa-plus mr-2"></i> Schedule Interview
+            </button>
+          </div>
+          
+          <div id="interviews-list" class="space-y-4">
+            <div class="text-center py-12">
+              <i class="fa-solid fa-spinner fa-spin text-blue-600 text-3xl"></i>
+              <p class="text-slate-500 dark:text-slate-400 mt-2">Loading interviews...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Company Tab -->
+        <div role="tabpanel" id="tab-company" class="dash-panel hidden">
+          <div id="company-form-section">
+            <!-- Company form inserted here -->
+          </div>
+        </div>
+
+        <!-- Team Tab -->
+        <div role="tabpanel" id="tab-team" class="dash-panel hidden">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Team Members</h3>
+            <button type="button" id="invite-member-btn" class="btn btn-primary">
+              <i class="fa-solid fa-user-plus mr-2"></i> Invite Member
+            </button>
+          </div>
+          
+          <div id="team-list" class="space-y-4">
+            <div class="text-center py-12">
+              <i class="fa-solid fa-spinner fa-spin text-blue-600 text-3xl"></i>
+              <p class="text-slate-500 dark:text-slate-400 mt-2">Loading team...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics Tab -->
+        <div role="tabpanel" id="tab-analytics" class="dash-panel hidden">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+              <h4 class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-2">Job Views</h4>
+              <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="analytics-views">0</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+              <h4 class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-2">Applications</h4>
+              <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="analytics-apps">0</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+              <h4 class="text-sm font-medium text-slate-500 dark:text-slate-400 mb-2">Conversion Rate</h4>
+              <p class="text-3xl font-extrabold text-slate-900 dark:text-white" id="analytics-conversion">0%</p>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+              <h4 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Applications by Source</h4>
+              <div id="source-chart" class="h-64 flex items-center justify-center">
+                <p class="text-slate-500 dark:text-slate-400">Chart coming soon</p>
+              </div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-xl p-6 border border-slate-200 dark:border-slate-700">
+              <h4 class="text-lg font-bold text-slate-900 dark:text-white mb-4">Pipeline Funnel</h4>
+              <div id="funnel-chart" class="h-64 flex items-center justify-center">
+                <p class="text-slate-500 dark:text-slate-400">Chart coming soon</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Job Card Template (for JS rendering) -->
+<template id="job-card-template">
+  <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700" data-job-uid="{{uid}}">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <h4 class="font-bold text-slate-900 dark:text-white truncate">{{title}}</h4>
+          <span class="px-2 py-0.5 text-xs rounded-full {{status_badge}}">{{status}}</span>
+        </div>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{company}} • {{location}} • {{work_mode}} • {{job_type}}</p>
+        <div class="flex items-center gap-4 mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span><i class="fa-solid fa-eye mr-1"></i> {{views}} views</span>
+          <span><i class="fa-solid fa-users mr-1"></i> {{applies}} applies</span>
+          <span><i class="fa-solid fa-calendar mr-1"></i> {{posted_date}}</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button class="view-applications-btn btn btn-secondary btn-sm" data-job-uid="{{uid}}">
+          <i class="fa-solid fa-users mr-1"></i> {{applies}} Applicants
+        </button>
+        <button class="edit-job-btn btn btn-secondary btn-sm btn-icon p-2" data-job-uid="{{uid}}" title="Edit"><i class="fa-solid fa-pen"></i></button>
+        <button class="delete-job-btn btn btn-danger btn-sm btn-icon p-2" data-job-uid="{{uid}}" title="Delete"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    </div>
+  </div>
+</template>
+
+<!-- Application Card Template -->
+<template id="application-card-template">
+  <div class="bg-white dark:bg-slate-800 rounded-xl p-5 border border-slate-200 dark:border-slate-700" data-app-id="{{id}}">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+          <h4 class="font-bold text-slate-900 dark:text-white truncate">{{job_title}}</h4>
+          <span class="px-2 py-0.5 text-xs rounded-full {{status_badge}}">{{status}}</span>
+        </div>
+        <p class="text-sm text-slate-500 dark:text-slate-400">{{company}}</p>
+        <div class="flex items-center gap-4 mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <span>Applied: {{applied_date}}</span>
+          <span>Stage: {{stage}}</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <select class="update-status-select form-select text-sm" data-app-id="{{id}}">
+          <option value="applied" {{#if_eq status "applied"}}selected{{/if_eq}}>Applied</option>
+          <option value="screening" {{#if_eq status "screening"}}selected{{/if_eq}}>Screening</option>
+          <option value="interview" {{#if_eq status "interview"}}selected{{/if_eq}}>Interview</option>
+          <option value="offer" {{#if_eq status "offer"}}selected{{/if_eq}}>Offer</option>
+          <option value="hired" {{#if_eq status "hired"}}selected{{/if_eq}}>Hired</option>
+          <option value="rejected" {{#if_eq status "rejected"}}selected{{/if_eq}}>Rejected</option>
+        </select>
+        <button class="view-candidate-btn btn btn-primary btn-sm" data-app-id="{{id}}">
+          <i class="fa-solid fa-user mr-1"></i> View Candidate
+        </button>
+      </div>
+    </div>
+  </div>
+</template>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  // Tab switching
+  document.querySelectorAll('.dash-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.tab;
+      document.querySelectorAll('.dash-tab').forEach(t => {
+        t.classList.remove('active', 'text-blue-600', 'dark:text-blue-400', 'border-blue-600', 'dark:border-blue-400');
+        t.classList.add('text-slate-500', 'dark:text-slate-400');
+        t.setAttribute('aria-selected', 'false');
+      });
+      tab.classList.add('active', 'text-blue-600', 'dark:text-blue-400', 'border-blue-600', 'dark:border-blue-400');
+      tab.classList.remove('text-slate-500', 'dark:text-slate-400');
+      tab.setAttribute('aria-selected', 'true');
+      
+      document.querySelectorAll('.dash-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + target).classList.remove('hidden');
+      
+      // Load tab data
+      loadTabData(target);
+    });
+  });
+
+  // Status badge mapping
+  const statusBadges = {
+    active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+    closed: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    archived: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+    draft: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+    applied: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
+    screening: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+    interview: 'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+    offer: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+    hired: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400',
+    rejected: 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400',
+  };
+
+  // Load tab data
+  async function loadTabData(tab) {
+    try {
+      switch (tab) {
+        case 'jobs':
+          await loadJobs();
+          break;
+        case 'applications':
+          await loadApplications();
+          break;
+        case 'interviews':
+          await loadInterviews();
+          break;
+        case 'company':
+          await loadCompany();
+          break;
+        case 'team':
+          await loadTeam();
+          break;
+        case 'analytics':
+          await loadAnalytics();
+          break;
+      }
+    } catch (err) {
+      console.error('Failed to load tab:', tab, err);
+      Hireco.showToast('Error', 'Failed to load ' + tab, 'error');
+    }
+  }
+
+  // Jobs
+  let jobsData = [];
+  async function loadJobs() {
+    const container = document.getElementById('jobs-list');
+    const status = document.getElementById('job-status-filter').value;
+    
+    try {
+      const res = await fetch('/api/employer/jobs' + (status ? '?status=' + status : ''));
+      const data = await res.json();
+      
+      if (data.success) {
+        jobsData = data.jobs;
+        renderJobs(data.jobs);
+        updateStats(data.jobs);
+      }
+    } catch (err) {
+      console.error('Failed to load jobs:', err);
+      container.innerHTML = '<p class="text-center py-8 text-red-500">Failed to load jobs</p>';
+    }
+  }
+
+  function renderJobs(jobs) {
+    const container = document.getElementById('jobs-list');
+    const template = document.getElementById('job-card-template');
+    
+    if (!jobs.length) {
+      container.innerHTML = `
+        <div class="text-center py-12">
+          <i class="fa-solid fa-briefcase text-slate-300 dark:text-slate-600 text-4xl"></i>
+          <p class="text-slate-500 dark:text-slate-400 mt-2">No jobs posted yet</p>
+          <a href="/post-job" class="btn btn-primary mt-4 inline-flex"><i class="fa-solid fa-plus mr-2"></i> Post Your First Job</a>
+        </div>
+      `;
+      return;
+    }
+    
+    container.innerHTML = jobs.map(job => {
+      const status = job.status || 'active';
+      const clone = template.content.cloneNode(true);
+      const el = clone.querySelector('[data-job-uid]');
+      el.dataset.jobUid = job.uid;
+      el.querySelector('h4').textContent = job.title;
+      el.querySelector('.status_badge').textContent = status;
+      el.querySelector('.status_badge').className = 'px-2 py-0.5 text-xs rounded-full ' + (statusBadges[status] || statusBadges.draft);
+      el.querySelector('p').innerHTML = `${job.company} • ${job.location} • ${job.work_mode} • ${job.job_type}`;
+      el.querySelectorAll('span')[1].textContent = `${job.views || 0} views`;
+      el.querySelectorAll('span')[2].textContent = `${job.applies || 0} applies`;
+      el.querySelectorAll('span')[3].textContent = job.posted_date || '';
+      el.querySelector('.view-applications-btn').textContent = ` ${job.applies || 0} Applicants`;
+      el.querySelector('.view-applications-btn').dataset.jobUid = job.uid;
+      el.querySelector('.edit-job-btn').dataset.jobUid = job.uid;
+      el.querySelector('.delete-job-btn').dataset.jobUid = job.uid;
+      return el.outerHTML;
+    }).join('');
+  }
+
+  function updateStats(jobs) {
+    const active = jobs.filter(j => j.status === 'active').length;
+    const totalApps = jobs.reduce((sum, j) => sum + (j.applies || 0), 0);
+    document.getElementById('stat-active-jobs').textContent = active;
+    document.getElementById('stat-total-apps').textContent = totalApps;
+  }
+
+  document.getElementById('job-status-filter').addEventListener('change', loadJobs);
+
+  // Applications
+  async function loadApplications() {
+    const container = document.getElementById('applications-list');
+    const status = document.getElementById('app-status-filter').value;
+    
+    try {
+      const res = await fetch('/api/employer/applications' + (status ? '?status=' + status : ''));
+      const data = await res.json();
+      
+      if (data.success) {
+        renderApplications(data.applications);
+      }
+    } catch (err) {
+      console.error('Failed to load applications:', err);
+      container.innerHTML = '<p class="text-center py-8 text-red-500">Failed to load applications</p>';
+    }
+  }
+
+  function renderApplications(apps) {
+    const container = document.getElementById('applications-list');
+    const template = document.getElementById('application-card-template');
+    
+    if (!apps.length) {
+      container.innerHTML = '<div class="text-center py-12"><i class="fa-solid fa-inbox text-slate-300 dark:text-slate-600 text-4xl"></i><p class="text-slate-500 dark:text-slate-400 mt-2">No applications yet</p></div>';
+      return;
+    }
+    
+    container.innerHTML = apps.map(app => {
+      const status = app.status || 'applied';
+      const clone = template.content.cloneNode(true);
+      const el = clone.querySelector('[data-app-id]');
+      el.dataset.appId = app.id;
+      el.querySelector('h4').textContent = app.job_title;
+      el.querySelector('.status_badge').textContent = status;
+      el.querySelector('.status_badge').className = 'px-2 py-0.5 text-xs rounded-full ' + (statusBadges[status] || statusBadges.applied);
+      el.querySelector('p').textContent = app.company;
+      el.querySelectorAll('span')[1].textContent = `Applied: ${formatDate(app.applied_at)}`;
+      el.querySelectorAll('span')[2].textContent = `Stage: ${app.stage || 'applied'}`;
+      el.querySelector('.update-status-select').value = status;
+      el.querySelector('.view-candidate-btn').dataset.appId = app.id;
+      return el.outerHTML;
+    }).join('');
+  }
+
+  document.getElementById('app-status-filter').addEventListener('change', loadApplications);
+
+  // Status updates
+  document.addEventListener('change', async (e) => {
+    if (e.target.classList.contains('update-status-select')) {
+      const appId = e.target.dataset.appId;
+      const newStatus = e.target.value;
+      
+      try {
+        const res = await fetch(`/api/employer/applications/${appId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: newStatus })
+        });
+        const result = await res.json();
+        if (result.success) {
+          Hireco.showToast('Updated', 'Application status changed to ' + newStatus, 'success');
+          loadApplications();
+        }
+      } catch (err) {
+        Hireco.showToast('Error', 'Failed to update status', 'error');
+      }
+    }
+  });
+
+  // Candidate view
+  document.addEventListener('click', async (e) => {
+    if (e.target.closest('.view-candidate-btn')) {
+      const appId = e.target.closest('.view-candidate-btn').dataset.appId;
+      // Open candidate profile modal
+      window.open(`/profile/${appId}`, '_blank');
+    }
+
+    // Edit job
+    if (e.target.closest('.edit-job-btn')) {
+      const jobUid = e.target.closest('.edit-job-btn').dataset.jobUid;
+      openEditJobModal(jobUid);
+    }
+
+    // Delete job
+    if (e.target.closest('.delete-job-btn')) {
+      const jobUid = e.target.closest('.delete-job-btn').dataset.jobUid;
+      const jobTitle = e.target.closest('[data-job-uid]').querySelector('h4').textContent;
+      if (confirm(`Are you sure you want to archive "${jobTitle}"? This cannot be undone.`)) {
+        try {
+          const res = await fetch(`/api/employer/jobs/${jobUid}`, {
+            method: 'DELETE'
+          });
+          const result = await res.json();
+          if (result.success) {
+            Hireco.showToast('Archived', 'Job has been archived', 'success');
+            loadJobs();
+          } else {
+            Hireco.showToast('Error', result.message || 'Failed to archive job', 'error');
+          }
+        } catch (err) {
+          Hireco.showToast('Error', 'Failed to archive job', 'error');
+        }
+      }
+    }
+  });
+
+  // Interviews
+  async function loadInterviews() {
+    // Similar pattern - fetch and render
+    console.log('Load interviews');
+  }
+
+  // Company
+  async function loadCompany() {
+    // Load company data and render form
+    console.log('Load company');
+  }
+
+  // Team
+  async function loadTeam() {
+    console.log('Load team');
+  }
+
+  // Analytics
+  async function loadAnalytics() {
+    console.log('Load analytics');
+  }
+
+  // Format date
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // Initial load
+  loadJobs();
+  loadApplications();
+  
+  // Update stats on load
+  async function loadDashboardStats() {
+    try {
+      const res = await fetch('/api/employer/jobs');
+      const data = await res.json();
+      if (data.success) {
+        updateStats(data.jobs);
+      }
+    } catch (err) {
+      console.error('Failed to load stats:', err);
+    }
+  }
+  loadDashboardStats();
+
+  // --- Edit Job Modal ---
+  const editModal = document.createElement('div');
+  editModal.className = 'fixed inset-0 z-50 hidden';
+  editModal.innerHTML = `
+    <div class="fixed inset-0 bg-black/60 backdrop-blur-sm" onclick="closeEditJobModal()"></div>
+    <div class="fixed inset-0 z-10 overflow-y-auto">
+      <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
+        <div class="relative transform overflow-hidden rounded-2xl bg-white dark:bg-slate-800 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-2xl">
+          <div class="bg-white dark:bg-slate-800 px-4 pb-4 pt-5 sm:p-6 sm:pb-5">
+            <div class="sm:flex sm:items-start sm:justify-between">
+              <div class="mt-3 sm:mt-0">
+                <h3 class="text-lg font-medium text-slate-900 dark:text-white" id="edit-modal-title">Edit Job</h3>
+                <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">Edit the job details below.</p>
+              </div>
+              <div class="mt-3 sm:mt-0 sm:ml-3 sm:ml-0">
+                <button type="button" class="inline-flex items-center rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300" onclick="closeEditJobModal()">
+                  <span class="sr-only">Close</span>
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            </div>
+            <form id="edit-job-form" class="mt-5 sm:mt-6 space-y-4">
+              <input type="hidden" id="edit-job-uid" />
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Job Title</label>
+                  <input type="text" id="edit-title" name="title" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Company</label>
+                  <input type="text" id="edit-company" name="company" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Location</label>
+                  <input type="text" id="edit-location" name="location" required class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Job Type</label>
+                  <select id="edit-job_type" name="job_type" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <option value="full-time">Full-time</option>
+                    <option value="part-time">Part-time</option>
+                    <option value="contract">Contract</option>
+                    <option value="internship">Internship</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Work Mode</label>
+                  <select id="edit-work_mode" name="work_mode" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    <option value="onsite">Onsite</option>
+                    <option value="remote">Remote</option>
+                    <option value="hybrid">Hybrid</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Category</label>
+                  <select id="edit-category" name="category" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    {% for c in categories %}
+                    <option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Seniority</label>
+                  <select id="edit-seniority_level" name="seniority_level" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500">
+                    {% for level in seniority_levels %}
+                    <option value="{{ level }}">{{ seniority_labels.get(level, level.title()) }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+              <div class="mt-4">
+                <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                <textarea id="edit-description" name="description" rows="5" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500"></textarea>
+              </div>
+              <div class="flex items-center gap-4 sm:flex-row flex-col">
+                <div class="flex-1">
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Salary</label>
+                  <input type="text" id="edit-salary" name="salary" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                </div>
+                <div class="flex-1">
+                  <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Expires At</label>
+                  <input type="date" id="edit-expires_at" name="expires_at" class="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 rounded-lg text-sm dark:bg-slate-700 dark:text-white focus:ring-2 focus:ring-blue-500" />
+                </div>
+              </div>
+              <div class="flex items-center justify-end pt-4 border-t border-slate-100 dark:border-slate-700">
+                <button type="button" class="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-lg mr-2" onclick="closeEditJobModal()">Cancel</button>
+                <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-blue-600 dark:bg-blue-600 hover:bg-blue-700 dark:hover:bg-blue-700 rounded-lg transition">Save Changes</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(editModal);
+
+  function openEditJobModal(jobUid) {
+    const job = jobsData.find(j => j.uid === jobUid);
+    if (!job) {
+      Hireco.showToast('Error', 'Job data not found', 'error');
+      return;
+    }
+    document.getElementById('edit-job-uid').value = job.uid;
+    document.getElementById('edit-title').value = job.title || '';
+    document.getElementById('edit-company').value = job.company || '';
+    document.getElementById('edit-location').value = job.location || '';
+    document.getElementById('edit-job_type').value = job.job_type || '';
+    document.getElementById('edit-work_mode').value = job.work_mode || '';
+    document.getElementById('edit-category').value = job.category || '';
+    document.getElementById('edit-seniority_level').value = job.seniority_level || '';
+    document.getElementById('edit-description').value = job.description || '';
+    document.getElementById('edit-salary').value = job.salary || '';
+    document.getElementById('edit-expires_at').value = job.expires_at || '';
+    editModal.classList.remove('hidden');
+  }
+
+  function closeEditJobModal() {
+    editModal.classList.add('hidden');
+  }
+
+  document.getElementById('edit-job-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const uid = document.getElementById('edit-job-uid').value;
+    const formData = new FormData(document.getElementById('edit-job-form'));
+    const data = Object.fromEntries(formData.entries());
+
+    try {
+      const res = await fetch(`/api/employer/jobs/${uid}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+      if (result.success) {
+        Hireco.showToast('Updated', 'Job updated successfully', 'success');
+        closeEditJobModal();
+        loadJobs();
+      } else {
+        Hireco.showToast('Error', result.message || 'Failed to update job', 'error');
+      }
+    } catch (err) {
+      Hireco.showToast('Error', 'Failed to update job', 'error');
+    }
+  });
+});
+</script>
+{% endblock %}

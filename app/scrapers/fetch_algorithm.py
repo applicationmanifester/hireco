@@ -9,6 +9,7 @@ pagination and demo fallback.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import math
@@ -26,8 +27,11 @@ from typing import Dict
 from typing import List
 from typing import Optional
 from typing import Tuple
+from urllib.parse import urlparse
 
 from .aggregator import SCRAPERS as LIVE_SCRAPER_CLASSES
+from .ethical_crawler import get_ethical_crawler, close_ethical_crawler
+from .schema_jobs import extract_all_schema_jobs
 
 try:
     from .demo import DemoScraper
@@ -463,13 +467,14 @@ class JobFetchEngine:
               page: int = 1, per_page: int = 20,
               sources=None, sort: str = 'smart',
               auto_categorize: bool = True,
-              use_cache: bool = True) -> FetchResult:
+              use_cache: bool = True,
+              return_all: bool = False) -> FetchResult:
         '''Full pipeline: fan-out, dedupe, filter, enrich, rank, sort.'''
         started = time.monotonic()
         page = max(1, int(page or 1))
         per_page = max(1, int(per_page or 20))
         needed = page * per_page * 2 + 20
-        raw_limit = min(15000, max(30, int(limit or needed), needed))
+        raw_limit = max(30, int(limit or needed), needed)
 
         cache_key = TTLCache.make_key(
             query=query or '', location=location or '',
@@ -568,11 +573,18 @@ class JobFetchEngine:
         result.unique_jobs = len(unique_jobs)
         result.duplicate_jobs = duplicate_count
         result.total = len(filtered)
-        result.pages = math.ceil(result.total / per_page) if per_page else 0
         result.sources = dict(Counter(
             str(job.get('source', '')) for job in filtered))
-        start_index = (page - 1) * per_page
-        result.jobs = filtered[start_index:start_index + per_page]
+        if return_all:
+            # Return the full filtered pool (no pagination slice) so callers
+            # such as the ingest loop can store every job, not just one page.
+            result.jobs = filtered
+            result.per_page = len(filtered)
+            result.pages = 1
+        else:
+            result.pages = math.ceil(result.total / per_page) if per_page else 0
+            start_index = (page - 1) * per_page
+            result.jobs = filtered[start_index:start_index + per_page]
         result.latency_ms = int((time.monotonic() - started) * 1000)
 
         # Cache only non-empty results: a transient all-sources failure must
@@ -583,6 +595,209 @@ class JobFetchEngine:
             except Exception:
                 logger.exception('cache set failed')
         return result
+
+    async def fetch_ethical(self, url: str,
+                            query: str = '',
+                            location: str = '',
+                            job_type: str = '',
+                            work_mode: str = '',
+                            category: str = '',
+                            source: str = 'schema_org',
+                            auto_categorize: bool = True) -> FetchResult:
+        """
+        Fetch jobs ethically from a single URL using robots.txt compliance
+        and Schema.org JSON-LD parsing.
+
+        This method:
+        1. Checks robots.txt before fetching
+        2. Respects crawl delays
+        3. Extracts structured data from Schema.org JobPosting markup
+        4. Returns jobs with proper attribution and consent tracking
+
+        Args:
+            url: The career page URL to fetch
+            query: Search query (passed through for categorization)
+            location: Location filter
+            job_type: Job type filter
+            work_mode: Work mode filter
+            category: Category filter
+            source: Source name for attribution
+            auto_categorize: Whether to auto-categorize jobs
+
+        Returns:
+            FetchResult with ethically sourced jobs
+        """
+        started = time.monotonic()
+        result = FetchResult()
+        result.page = 1
+        result.per_page = 1
+        result.sources_queried = [url]
+        selected = [url]
+        result.sources_queried = selected
+
+        crawler = get_ethical_crawler()
+
+        try:
+            # Check if we can fetch this URL
+            if not crawler.may_fetch(url):
+                result.errors[url] = 'robots.txt disallows crawling'
+                result.sources_failed = [url]
+                return result
+
+            # Wait for crawl delay if needed
+            wait_time = crawler.should_wait(url)
+            if wait_time > 0:
+                import asyncio
+                await asyncio.sleep(wait_time)
+
+            # Fetch the page
+            fetch_result = await crawler.fetch(url)
+            if fetch_result is None:
+                result.errors[url] = 'Failed to fetch URL'
+                result.sources_failed = [url]
+                return result
+
+            status_code, html, headers = fetch_result
+
+            # Record successful access
+            crawler.record_access(url)
+
+            # Determine source type based on URL and existing profiles
+            source_type = 'schema_org'
+            if any(domain in url.lower() for domain in ['greenhouse.io', 'lever.co', 'workday.com', 'ashbyhq.com', 'smartrecruiters.com']):
+                source_type = 'ats_api'
+
+            # Check consent for this domain
+            domain = urlparse(url).netloc
+            consent = None
+            try:
+                from app.db import get_employer_consent
+                consent = get_employer_consent(domain)
+            except Exception:
+                pass
+
+            consent_verified = consent is not None
+            robots_txt_ok = True  # We already checked may_fetch()
+
+            # Parse Schema.org JSON-LD
+            jobs_all = extract_all_schema_jobs(html, url)
+
+            # If no structured data found, try to extract basic info from HTML
+            if not jobs_all:
+                # Try to extract basic info from meta tags and headings
+                from bs4 import BeautifulSoup
+                soup = BeautifulSoup(html, 'html.parser')
+                title = soup.find('title')
+                title_text = title.get_text().strip() if title else ''
+
+                # Look for job-like headings
+                job_headings = soup.find_all(['h1', 'h2', 'h3'],
+                                             string=re.compile(r'(engineer|developer|designer|manager|analyst|specialist)', re.I))
+
+                for heading in job_headings[:10]:  # Limit to 10 per page
+                    job = {
+                        'title': heading.get_text().strip(),
+                        'company': '',
+                        'location': '',
+                        'job_type': job_type or '',
+                        'work_mode': work_mode or '',
+                        'category': category or 'other',
+                        'salary': '',
+                        'description': '',
+                        'url': url,
+                        'source': source_type,
+                        'source_url': url,
+                        'posted_date': '',
+                        'seniority_level': '',
+                        'experience_min': 0,
+                        'experience_max': 10,
+                        'benefits': '',
+                        'application_deadline': '',
+                        'contact_person': '',
+                        'application_instructions': '',
+                        'equal_opportunity_statement': '',
+                        'remote_policy': '',
+                        'relocation_assistance': '',
+                        'visa_sponsorship': '',
+                        'screening_questions': '',
+                        'skills': '',
+                        'company_size': '',
+                        'company_industry': '',
+                        'company_logo': '',
+                        'consent_verified': consent_verified,
+                        'robots_txt_ok': True,
+                        'snippet_only': True,
+                        'deep_link_only': True,
+                        'schema_json_ld': '',
+                    }
+                    jobs_all.append(job)
+
+            # Deduplicate and filter
+            unique_jobs, duplicate_count = dedupe_jobs(jobs_all)
+
+            # Filter by query/location/category if specified
+            tokens = query_tokens(query or '')
+            filtered = []
+            for job in unique_jobs:
+                if passes_filters(job, tokens, location or '', job_type or '',
+                                  work_mode or '', category or ''):
+                    filtered.append(job)
+
+            # Auto-categorize
+            if auto_categorize and categorize_jobs is not None:
+                try:
+                    filtered = categorize_jobs(filtered)
+                except Exception:
+                    logger.exception('auto-categorization failed')
+
+            # Rank
+            if rank_jobs is not None:
+                try:
+                    filtered = rank_jobs(filtered, query=query or '')
+                except Exception:
+                    try:
+                        filtered = rank_jobs(filtered)
+                    except Exception:
+                        pass
+
+            result.sources_succeeded = [url]
+            result.sources_failed = []
+            result.unique_jobs = len(unique_jobs)
+            result.duplicate_jobs = duplicate_count
+            result.total = len(filtered)
+            result.sources = dict(Counter(
+                str(job.get('source', '')) for job in filtered))
+            result.jobs = filtered
+            result.latency_ms = int((time.monotonic() - started) * 1000)
+
+            # Set consent info on jobs
+            for job in result.jobs:
+                job['consent_verified'] = consent_verified
+                job['robots_txt_ok'] = True
+                job['snippet_only'] = True
+                job['deep_link_only'] = True
+
+            # Cache the result
+            if result.total > 0:
+                try:
+                    cache_key = self.cache.make_key(
+                        url=url,
+                        query=query or '', location=location or '',
+                        job_type=job_type or '', work_mode=work_mode or '',
+                        category=category or '',
+                        sources='ethical:' + url,
+                        sort='', page=1, per_page=1)
+                    self.cache.set(cache_key, result.to_dict())
+                except Exception:
+                    logger.exception('cache set failed')
+
+            return result
+
+        except Exception as exc:
+            logger.exception(f'Ethical fetch failed for {url}: {exc}')
+            result.errors[url] = str(exc)
+            result.sources_failed = [url]
+            return result
 
     def stats(self) -> Dict[str, Any]:
         '''Cache stats plus per-source profile snapshots.'''

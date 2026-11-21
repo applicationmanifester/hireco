@@ -48,6 +48,10 @@
         "destination": "/admin.html"
       },
       {
+        "source": "/bot",
+        "destination": "/bot.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

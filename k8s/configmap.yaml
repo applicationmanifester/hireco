@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hireco-config
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+data:
+  APP_ENV: "production"
+  DEBUG: "false"
+  DATABASE_POOL_SIZE: "30"
+  DATABASE_MAX_OVERFLOW: "60"
+  REDIS_CACHE_TTL: "300"
+  REDIS_SESSION_TTL: "86400"
+  WS_HEARTBEAT_INTERVAL: "30"
+  WS_MAX_CONNECTIONS: "10000"
+  PRESENCE_TTL_SECONDS: "300"
+  CELERY_WORKER_CONCURRENCY: "8"
+  CELERY_TIMEZONE: "UTC"
+  VECTOR_DIMENSION: "384"
+  S3_REGION: "auto"
+  PLAYWRIGHT_BROWSER: "chromium"
+  SCRAPER_MAX_CONCURRENT: "50"
+  SCRAPER_REQUEST_TIMEOUT: "30"
+  FEATURE_WEBSOCKET_MESSAGING: "true"
+  FEATURE_VECTOR_SEARCH: "true"
+  FEATURE_DISTRIBUTED_SCRAPING: "true"
+  FEATURE_WEBAUTHN: "true"
+  FEATURE_EMAIL_ALERTS: "true"

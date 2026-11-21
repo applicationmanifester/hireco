@@ -2,7 +2,7 @@
 
 {% block title %}Hireco – Modern Tech Job Search & Aggregator{% endblock %}
 
-{% block description %}Search 11,000+ live verified jobs across top company career sites, ATS platforms, and job boards with instant search, skill fit scoring, and AI cover letters.{% endblock %}
+{% block description %}Search live jobs across top career sites, ATS platforms, and job boards with instant filters, skill-fit scoring, salary insights and AI cover letters.{% endblock %}
 
 {% block content %}
 <!-- ═══════════════════════════════════════
@@ -13,7 +13,7 @@
     <!-- Live Status Pill -->
     <div class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
       <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-      <span>11,000+ Active Roles Across 16+ Platforms • Sub-50ms Search</span>
+      <span>{{ total_jobs|default(0)|int|format_number }} live roles from {{ sources|length if sources is iterable and sources is not string else 16 }} sources · updated continuously</span>
     </div>
 
     <!-- Title -->
@@ -256,6 +256,18 @@
         </div>
 
         <div class="filter-group col-span-1">
+          <label for="filter-seniority" class="filter-label">Seniority</label>
+          <div class="filter-select-wrapper">
+            <select id="filter-seniority" name="seniority" class="form-select text-xs py-2 rounded-xl" aria-label="Seniority level">
+              <option value="">All Levels</option>
+              {% for s in seniority_levels %}
+              <option value="{{ s.level }}" {% if selected_seniority == s.level %}selected{% endif %}>{{ s.label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group col-span-1">
           <label for="filter-source" class="filter-label">Source</label>
           <div class="filter-select-wrapper">
             <select id="filter-source" name="source" class="form-select text-xs py-2 rounded-xl" aria-label="Job source">
@@ -313,6 +325,13 @@
           <i class="fa-solid fa-xmark chip-remove ml-1"></i>
         </button>
         {% endif %}
+        {% if selected_seniority %}
+        <button type="button" class="filter-chip active text-xs" data-filter="seniority" data-value="{{ selected_seniority }}">
+          <i class="fa-solid fa-layer-group text-xs"></i>
+          <span>{{ seniority_labels.get(selected_seniority, selected_seniority) }}</span>
+          <i class="fa-solid fa-xmark chip-remove ml-1"></i>
+        </button>
+        {% endif %}
         {% if selected_source %}
         <button type="button" class="filter-chip active text-xs" data-filter="source" data-value="{{ selected_source }}">
           <i class="fa-solid fa-database text-xs"></i>
@@ -339,6 +358,7 @@
           Showing results for "{{ query or 'all roles' }}"
           {% if selected_category %} in {{ cat_labels.get(selected_category, selected_category) }}{% endif %}
           {% if selected_work_mode %} ({{ work_mode_labels.get(selected_work_mode, selected_work_mode) }}){% endif %}
+          {% if selected_seniority %} · {{ seniority_labels.get(selected_seniority, selected_seniority) }}{% endif %}
         </p>
       </div>
       <div class="flex items-center gap-3">
@@ -399,6 +419,10 @@
             <span class="badge-tag bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80">
               {{ job_type_labels.get(job.job_type, job.job_type) }}
             </span>
+            <span class="badge-tag bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80">
+              <i class="fa-solid fa-layer-group text-[10px]"></i>
+              {{ seniority_labels.get(job.seniority, job.seniority|title) }}
+            </span>
             <!-- Skill Fit Badge Placeholder -->
             <span class="skill-match-badge hidden badge-tag font-bold"></span>
           </div>
@@ -421,7 +445,7 @@
             </div>
             {% if job.salary %}
             <span class="font-bold text-emerald-600 dark:text-emerald-400 shrink-0 flex items-center gap-1 text-xs">
-              <i class="fa-solid fa-indian-rupee-sign text-[10px]"></i>{{ job.salary }}
+              {% if not job.salary.startswith('₹') and not job.salary.startswith('$') and not job.salary.startswith('€') and not job.salary.startswith('£') %}<i class="fa-solid fa-indian-rupee-sign text-[10px]"></i>{% endif %}{{ job.salary }}
             </span>
             {% endif %}
           </div>
@@ -445,11 +469,11 @@
                 <span>Apply</span>
                 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
               </a>
-              <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn" data-job-id="{{ job.uid }}" title="Save job">
-                <i class="fa-regular fa-bookmark text-xs"></i>
+              <button type="button" class="job-action-btn save-job-btn" data-job-id="{{ job.uid }}" title="Save job" aria-label="Save job" data-tip="Save this job">
+                <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
               </button>
-              <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn" data-job-id="{{ job.uid }}" title="Track application">
-                <i class="fa-solid fa-clipboard-check text-xs"></i>
+              <button type="button" class="job-action-btn track-job-btn" data-job-id="{{ job.uid }}" title="Track application" aria-label="Track application" data-tip="Track your application">
+                <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
               </button>
             </div>
           </div>
@@ -590,6 +614,7 @@
       category: '{{ selected_category or "" }}',
       work_mode: '{{ selected_work_mode or "" }}',
       job_type: '{{ selected_job_type or "" }}',
+      seniority: '{{ selected_seniority or "" }}',
       source: '{{ selected_source or "" }}',
       sort: '{{ selected_sort or "relevance" }}',
       page: {{ page or 1 }}
@@ -606,6 +631,7 @@
     const filterLocation = document.getElementById('filter-location');
     const filterWorkMode = document.getElementById('filter-work-mode');
     const filterJobType = document.getElementById('filter-job-type');
+    const filterSeniority = document.getElementById('filter-seniority');
     const filterSource = document.getElementById('filter-source');
     const filterSort = document.getElementById('filter-sort');
     const applyFiltersBtn = document.getElementById('apply-filters-btn');
@@ -838,6 +864,7 @@
       if (currentFilters.category) p.set('category', currentFilters.category);
       if (currentFilters.work_mode) p.set('work_mode', currentFilters.work_mode);
       if (currentFilters.job_type) p.set('job_type', currentFilters.job_type);
+      if (currentFilters.seniority) p.set('seniority', currentFilters.seniority);
       if (currentFilters.source) p.set('source', currentFilters.source);
       if (currentFilters.sort && currentFilters.sort !== 'relevance') p.set('sort', currentFilters.sort);
       if (currentFilters.page && currentFilters.page > 1) p.set('page', currentFilters.page);
@@ -878,7 +905,11 @@
         resultsCount.textContent = `${jobs.length} of ${totalJobs} jobs`;
       }
       if (resultsSubtitle) {
-        resultsSubtitle.textContent = `Showing results for "${currentFilters.q || 'all roles'}" ${currentFilters.category ? 'in ' + currentFilters.category : ''}`;
+        let subtitle = `Showing results for "${currentFilters.q || 'all roles'}"`;
+        if (currentFilters.category) subtitle += ` in ${currentFilters.category}`;
+        if (currentFilters.work_mode) subtitle += ` (${currentFilters.work_mode})`;
+        if (currentFilters.seniority) subtitle += ` · ${currentFilters.seniority}`;
+        resultsSubtitle.textContent = subtitle;
       }
 
       // Sort by skill match if selected
@@ -954,6 +985,10 @@
               <span class="badge-tag bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80">
                 ${job.job_type || 'Full-time'}
               </span>
+              <span class="badge-tag bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80">
+                <i class="fa-solid fa-layer-group text-[10px]"></i>
+                ${job.seniority_label || 'Mid Level'}
+              </span>
               ${matchBadgeHtml}
             </div>
 
@@ -972,7 +1007,7 @@
               </div>
               ${job.salary ? `
               <span class="font-bold text-emerald-600 dark:text-emerald-400 shrink-0 flex items-center gap-1 text-xs">
-                <i class="fa-solid fa-indian-rupee-sign text-[10px]"></i>${job.salary}
+                ${!job.salary.startsWith('₹') && !job.salary.startsWith('$') && !job.salary.startsWith('€') && !job.salary.startsWith('£') ? '<i class="fa-solid fa-indian-rupee-sign text-[10px]"></i>' : ''}${job.salary}
               </span>` : ''}
             </div>
 
@@ -992,11 +1027,11 @@
                   <span>Apply</span>
                   <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                 </a>
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 save-job-btn" data-job-id="${job.uid}" title="Save job">
-                  <i class="fa-regular fa-bookmark text-xs"></i>
+                <button type="button" class="job-action-btn save-job-btn" data-job-id="${job.uid}" title="Save job" aria-label="Save job" data-tip="Save this job">
+                  <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Save</span>
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm btn-icon rounded-xl py-1 px-2 track-job-btn" data-job-id="${job.uid}" title="Track application">
-                  <i class="fa-solid fa-clipboard-check text-xs"></i>
+                <button type="button" class="job-action-btn track-job-btn" data-job-id="${job.uid}" title="Track application" aria-label="Track application" data-tip="Track your application">
+                  <i class="fa-regular fa-clipboard" aria-hidden="true"></i><span>Track</span>
                 </button>
               </div>
             </div>
@@ -1087,6 +1122,11 @@
       currentFilters.page = 1;
       fetchJobsLive();
     });
+    filterSeniority?.addEventListener('change', () => {
+      currentFilters.seniority = filterSeniority.value;
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
     filterSource?.addEventListener('change', () => {
       currentFilters.source = filterSource.value;
       currentFilters.page = 1;
@@ -1100,12 +1140,13 @@
     // Clear Filters
     clearFiltersBtn?.addEventListener('click', (e) => {
       e.preventDefault();
-      currentFilters = { q: '', location: '', category: '', work_mode: '', job_type: '', source: '', sort: 'relevance', page: 1 };
+      currentFilters = { q: '', location: '', category: '', work_mode: '', job_type: '', seniority: '', source: '', sort: 'relevance', page: 1 };
       if (heroQuery) heroQuery.value = '';
       if (heroLocation) heroLocation.value = '';
       if (filterCategory) filterCategory.value = '';
       if (filterWorkMode) filterWorkMode.value = '';
       if (filterJobType) filterJobType.value = '';
+      if (filterSeniority) filterSeniority.value = '';
       if (filterSource) filterSource.value = '';
       if (filterSort) filterSort.value = 'relevance';
       if (filterChips) filterChips.innerHTML = '';
@@ -1124,6 +1165,7 @@
         if (filterCategory) filterCategory.value = currentFilters.category || '';
         if (filterWorkMode) filterWorkMode.value = currentFilters.work_mode || '';
         if (filterJobType) filterJobType.value = currentFilters.job_type || '';
+        if (filterSeniority) filterSeniority.value = currentFilters.seniority || '';
         if (filterSource) filterSource.value = currentFilters.source || '';
         if (filterSort) filterSort.value = currentFilters.sort || 'relevance';
         fetchJobsLive(false);
@@ -1176,6 +1218,7 @@
           <span class="badge-tag bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200/80 dark:border-blue-800/80">${job.category || 'Other'}</span>
           <span class="badge-tag bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/80">${job.work_mode || 'Onsite'}</span>
           <span class="badge-tag bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-800/80">${job.job_type || 'Full-time'}</span>
+          <span class="badge-tag bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800/80">${job.seniority_label || 'Mid Level'}</span>
           ${matchScore !== null ? `<span class="badge-tag bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-300/80 dark:border-emerald-800">⚡ ${matchScore}% Skill Fit</span>` : ''}
         </div>
 

@@ -1,6 +1,6 @@
 """
-Google OAuth2 social login for Hireco.
-Provides full endpoints for initiating Google sign-in and receiving auth callback.
+Hireco OAuth2 social login for Hireco.
+Provides full endpoints for initiating Hireco sign-in and receiving auth callback.
 Uses self-contained state verification without requiring external session middleware.
 """
 import os
@@ -36,18 +36,18 @@ def _clean_states():
 
 @router.get("/status")
 async def oauth_status():
-    """Returns whether Google OAuth is configured with credentials."""
+    """Returns whether Hireco OAuth is configured with credentials."""
     return {
         "google_configured": bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET),
         "redirect_uri": GOOGLE_REDIRECT_URI,
-        "providers": ["google", "apple"],
+        "providers": ["hireco", "apple"],
         "demo_mode": not bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
     }
 
-@router.get("/google/login")
-async def google_login(request: Request):
+@router.get("/hireco/login")
+async def hireco_login(request: Request):
     """
-    Redirects user to Google OAuth consent screen.
+    Redirects user to Hireco OAuth consent screen.
     If credentials not yet configured, returns a helpful mock/setup response instead of crashing.
     """
     state = secrets.token_urlsafe(32)
@@ -60,8 +60,8 @@ async def google_login(request: Request):
             status_code=200,
             content={
                 "status": "pending_credentials",
-                "message": "Google OAuth is active. To enable live Google account sign-in, add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.",
-                "demo_auth_url": f"/api/oauth/google/callback?code=mock_code&state={state}&demo=1"
+                "message": "Hireco OAuth is active. To enable live Hireco account sign-in, add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env.",
+                "demo_auth_url": f"/api/oauth/hireco/callback?code=mock_code&state={state}&demo=1"
             }
         )
 
@@ -76,22 +76,22 @@ async def google_login(request: Request):
     }
     return RedirectResponse(f"{GOOGLE_AUTH_URL}?{urlencode(params)}")
 
-@router.get("/google/callback")
-async def google_callback(request: Request, code: str = Query(None), state: str = Query(None), demo: int = Query(0)):
+@router.get("/hireco/callback")
+async def hireco_callback(request: Request, code: str = Query(None), state: str = Query(None), demo: int = Query(0)):
     """
-    Handles Google OAuth redirect with authorization code, fetches profile, and returns session token.
+    Handles Hireco OAuth redirect with authorization code, fetches profile, and returns session token.
     """
     _clean_states()
 
-    # Demo / Test bypass when running without live Google Cloud project keys
+    # Demo / Test bypass when running without live Hireco Cloud project keys
     if demo or code == "mock_code" or not GOOGLE_CLIENT_ID:
         return JSONResponse({
             "status": "success",
-            "provider": "google",
+            "provider": "hireco",
             "email": "demo.user@hireco.io",
             "name": "Hireco Verified Member",
             "picture": "https://lh3.googleusercontent.com/a/default-user=s96-c",
-            "oauth_id": "google-demo-12345",
+            "oauth_id": "hireco-demo-12345",
             "access_token": "demo-access-token-hireco-2026"
         })
 
@@ -117,12 +117,12 @@ async def google_callback(request: Request, code: str = Query(None), state: str 
 
         user_res = requests.get(GOOGLE_USERINFO_URL, headers={"Authorization": f"Bearer {access_token}"}, timeout=10)
         if user_res.status_code != 200:
-            raise HTTPException(status_code=400, detail="Could not fetch user profile from Google")
+            raise HTTPException(status_code=400, detail="Could not fetch user profile from Hireco")
 
         userinfo = user_res.json()
         email = userinfo.get("email")
         if not email:
-            raise HTTPException(status_code=400, detail="Could not retrieve email from Google")
+            raise HTTPException(status_code=400, detail="Could not retrieve email from Hireco")
 
         return JSONResponse({
             "status": "success",

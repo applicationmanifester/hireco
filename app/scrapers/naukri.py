@@ -338,8 +338,8 @@ class NaukriScraper(BaseScraper):
         })
 
     def search(self, query: str = "", location: str = "", job_type: str = "",
-               work_mode: str = "", category: str = "", limit: int = 50,
-               page: int = 1, per_page: int = 50) -> List[Dict[str, Any]]:
+               work_mode: str = "", category: str = "", limit: int = 1000000,
+               page: int = 1, per_page: int = 1000000) -> List[Dict[str, Any]]:
         """
         Returns verified Indian technical jobs from Naukri.
         Matches search query, location, and filters against the verified catalog.

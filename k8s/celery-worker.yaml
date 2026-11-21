@@ -1,0 +1,106 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hireco-celery-worker
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+    app.kubernetes.io/component: celery-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: celery-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: celery-worker
+    spec:
+      containers:
+        - name: celery-worker
+          image: ghcr.io/yourorg/hireco:latest
+          command: ["celery"]
+          args:
+            - "-A"
+            - "app.scrapers.tasks.celery_app"
+            - "worker"
+            - "--loglevel=info"
+            - "--concurrency=8"
+            - "-Q"
+            - "scrape,ingest,search"
+          envFrom:
+            - configMapRef:
+                name: hireco-config
+            - secretRef:
+                name: hireco-secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hireco-secrets
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hireco-secrets
+                  key: REDIS_URL
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu: "500m"
+            limits:
+              memory: "4Gi"
+              cpu: "2000m"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hireco-celery-beat
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+    app.kubernetes.io/component: celery-beat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: celery-beat
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: celery-beat
+    spec:
+      containers:
+        - name: celery-beat
+          image: ghcr.io/yourorg/hireco:latest
+          command: ["celery"]
+          args:
+            - "-A"
+            - "app.scrapers.tasks.celery_app"
+            - "beat"
+            - "--loglevel=info"
+            - "--scheduler=celery.beat.PersistentScheduler"
+            - "--schedule=/tmp/celerybeat-schedule"
+          envFrom:
+            - configMapRef:
+                name: hireco-config
+            - secretRef:
+                name: hireco-secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hireco-secrets
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: hireco-secrets
+                  key: REDIS_URL
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"

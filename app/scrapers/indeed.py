@@ -1,3 +1,4 @@
+import os
 from typing import List, Dict, Any
 from urllib.parse import quote_plus
 from .base import BaseScraper, extract_skills, skills_to_string
@@ -36,7 +37,24 @@ class IndeedScraper(BaseScraper):
             try:
                 self._rate_limit()
                 if _CURL_AVAILABLE:
-                    resp = _cf_requests.get(url, impersonate="chrome124", timeout=20)
+                    proxies = None
+                    _px = None
+                    try:
+                        from app.config import settings
+                        _px = getattr(settings, "PROXY_URL", None)
+                    except Exception:
+                        _px = None
+                    _px = (_px or os.environ.get("PROXY_URL")
+                           or os.environ.get("HTTPS_PROXY") or os.environ.get("HTTP_PROXY"))
+                    if not _px:
+                        try:
+                            from app.scrapers.proxy_pool import get_proxy
+                            _px = get_proxy()
+                        except Exception:
+                            _px = None
+                    if _px:
+                        proxies = {"http": _px, "https": _px}
+                    resp = _cf_requests.get(url, impersonate="chrome124", timeout=20, proxies=proxies)
                     resp.raise_for_status()
                     from bs4 import BeautifulSoup
                     return BeautifulSoup(resp.text, "lxml")
@@ -74,7 +92,7 @@ class IndeedScraper(BaseScraper):
                      or soup.select("div[data-jk]")
                      or soup.find_all("div", class_=lambda x: x and "job" in x.lower() and "card" in x.lower()))
             
-            for card in cards[:limit]:
+            for card in cards:
                 try:
                     # Multiple title selectors
                     title_el = (card.select_one("h2.jobTitle span")

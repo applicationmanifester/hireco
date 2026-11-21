@@ -1,149 +1,78 @@
-"""Hireco Algorithms v3 - Unified Export.
-
-This package provides the complete matching and ranking pipeline:
-
-Core Modules:
-- embeddings: Deterministic embeddings with caching
-- skills_v2: Advanced skill extraction, normalization, proficiency inference
-- categorizer_v2: Multi-level job categorization (category, subcategory, archetype)
-- ranking_v2: Hybrid BM25 + semantic ranking with query understanding
-- dedup: Multi-signal job deduplication
-- matching_pipeline: End-to-end pipeline integrating all components
-
-Usage:
-    from app.algorithms import match_and_rank_jobs, UserProfile
-    
-    jobs = [...]  # list of job dicts
-    results = match_and_rank_jobs(jobs, "senior python developer bangalore")
-    
-    # With user personalization
-    user = UserProfile(user_id="123", skills={"python": 0.9, "aws": 0.7})
-    results = match_and_rank_jobs(jobs, "python jobs", user=user)
 """
+Hireco Advanced Algorithms Package.
 
-from app.algorithms.embeddings import (
-    embed_text,
-    embed_batch,
-    cosine_similarity,
-    embed_job,
-    EMBEDDING_DIM,
-    save_cache,
-    load_cache,
-)
+Production-grade algorithms for:
+  * Near-duplicate job detection (MinHash LSH)
+  * Learning-to-rank job search ranking
+  * Hybrid recommendation (collaborative + content-based)
+  * Salary prediction (regression)
+  * Job market trend analysis
+  * Fake job / spam detection
+  * Skill embedding gap analysis + learning paths
+  * End-to-end algorithm pipeline orchestration
+"""
+from __future__ import annotations
 
-from app.algorithms.skills_v2 import (
-    extract_skills_advanced,
-    infer_skill_proficiency,
-    normalize_skill,
-    get_related_skills,
-    expand_skills_with_related,
-    SKILL_ONTOLOGY,
-    SKILL_ALIAS_MAP,
-    SKILL_CATEGORIES,
-    ALL_KNOWN_SKILLS,
-    ExtractedSkill,
-)
+import logging
 
-from app.algorithms.categorizer_v2 import (
-    categorize_job,
-    categorize_jobs_v2,
-    filter_by_category,
-    get_category_stats,
-    EXTENDED_CATEGORIES,
-    CategoryResult,
-)
+logger = logging.getLogger(__name__)
 
-from app.algorithms.ranking_v2 import (
-    rank_jobs_v2,
-    classify_query_intent,
-    extract_query_entities,
-    expand_query,
-    compute_hybrid_score,
-    extract_ranking_features,
-    BM25Scorer,
-    build_bm25_corpus,
-    RankingFeatures,
-)
-
-from app.algorithms.dedup import (
-    deduplicate_jobs,
-    deduplicate_jobs_fast,
-    are_jobs_duplicate,
-    build_job_signature,
-    cluster_near_duplicates,
-    JobSignature,
-)
+# Optional heavy imports — degrade gracefully if unavailable
+try:
+    import numpy as np
+    _NUMPY_AVAILABLE = True
+except Exception:  # pragma: no cover
+    _NUMPY_AVAILABLE = False
 
 try:
-    from app.algorithms.matching_pipeline import (
-        match_and_rank_jobs,
-        get_matching_pipeline,
-        MatchingPipeline,
-        UserProfile,
-        JobFeatures,
-        QueryFeatures,
-        explain_match,
-        MATCH_WEIGHTS,
-    )
-    _HAS_PIPELINE = True
-except ImportError:  # matching_pipeline module is optional
-    _HAS_PIPELINE = False
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+    from sklearn.linear_model import Ridge
+    from sklearn.neighbors import NearestNeighbors
+    _SKLEARN_AVAILABLE = True
+except Exception:  # pragma: no cover
+    _SKLEARN_AVAILABLE = False
+
+try:
+    from datasketch import MinHash, MinHashLSH
+    _DATASKETCH_AVAILABLE = True
+except Exception:  # pragma: no cover
+    _DATASKETCH_AVAILABLE = False
+
+# Re-export key algorithm classes and functions
+from app.algorithms.dedup import JobDeduplicator, deduplicate_jobs
+from app.algorithms.fraud import FraudDetector, detect_fraud
+from app.algorithms.ranking import LTRRanker, rank_jobs_advanced
+from app.algorithms.recommendation import HybridRecommender, recommend_jobs
+from app.algorithms.skills import SkillGapAnalyzer, analyze_skill_gap
+from app.algorithms.salary_prediction import SalaryPredictor, predict_salary
+from app.algorithms.trends import TrendAnalyzer, analyze_trends
+from app.algorithms.pipeline import process_jobs
+from app.algorithms.job_validity import (
+    JobValidityChecker, check_job_validity, filter_applicable_jobs, JobValidityResult
+)
 
 __all__ = [
-    # embeddings
-    'embed_text',
-    'embed_batch',
-    'cosine_similarity',
-    'embed_job',
-    'EMBEDDING_DIM',
-    'save_cache',
-    'load_cache',
-    
-    # skills
-    'extract_skills_advanced',
-    'infer_skill_proficiency',
-    'normalize_skill',
-    'get_related_skills',
-    'expand_skills_with_related',
-    'SKILL_ONTOLOGY',
-    'SKILL_ALIAS_MAP',
-    'SKILL_CATEGORIES',
-    'ALL_KNOWN_SKILLS',
-    'ExtractedSkill',
-    
-    # categorizer
-    'categorize_job',
-    'categorize_jobs_v2',
-    'filter_by_category',
-    'get_category_stats',
-    'EXTENDED_CATEGORIES',
-    'CategoryResult',
-    
-    # ranking
-    'rank_jobs_v2',
-    'classify_query_intent',
-    'extract_query_entities',
-    'expand_query',
-    'compute_hybrid_score',
-    'extract_ranking_features',
-    'BM25Scorer',
-    'build_bm25_corpus',
-    'RankingFeatures',
-    
-    # dedup
-    'deduplicate_jobs',
-    'deduplicate_jobs_fast',
-    'are_jobs_duplicate',
-    'build_job_signature',
-    'cluster_near_duplicates',
-    'JobSignature',
-    
-    # pipeline (only when the optional module exists)
-    *[n for n in (
-        'match_and_rank_jobs', 'get_matching_pipeline', 'MatchingPipeline',
-        'UserProfile', 'JobFeatures', 'QueryFeatures', 'explain_match',
-        'MATCH_WEIGHTS',
-    ) if _HAS_PIPELINE],
+    "_NUMPY_AVAILABLE",
+    "_SKLEARN_AVAILABLE",
+    "_DATASKETCH_AVAILABLE",
+    "JobDeduplicator",
+    "deduplicate_jobs",
+    "FraudDetector",
+    "detect_fraud",
+    "LTRRanker",
+    "rank_jobs_advanced",
+    "HybridRecommender",
+    "recommend_jobs",
+    "SkillGapAnalyzer",
+    "analyze_skill_gap",
+    "SalaryPredictor",
+    "predict_salary",
+    "TrendAnalyzer",
+    "analyze_trends",
+    "process_jobs",
+    "JobValidityChecker",
+    "check_job_validity",
+    "filter_applicable_jobs",
+    "JobValidityResult",
 ]
-
-__version__ = '3.0.0'

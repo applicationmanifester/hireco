@@ -1,114 +1,418 @@
 {% extends "base.html" %}
 
 {% block title %}Post a Job – Hireco{% endblock %}
-
-{% block description %}Post a job listing on Hireco. Reach thousands of candidates across India.{% endblock %}
+{% block description %}Post a professional job listing on Hireco. Reach thousands of qualified candidates with detailed job descriptions, screening questions, and rich company information.{% endblock %}
 
 {% block content %}
-<section class="section">
-  <div class="container max-w-2xl">
+<section class="py-8 sm:py-12">
+  <div class="container max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+
     <!-- Header -->
     <div class="mb-10">
-      <h1 class="section-title">Post a Job</h1>
-      <p class="section-subtitle">Fill in the details below to post a job listing. It will appear in search results immediately.</p>
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 text-sm font-semibold mb-4">
+        <i class="fa-solid fa-briefcase"></i>
+        <span>Employer Job Posting</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2">Post a New Job</h1>
+      <p class="text-slate-500 dark:text-slate-400">
+        Create a detailed, professional job listing that attracts top talent. All fields marked <span class="required" aria-hidden="true">*</span> are required.
+      </p>
     </div>
 
-    <form id="post-form" class="card card-elevated" aria-labelledby="post-form-heading">
-      <div class="card-header">
-        <h2 id="post-form-heading" class="text-lg font-bold text-slate-900">Job Details</h2>
+    <!-- Guest Notice -->
+    <div id="guest-notice" class="hidden mb-8 p-4 rounded-xl bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800">
+      <div class="flex items-start gap-3">
+        <div class="flex-shrink-0">
+          <i class="fa-solid fa-triangle-exclamation text-amber-500 dark:text-amber-400"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300">Sign In Required</h3>
+          <p class="text-xs text-amber-700 dark:text-amber-200 mt-0.5">Guest users cannot post jobs. Please sign in with Hireco or Apple to post job listings.</p>
+        </div>
       </div>
-      <div class="card-body space-y-6">
-        <!-- Title -->
-        <div class="form-group">
-          <label for="title" class="form-label">Job Title <span class="required" aria-hidden="true">*</span></label>
-          <input type="text" id="title" name="title" required placeholder="e.g. Senior Software Engineer" class="form-input" aria-describedby="title-hint" />
-          <p id="title-hint" class="form-hint">Be specific about the role and seniority</p>
+      <div class="mt-3 flex justify-end">
+        <a href="/login" class="btn btn-primary btn-sm"><i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Sign In</a>
+      </div>
+    </div>
+
+    <!-- Job Posting Form -->
+    <form id="post-form" class="space-y-8" aria-labelledby="post-form-heading" novalidate>
+      <h2 id="post-form-heading" class="sr-only">Job Posting Form</h2>
+
+      <!-- Section 1: Job Details -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 text-sm font-bold">
+            <i class="fa-solid fa-tag"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Job Details</h3>
         </div>
 
-        <!-- Company -->
-        <div class="form-group">
-          <label for="company" class="form-label">Company Name <span class="required" aria-hidden="true">*</span></label>
-          <input type="text" id="company" name="company" required placeholder="e.g. Acme Tech, Stripe, or Company Name" class="form-input" aria-describedby="company-hint" />
-          <p id="company-hint" class="form-hint">Your company name as it should appear</p>
-        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Job Title -->
+          <div class="form-group">
+            <label for="title" class="form-label">Job Title <span class="required text-rose-500" aria-hidden="true">*</span></label>
+            <input type="text" id="title" name="title" required
+                   placeholder="e.g. Senior Software Engineer"
+                   class="form-input"
+                   maxlength="100"
+                   aria-describedby="title-hint" />
+            <p id="title-hint" class="form-hint">Be specific about the role and seniority level</p>
+          </div>
 
-        <!-- Location -->
-        <div class="form-group">
-          <label for="location" class="form-label">Location <span class="required" aria-hidden="true">*</span></label>
-          <input type="text" id="location" name="location" required placeholder="e.g. Bangalore, Remote, Mumbai (Hybrid)" class="form-input" aria-describedby="location-hint" />
-          <p id="location-hint" class="form-hint">City, state, or 'Remote' for distributed roles</p>
-        </div>
+          <!-- Company Name -->
+          <div class="form-group">
+            <label for="company" class="form-label">Company Name <span class="required text-rose-500" aria-hidden="true">*</span></label>
+            <input type="text" id="company" name="company" required
+                   placeholder="e.g. Acme Technologies"
+                   class="form-input"
+                   aria-describedby="company-hint" />
+            <p id="company-hint" class="form-hint">Your company name as it should appear publicly</p>
+          </div>
 
-        <!-- Job Type & Work Mode -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Location -->
+          <div class="form-group">
+            <label for="location" class="form-label">Location <span class="required text-rose-500" aria-hidden="true">*</span></label>
+            <input type="text" id="location" name="location" required
+                   placeholder="e.g. Bangalore, India or Remote"
+                   class="form-input"
+                   list="location-suggestions"
+                   aria-describedby="location-hint" />
+            <datalist id="location-suggestions">
+              <option value="Remote">Remote</option>
+              <option value="Bangalore, India">Bangalore, India</option>
+              <option value="Hyderabad, India">Hyderabad, India</option>
+              <option value="Pune, India">Pune, India</option>
+              <option value="Mumbai, India">Mumbai, India</option>
+              <option value="Delhi NCR, India">Delhi NCR, India</option>
+              <option value="Chennai, India">Chennai, India</option>
+              <option value="United States">United States</option>
+              <option value="United Kingdom">United Kingdom</option>
+              <option value="Canada">Canada</option>
+              <option value="Remote (Worldwide)">Remote (Worldwide)</option>
+            </datalist>
+            <p id="location-hint" class="form-hint">City, state, country, or 'Remote' for distributed roles</p>
+          </div>
+
+          <!-- Job Type -->
           <div class="form-group">
             <label for="job_type" class="form-label">Job Type</label>
             <select id="job_type" name="job_type" class="form-select">
-              {% for jt in job_types %}
-              <option value="{{ jt }}">{{ job_type_labels.get(jt, jt.title()) }}</option>
-              {% endfor %}
+              <option value="full-time">Full-time</option>
+              <option value="part-time">Part-time</option>
+              <option value="contract">Contract</option>
+              <option value="internship">Internship</option>
+              <option value="freelance">Freelance</option>
             </select>
           </div>
+
+          <!-- Work Mode -->
           <div class="form-group">
             <label for="work_mode" class="form-label">Work Mode</label>
             <select id="work_mode" name="work_mode" class="form-select">
-              {% for wm in work_modes %}
-              <option value="{{ wm }}">{{ work_mode_labels.get(wm, wm.title()) }}</option>
+              <option value="onsite">Onsite</option>
+              <option value="remote">Remote</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
+          </div>
+
+          <!-- Category -->
+          <div class="form-group">
+            <label for="category" class="form-label">Category</label>
+            <select id="category" name="category" class="form-select">
+              {% for c in categories %}
+              <option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>
               {% endfor %}
             </select>
           </div>
-        </div>
 
-        <!-- Category -->
-        <div class="form-group">
-          <label for="category" class="form-label">Category</label>
-          <select id="category" name="category" class="form-select">
-            {% for c in categories %}
-            <option value="{{ c }}">{{ cat_labels.get(c, c.title()) }}</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <!-- Salary -->
-        <div class="form-group">
-          <label for="salary" class="form-label">Salary Range (optional)</label>
-          <input type="text" id="salary" name="salary" placeholder="e.g. ₹8–15 LPA or ₹20–30K/month" class="form-input" aria-describedby="salary-hint" />
-          <p id="salary-hint" class="form-hint">Include currency and period (LPA, per month, etc.)</p>
-        </div>
-
-        <!-- Description -->
-        <div class="form-group">
-          <label for="description" class="form-label">Description <span class="required" aria-hidden="true">*</span></label>
-          <textarea id="description" name="description" required class="form-textarea" rows="8" placeholder="Describe the role, responsibilities, requirements, and benefits..." aria-describedby="description-hint"></textarea>
-          <p id="description-hint" class="form-hint">Use bullet points for readability. Markdown is supported.</p>
-        </div>
-
-        <!-- Company Contact & Verification -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Seniority Level -->
           <div class="form-group">
-            <label for="contact_email" class="form-label">Contact email</label>
-            <input type="email" id="contact_email" name="contact_email" placeholder="you@company.com" class="form-input" aria-describedby="contact-email-hint" />
-            <p id="contact-email-hint" class="form-hint">For candidate inquiries</p>
+            <label for="seniority_level" class="form-label">Seniority Level</label>
+            <select id="seniority_level" name="seniority_level" class="form-select">
+              {% for level in seniority_levels %}
+              <option value="{{ level }}">{{ seniority_labels.get(level, level.title()) }}</option>
+              {% endfor %}
+            </select>
           </div>
+
+          <!-- Experience Range -->
+          <div class="form-group col-span-2 sm:col-span-1">
+            <label class="form-label">Years of Experience</label>
+            <div class="flex gap-3">
+              <div class="flex-1">
+                <label class="form-label">Min</label>
+                <input type="number" id="experience_min" name="experience_min"
+                       min="0" max="50" value="0"
+                       class="form-input" placeholder="0" />
+              </div>
+              <div class="flex-1">
+                <label class="form-label">Max</label>
+                <input type="number" id="experience_max" name="experience_max"
+                       min="0" max="50" value="10"
+                       class="form-input" placeholder="10" />
+              </div>
+            </div>
+            <p class="form-hint text-xs">Years of relevant experience required</p>
+          </div>
+
+          <!-- Salary -->
           <div class="form-group">
-            <label for="website" class="form-label">Company website</label>
-            <input type="url" id="website" name="website" placeholder="https://company.com" class="form-input" aria-describedby="website-hint" />
+            <label for="salary" class="form-label">Salary Range (optional)</label>
+            <input type="text" id="salary" name="salary"
+                   placeholder="e.g. ₹8–15 LPA or $80k–$120k/year"
+                   class="form-input"
+                   aria-describedby="salary-hint" />
+            <p id="salary-hint" class="form-hint">Include currency and period (LPA, per month, per year)</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 2: Job Description -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 text-sm font-bold">
+            <i class="fa-solid fa-file-lines"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Job Description</h3>
+        </div>
+
+        <div class="form-group">
+          <label for="description" class="form-label">Job Description <span class="required text-rose-500" aria-hidden="true">*</span></label>
+          <textarea id="description" name="description" required
+                    class="form-textarea" rows="10"
+                    placeholder="Describe the role, key responsibilities, required skills, qualifications, and what makes this position exciting...">
+Job Description
+
+[Company Name] is seeking a talented [Job Title] to join our growing team. In this role, you will...
+
+Key Responsibilities:
+• [Responsibility 1]
+• [Responsibility 2]
+• [Responsibility 3]
+
+Requirements:
+• [Requirement 1]
+• [Requirement 2]
+• [Requirement 3]
+
+Preferred Qualifications:
+• [Preferred 1]
+• [Preferred 2]
+
+Benefits:
+• Competitive salary
+• Health insurance
+• Flexible work hours
+• Professional development</textarea>
+          <p class="form-hint text-xs mt-1">Use bullet points and clear sections. Markdown formatting is supported.</p>
+        </div>
+      </section>
+
+      <!-- Section 3: Skills & Requirements -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-purple-100 dark:bg-purple-900/30 flex items-center justify-center text-purple-600 dark:text-purple-400 text-sm font-bold">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Skills & Requirements</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <!-- Required Skills -->
+          <div class="form-group">
+            <label for="skills" class="form-label">Required Skills</label>
+            <input type="text" id="skills" name="skills"
+                   placeholder="e.g. Python, React, PostgreSQL, AWS, Docker"
+                   class="form-input"
+                   aria-describedby="skills-hint" />
+            <p id="skills-hint" class="form-hint">Comma-separated list of required technical skills</p>
+          </div>
+
+          <!-- Benefits -->
+          <div class="form-group">
+            <label for="benefits" class="form-label">Benefits & Perks</label>
+            <input type="text" id="benefits" name="benefits"
+                   placeholder="e.g. Health Insurance, Stock Options, Flexible Hours, Learning Budget"
+                   class="form-input"
+                   aria-describedby="benefits-hint" />
+            <p id="benefits-hint" class="form-hint">Comma-separated list of employee benefits</p>
+          </div>
+
+          <!-- Screening Questions -->
+          <div class="form-group col-span-2">
+            <label for="screening_questions" class="form-label">Screening Questions (optional)</label>
+            <textarea id="screening_questions" name="screening_questions"
+                      class="form-textarea" rows="4"
+                      placeholder='e.g. ["Do you have experience with React?","Are you authorized to work in India?","What is your notice period?"]'></textarea>
+            <p class="form-hint text-xs mt-1">JSON array of screening questions for applicants</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 4: Application Details -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400 text-sm font-bold">
+            <i class="fa-solid fa-paper-plane"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Application Details</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <!-- Application URL -->
+          <div class="form-group">
+            <label for="url" class="form-label">Application URL <span class="required text-rose-500" aria-hidden="true">*</span></label>
+            <input type="url" id="url" name="url" required
+                   placeholder="https://company.com/careers/apply/123"
+                   class="form-input"
+                   aria-describedby="url-hint" />
+            <p id="url-hint" class="form-hint">Direct link where candidates can apply (must start with http:// or https://)</p>
+          </div>
+
+          <!-- Contact Person -->
+          <div class="form-group">
+            <label for="contact_person" class="form-label">Contact Person</label>
+            <input type="text" id="contact_person" name="contact_person"
+                   placeholder="e.g. Sarah Johnson, Technical Recruiter"
+                   class="form-input"
+                   aria-describedby="contact-person-hint" />
+            <p id="contact-person-hint" class="form-hint">Name of the person candidates can contact</p>
+          </div>
+
+          <!-- Contact Email -->
+          <div class="form-group">
+            <label for="contact_email" class="form-label">Contact Email</label>
+            <input type="email" id="contact_email" name="contact_email"
+                   placeholder="hr@company.com"
+                   class="form-input"
+                   aria-describedby="contact-email-hint" />
+            <p id="contact-email-hint" class="form-hint">Email for candidate inquiries</p>
+          </div>
+
+          <!-- Application Deadline -->
+          <div class="form-group">
+            <label for="application_deadline" class="form-label">Application Deadline (optional)</label>
+            <input type="date" id="application_deadline" name="application_deadline"
+                   class="form-input"
+                   aria-describedby="deadline-hint" />
+            <p id="deadline-hint" class="form-hint">Leave blank for no deadline</p>
+          </div>
+
+          <!-- Application Instructions -->
+          <div class="form-group">
+            <label for="application_instructions" class="form-label">Application Instructions</label>
+            <textarea id="application_instructions" name="application_instructions"
+                      class="form-textarea" rows="4"
+                      placeholder="e.g. Please submit your resume and cover letter. Include links to your portfolio or GitHub profile."></textarea>
+            <p class="form-hint text-xs mt-1">Special instructions for applicants</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 5: Company & Policy Details -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-orange-100 dark:bg-orange-900/30 flex items-center justify-center text-orange-600 dark:text-orange-400 text-sm font-bold">
+            <i class="fa-solid fa-building"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Company & Policy Details</h3>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <!-- Company Website -->
+          <div class="form-group">
+            <label for="website" class="form-label">Company Website</label>
+            <input type="url" id="website" name="website"
+                   placeholder="https://company.com"
+                   class="form-input"
+                   aria-describedby="website-hint" />
             <p id="website-hint" class="form-hint">Your company's public website</p>
           </div>
+
+          <!-- Remote Policy -->
+          <div class="form-group">
+            <label for="remote_policy" class="form-label">Remote Work Policy</label>
+            <textarea id="remote_policy" name="remote_policy"
+                      class="form-textarea" rows="3"
+                      placeholder="e.g. We offer a hybrid model with 3 days in office and 2 days remote. Full remote available for senior roles."></textarea>
+            <p class="form-hint text-xs mt-1">Describe your remote work policy</p>
+          </div>
+
+          <!-- Relocation Assistance -->
+          <div class="form-group">
+            <label for="relocation_assistance" class="form-label">Relocation Assistance</label>
+            <input type="text" id="relocation_assistance" name="relocation_assistance"
+                   placeholder="e.g. Full relocation package available for senior roles"
+                   class="form-input"
+                   aria-describedby="relocation-hint" />
+            <p id="relocation-hint" class="form-hint">Describe any relocation support offered</p>
+          </div>
+
+          <!-- Visa Sponsorship -->
+          <div class="form-group">
+            <label for="visa_sponsorship" class="form-label">Visa Sponsorship</label>
+            <select id="visa_sponsorship" name="visa_sponsorship" class="form-select">
+              <option value="">Not specified</option>
+              <option value="Yes">Yes, we provide visa sponsorship</option>
+              <option value="No">No visa sponsorship available</option>
+              <option value="Case by case">Considered on a case-by-case basis</option>
+            </select>
+          </div>
+
+          <!-- Company Size -->
+          <div class="form-group">
+            <label for="company_size" class="form-label">Company Size</label>
+            <select id="company_size" name="company_size" class="form-select">
+              <option value="">Not specified</option>
+              <option value="1-10">1-10 employees</option>
+              <option value="11-50">11-50 employees</option>
+              <option value="51-200">51-200 employees</option>
+              <option value="201-500">201-500 employees</option>
+              <option value="501-1000">501-1000 employees</option>
+              <option value="1000+">1000+ employees</option>
+            </select>
+          </div>
+
+          <!-- Industry -->
+          <div class="form-group">
+            <label for="company_industry" class="form-label">Industry</label>
+            <input type="text" id="company_industry" name="company_industry"
+                   placeholder="e.g. Fintech, SaaS, E-commerce, Healthcare"
+                   class="form-input"
+                   aria-describedby="industry-hint" />
+            <p id="industry-hint" class="form-hint">Your company's industry or sector</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section 6: Compliance & Legal -->
+      <section class="bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="flex items-center gap-2 mb-6">
+          <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 text-sm font-bold">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Compliance & Legal</h3>
         </div>
 
-        <!-- Application URL -->
-        <div class="form-group">
-          <label for="url" class="form-label">Application URL <span class="required" aria-hidden="true">*</span></label>
-          <input type="url" id="url" name="url" required placeholder="https://company.com/careers/apply/123" class="form-input" aria-describedby="url-hint" />
-          <p id="url-hint" class="form-hint">Direct link to apply (must start with http:// or https://)</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <!-- Equal Opportunity Statement -->
+          <div class="form-group">
+            <label for="equal_opportunity_statement" class="form-label">Equal Opportunity Statement</label>
+            <textarea id="equal_opportunity_statement" name="equal_opportunity_statement"
+                      class="form-textarea" rows="4"
+                      placeholder="[Company Name] is an equal opportunity employer. We celebrate diversity and are committed to creating an inclusive environment for all employees."></textarea>
+            <p class="form-hint text-xs mt-1">Your company's EEO statement</p>
+          </div>
         </div>
+      </section>
 
-        <!-- Submit -->
-        <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <a href="/" class="btn btn-secondary">Cancel</a>
-          <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Post Job</button>
-        </div>
+      <!-- Submit Section -->
+      <div class="flex items-center justify-end gap-3 pt-6 border-t border-slate-100 dark:border-slate-700">
+        <a href="/" class="btn btn-secondary btn-sm"><i class="fa-solid fa-xmark mr-1"></i> Cancel</a>
+        <button type="submit" id="submit-btn" class="btn btn-primary btn-sm px-8">
+          <i class="fa-solid fa-paper-plane mr-1"></i> Post Job Listing
+        </button>
       </div>
     </form>
   </div>
@@ -117,79 +421,103 @@
 
 {% block extra_scripts %}
 <script>
-  // Post Job Form Functionality
-  (function() {
-    'use strict';
+(function() {
+  'use strict';
 
-    const form = document.getElementById('post-form');
+  const form = document.getElementById('post-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const guestNotice = document.getElementById('guest-notice');
 
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
+  // Check authentication on load
+  const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+  if (!user || user.is_guest) {
+    guestNotice.classList.remove('hidden');
+    form.style.display = 'none';
+    return;
+  }
 
-      // Guard: Guest users cannot post jobs
-      const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-      if (!user || user.is_guest) {
-        showToast('Access Denied', 'Guest users cannot post jobs. Please sign in with Google or Apple.', 'error');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    // Validate required fields
+    const requiredFields = ['title', 'company', 'location', 'description', 'url'];
+    let isValid = true;
+
+    requiredFields.forEach(field => {
+      const input = form.querySelector(`[name="${field}"]`);
+      if (!input.value.trim()) {
+        input.classList.add('border-rose-500', 'ring-1', 'ring-rose-500');
+        isValid = false;
+      } else {
+        input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500');
+      }
+    });
+
+    // Validate URL format
+    const urlInput = form.querySelector('[name="url"]');
+    if (urlInput.value.trim() && !urlInput.value.startsWith('http://') && !urlInput.value.startsWith('https://') && !urlInput.value.startsWith('mailto:')) {
+      urlInput.classList.add('border-rose-500', 'ring-1', 'ring-rose-500');
+      isValid = false;
+    }
+
+    // Validate experience range
+    const expMin = parseInt(form.querySelector('[name="experience_min"]').value) || 0;
+    const expMax = parseInt(form.querySelector('[name="experience_max"]').value) || 0;
+    if (expMin > expMax) {
+      showToast('Validation Error', 'Minimum experience cannot exceed maximum experience', 'error');
+      return;
+    }
+
+    if (!isValid) {
+      showToast('Validation Error', 'Please fill in all required fields correctly', 'error');
+      return;
+    }
+
+    const formData = new FormData(form);
+    const data = Object.fromEntries(formData.entries());
+
+    // Add user info from auth
+    data.user_id = user.id || user.uid || 0;
+    data.user_email = user.email || '';
+    data.user_role = user.role || 'employer';
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Posting Job...';
+
+    try {
+      const res = await fetch('/api/post-job', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+
+      if (result.success) {
+        showToast('Success', 'Job posted successfully! Your listing is now live.', 'success');
+        setTimeout(() => {
+          window.location.href = `/job/${result.job.uid || result.job.id}`;
+        }, 1500);
+      } else if (res.status === 403) {
+        showToast('Access Denied', result.message || 'You must be signed in to post jobs', 'error');
         setTimeout(() => window.location.href = '/login', 1500);
-        return;
+      } else {
+        showToast('Error', result.message || 'Failed to post job', 'error');
       }
+    } catch (err) {
+      console.error(err);
+      showToast('Error', 'Failed to post job. Please try again.', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane mr-1"></i> Post Job Listing';
+    }
+  });
 
-      const submitBtn = form.querySelector('button[type="submit"]');
-      const originalText = submitBtn.innerHTML;
-
-      // Validate required fields
-      const requiredFields = ['title', 'company', 'location', 'description', 'url'];
-      let isValid = true;
-      
-      requiredFields.forEach(field => {
-        const input = form.querySelector(`[name="${field}"]`);
-        if (!input.value.trim()) {
-          input.classList.add('error');
-          isValid = false;
-        } else {
-          input.classList.remove('error');
-        }
-      });
-
-      if (!isValid) {
-        showToast('Validation Error', 'Please fill in all required fields', 'error');
-        return;
-      }
-
-      const formData = new FormData(form);
-      const data = Object.fromEntries(formData);
-
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Posting...';
-
-      try {
-        const res = await fetch('/api/post-job', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data)
-        });
-        const result = await res.json();
-
-        if (result.success) {
-          showToast('Success', 'Job posted successfully!', 'success');
-          setTimeout(() => window.location.href = '/', 1500);
-        } else {
-          showToast('Error', result.message || 'Failed to post job', 'error');
-        }
-      } catch (err) {
-        showToast('Error', 'Failed to post job', 'error');
-      } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = originalText;
-      }
+  // Clear error styling on input
+  form.querySelectorAll('input, select, textarea').forEach(input => {
+    input.addEventListener('input', () => {
+      input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500');
     });
-
-    // Clear error on input
-    form?.querySelectorAll('.form-input, .form-select, .form-textarea').forEach(input => {
-      input.addEventListener('input', () => {
-        input.classList.remove('error');
-      });
-    });
-  })();
+  });
+})();
 </script>
 {% endblock %}

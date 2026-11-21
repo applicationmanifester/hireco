@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hireco-meilisearch
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+    app.kubernetes.io/component: meilisearch
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: meilisearch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: meilisearch
+    spec:
+      containers:
+        - name: meilisearch
+          image: getmeili/meilisearch:latest
+          env:
+            - name: MEILISEARCH_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hireco-secrets
+                  key: MEILISEARCH_API_KEY
+            - name: MEILISEARCH_NO_ANALYTICS
+              value: "true"
+          ports:
+            - containerPort: 7700
+          volumeMounts:
+            - name: meilisearch-data
+              mountPath: /data
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "2Gi"
+              cpu: "1000m"
+      volumes:
+        - name: meilisearch-data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hireco-meilisearch
+  namespace: hireco
+  labels:
+    app.kubernetes.io/name: hireco
+    app.kubernetes.io/component: meilisearch
+spec:
+  ports:
+    - port: 7700
+      targetPort: 7700
+  selector:
+    app.kubernetes.io/component: meilisearch

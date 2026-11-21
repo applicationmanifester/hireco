@@ -1,81 +1,330 @@
 [
-  { "name": "Amazon",      "type": "amazon",  "enabled": true,  "country": "IND",
-    "careers_url": "https://www.amazon.jobs/en/", "notes": "Public search JSON at amazon.jobs; country-filtered to India by default." },
-
-  { "name": "Google",      "type": "html",    "enabled": true,
+  {
+    "name": "Amazon",
+    "type": "amazon",
+    "enabled": true,
+    "country": "IND",
+    "careers_url": "https://www.amazon.jobs/en/",
+    "notes": "Public search JSON at amazon.jobs; country-filtered to India by default."
+  },
+  {
+    "name": "Google",
+    "type": "html",
+    "enabled": true,
     "url": "https://www.google.com/about/careers/applications/jobs/results?query={query}&page=1",
     "base_url": "https://www.google.com/about/careers/applications/",
     "job_link_pattern": "jobs/results/[0-9]+-[a-z0-9\\-]+",
     "strip_query": true,
-    "careers_url": "https://careers.google.com/", "notes": "Job links extracted from the server-rendered results page; titles derived from URL slugs." },
-
-  { "name": "Microsoft",   "type": "microsoft", "enabled": true,
-    "careers_url": "https://careers.microsoft.com/", "notes": "Public careers search API. Parsing is best-effort and degrades gracefully." },
-
-  { "name": "NVIDIA",      "type": "workday", "enabled": true,  "tenant": "nvidia",      "wd": "wd5",  "site": "NVIDIAExternalCareerSite",
-    "careers_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite" },
-
-  { "name": "Adobe",       "type": "workday", "enabled": true,  "tenant": "adobe",       "wd": "wd5",  "site": "external_experienced",
-    "careers_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced" },
-
-  { "name": "Salesforce",  "type": "workday", "enabled": true,  "tenant": "salesforce",  "wd": "wd12", "site": "External_Career_Site",
-    "careers_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site" },
-
-  { "name": "Intel",       "type": "workday", "enabled": true,  "tenant": "intel",       "wd": "wd1",  "site": "External",
-    "careers_url": "https://intel.wd1.myworkdayjobs.com/External" },
-
-  { "name": "Cloudflare",  "type": "greenhouse", "enabled": true, "token": "cloudflare", "careers_url": "https://www.cloudflare.com/careers/" },
-  { "name": "GitLab",      "type": "greenhouse", "enabled": true, "token": "gitlab",     "careers_url": "https://about.gitlab.com/jobs/" },
-  { "name": "OpenAI",      "type": "ashby",      "enabled": true, "token": "openai",     "careers_url": "https://openai.com/careers/" },
-  { "name": "Anthropic",   "type": "greenhouse", "enabled": true, "token": "anthropic",  "careers_url": "https://www.anthropic.com/careers" },
-  { "name": "Figma",       "type": "greenhouse", "enabled": true, "token": "figma",      "careers_url": "https://www.figma.com/careers/" },
-  { "name": "Vercel",      "type": "greenhouse", "enabled": true, "token": "vercel",     "careers_url": "https://vercel.com/careers" },
-  { "name": "Notion",      "type": "ashby",      "enabled": true, "token": "notion",     "careers_url": "https://www.notion.com/careers" },
-  { "name": "Linear",      "type": "ashby",      "enabled": true, "token": "linear",     "careers_url": "https://linear.app/careers" },
-  { "name": "Ramp",        "type": "ashby",      "enabled": true, "token": "ramp",       "careers_url": "https://ramp.com/careers" },
-  { "name": "Reddit",      "type": "greenhouse", "enabled": true, "token": "reddit",     "careers_url": "https://www.redditinc.com/careers" },
-  { "name": "Elastic",     "type": "greenhouse", "enabled": true, "token": "elastic",    "careers_url": "https://www.elastic.co/careers" },
-  { "name": "MongoDB",     "type": "greenhouse", "enabled": true, "token": "mongodb",    "careers_url": "https://www.mongodb.com/careers" },
-  { "name": "Asana",       "type": "greenhouse", "enabled": true, "token": "asana",      "careers_url": "https://asana.com/careers" },
-  { "name": "Duolingo",    "type": "greenhouse", "enabled": true, "token": "duolingo",   "careers_url": "https://careers.duolingo.com/" },
-  { "name": "Pinterest",   "type": "greenhouse", "enabled": true, "token": "pinterest",  "careers_url": "https://www.pinterestcareers.com/" },
-
-  { "name": "TCS",         "type": "html", "enabled": true, "url": "https://www.tcs.com/careers",
-    "careers_url": "https://www.tcs.com/careers", "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully." },
-  { "name": "Infosys",     "type": "html", "enabled": true, "url": "https://www.infosys.com/careers.html",
-    "careers_url": "https://www.infosys.com/careers.html", "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully." },
-  { "name": "Wipro",       "type": "html", "enabled": true, "url": "https://careers.wipro.com/",
-    "careers_url": "https://careers.wipro.com/", "notes": "JS-rendered SuccessFactors shell; no machine-readable jobs reachable from server side." },
-  { "name": "HCLTech",     "type": "html", "enabled": true, "url": "https://careers.hcltech.com/",
-    "careers_url": "https://careers.hcltech.com/", "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side." },
-  { "name": "Tech Mahindra", "type": "html", "enabled": true, "url": "https://careers.techmahindra.com/",
-    "careers_url": "https://careers.techmahindra.com/", "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side." },
-  { "name": "Cognizant",   "type": "html", "enabled": true, "url": "https://careers.cognizant.com/jobs",
-    "careers_url": "https://careers.cognizant.com/jobs", "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully." },
-  { "name": "Capgemini",   "type": "html", "enabled": true, "url": "https://www.capgemini.com/careers/job-search/",
-    "careers_url": "https://www.capgemini.com/careers/job-search/", "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side." },
-  { "name": "Accenture",   "type": "html", "enabled": true, "url": "https://www.accenture.com/us-en/careers/jobsearch",
-    "careers_url": "https://www.accenture.com/us-en/careers/jobsearch", "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side." },
-  { "name": "LTIMindtree", "type": "html", "enabled": true, "url": "https://www.ltimindtree.com/en-in/careers/jobs-in-ltimindtree",
-    "careers_url": "https://www.ltimindtree.com/en-in/careers/jobs-in-ltimindtree" },
-
-  { "name": "Razorpay",    "type": "greenhouse", "enabled": true, "token": "razorpaysoftwareprivatelimited", "careers_url": "https://razorpay.com/jobs/" },
-  { "name": "BrowserStack","type": "workday",  "enabled": true,  "tenant": "browserstack", "wd": "wd3", "site": "External",
-    "careers_url": "https://www.browserstack.com/careers" },
-  { "name": "Freshworks",  "type": "smartrecruiters", "enabled": true, "token": "Freshworks", "careers_url": "https://www.freshworks.com/company/careers/" },
-  { "name": "CRED",        "type": "lever",      "enabled": true, "token": "cred",   "careers_url": "https://careers.cred.club/" },
-  { "name": "Paytm",       "type": "lever",      "enabled": true, "token": "paytm",  "careers_url": "https://careers.paytm.com/" },
-  { "name": "Meesho",      "type": "lever",      "enabled": true, "token": "meesho", "careers_url": "https://meesho.io/careers" },
-  { "name": "Postman",     "type": "html",       "enabled": true, "url": "https://www.postman.com/company/careers/",
-    "careers_url": "https://www.postman.com/company/careers/", "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side." },
-  { "name": "Zomato",      "type": "html",       "enabled": true, "url": "https://www.zomato.com/careers",
-    "careers_url": "https://www.zomato.com/careers", "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side." },
-  { "name": "Swiggy",      "type": "html",       "enabled": true, "url": "https://careers.swiggy.com/",
-    "careers_url": "https://careers.swiggy.com/", "notes": "SPA shell; no machine-readable jobs reachable from server side." },
-  { "name": "Flipkart",    "type": "html",       "enabled": true, "url": "https://www.flipkart.com/careers",
-    "careers_url": "https://www.flipkart.com/careers" },
-  { "name": "Ola",         "type": "html",       "enabled": true, "url": "https://www.olacabs.com/careers",
-    "careers_url": "https://www.olacabs.com/careers" },
-  { "name": "Dream11",     "type": "html",       "enabled": true, "url": "https://www.dream11.com/careers",
-    "careers_url": "https://www.dream11.com/careers", "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side." }
+    "careers_url": "https://careers.google.com/",
+    "notes": "Job links extracted from the server-rendered results page; titles derived from URL slugs."
+  },
+  {
+    "name": "Microsoft",
+    "type": "microsoft",
+    "enabled": false,
+    "careers_url": "https://careers.microsoft.com/",
+    "notes": "Public careers search API. Parsing is best-effort and degrades gracefully."
+  },
+  {
+    "name": "NVIDIA",
+    "type": "workday",
+    "enabled": false,
+    "tenant": "nvidia",
+    "wd": "wd5",
+    "site": "NVIDIAExternalCareerSite",
+    "careers_url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite"
+  },
+  {
+    "name": "Adobe",
+    "type": "workday",
+    "enabled": false,
+    "tenant": "adobe",
+    "wd": "wd5",
+    "site": "external_experienced",
+    "careers_url": "https://adobe.wd5.myworkdayjobs.com/external_experienced"
+  },
+  {
+    "name": "Salesforce",
+    "type": "workday",
+    "enabled": false,
+    "tenant": "salesforce",
+    "wd": "wd12",
+    "site": "External_Career_Site",
+    "careers_url": "https://salesforce.wd12.myworkdayjobs.com/External_Career_Site"
+  },
+  {
+    "name": "Intel",
+    "type": "workday",
+    "enabled": false,
+    "tenant": "intel",
+    "wd": "wd1",
+    "site": "External",
+    "careers_url": "https://intel.wd1.myworkdayjobs.com/External"
+  },
+  {
+    "name": "Cloudflare",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "cloudflare",
+    "careers_url": "https://www.cloudflare.com/careers/"
+  },
+  {
+    "name": "GitLab",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "gitlab",
+    "careers_url": "https://about.gitlab.com/jobs/"
+  },
+  {
+    "name": "OpenAI",
+    "type": "ashby",
+    "enabled": true,
+    "token": "openai",
+    "careers_url": "https://openai.com/careers/"
+  },
+  {
+    "name": "Anthropic",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "anthropic",
+    "careers_url": "https://www.anthropic.com/careers"
+  },
+  {
+    "name": "Figma",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "figma",
+    "careers_url": "https://www.figma.com/careers/"
+  },
+  {
+    "name": "Vercel",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "vercel",
+    "careers_url": "https://vercel.com/careers"
+  },
+  {
+    "name": "Notion",
+    "type": "ashby",
+    "enabled": true,
+    "token": "notion",
+    "careers_url": "https://www.notion.com/careers"
+  },
+  {
+    "name": "Linear",
+    "type": "ashby",
+    "enabled": true,
+    "token": "linear",
+    "careers_url": "https://linear.app/careers"
+  },
+  {
+    "name": "Ramp",
+    "type": "ashby",
+    "enabled": true,
+    "token": "ramp",
+    "careers_url": "https://ramp.com/careers"
+  },
+  {
+    "name": "Reddit",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "reddit",
+    "careers_url": "https://www.redditinc.com/careers"
+  },
+  {
+    "name": "Elastic",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "elastic",
+    "careers_url": "https://www.elastic.co/careers"
+  },
+  {
+    "name": "MongoDB",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "mongodb",
+    "careers_url": "https://www.mongodb.com/careers"
+  },
+  {
+    "name": "Asana",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "asana",
+    "careers_url": "https://asana.com/careers"
+  },
+  {
+    "name": "Duolingo",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "duolingo",
+    "careers_url": "https://careers.duolingo.com/"
+  },
+  {
+    "name": "Pinterest",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "pinterest",
+    "careers_url": "https://www.pinterestcareers.com/"
+  },
+  {
+    "name": "TCS",
+    "type": "html",
+    "enabled": false,
+    "url": "https://www.tcs.com/careers",
+    "careers_url": "https://www.tcs.com/careers",
+    "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully."
+  },
+  {
+    "name": "Infosys",
+    "type": "html",
+    "enabled": false,
+    "url": "https://www.infosys.com/careers.html",
+    "careers_url": "https://www.infosys.com/careers.html",
+    "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully."
+  },
+  {
+    "name": "Wipro",
+    "type": "html",
+    "enabled": true,
+    "url": "https://careers.wipro.com/",
+    "careers_url": "https://careers.wipro.com/",
+    "notes": "JS-rendered SuccessFactors shell; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "HCLTech",
+    "type": "html",
+    "enabled": true,
+    "url": "https://careers.hcltech.com/",
+    "careers_url": "https://careers.hcltech.com/",
+    "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Tech Mahindra",
+    "type": "html",
+    "enabled": true,
+    "url": "https://careers.techmahindra.com/",
+    "careers_url": "https://careers.techmahindra.com/",
+    "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Cognizant",
+    "type": "html",
+    "enabled": false,
+    "url": "https://careers.cognizant.com/jobs",
+    "careers_url": "https://careers.cognizant.com/jobs",
+    "notes": "Blocks automated access (403) from some regions; returns 0 jobs gracefully."
+  },
+  {
+    "name": "Capgemini",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.capgemini.com/careers/job-search/",
+    "careers_url": "https://www.capgemini.com/careers/job-search/",
+    "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Accenture",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.accenture.com/us-en/careers/jobsearch",
+    "careers_url": "https://www.accenture.com/us-en/careers/jobsearch",
+    "notes": "JS-rendered career portal; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "LTIMindtree",
+    "type": "html",
+    "enabled": false,
+    "url": "https://www.ltimindtree.com/en-in/careers/jobs-in-ltimindtree",
+    "careers_url": "https://www.ltimindtree.com/en-in/careers/jobs-in-ltimindtree"
+  },
+  {
+    "name": "Razorpay",
+    "type": "greenhouse",
+    "enabled": true,
+    "token": "razorpaysoftwareprivatelimited",
+    "careers_url": "https://razorpay.com/jobs/"
+  },
+  {
+    "name": "BrowserStack",
+    "type": "workday",
+    "enabled": false,
+    "tenant": "browserstack",
+    "wd": "wd3",
+    "site": "External",
+    "careers_url": "https://www.browserstack.com/careers"
+  },
+  {
+    "name": "Freshworks",
+    "type": "smartrecruiters",
+    "enabled": true,
+    "token": "Freshworks",
+    "careers_url": "https://www.freshworks.com/company/careers/"
+  },
+  {
+    "name": "CRED",
+    "type": "lever",
+    "enabled": true,
+    "token": "cred",
+    "careers_url": "https://careers.cred.club/"
+  },
+  {
+    "name": "Paytm",
+    "type": "lever",
+    "enabled": true,
+    "token": "paytm",
+    "careers_url": "https://careers.paytm.com/"
+  },
+  {
+    "name": "Meesho",
+    "type": "lever",
+    "enabled": true,
+    "token": "meesho",
+    "careers_url": "https://meesho.io/careers"
+  },
+  {
+    "name": "Postman",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.postman.com/company/careers/",
+    "careers_url": "https://www.postman.com/company/careers/",
+    "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Zomato",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.zomato.com/careers",
+    "careers_url": "https://www.zomato.com/careers",
+    "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Swiggy",
+    "type": "html",
+    "enabled": true,
+    "url": "https://careers.swiggy.com/",
+    "careers_url": "https://careers.swiggy.com/",
+    "notes": "SPA shell; no machine-readable jobs reachable from server side."
+  },
+  {
+    "name": "Flipkart",
+    "type": "html",
+    "enabled": false,
+    "url": "https://www.flipkart.com/careers",
+    "careers_url": "https://www.flipkart.com/careers"
+  },
+  {
+    "name": "Ola",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.olacabs.com/careers",
+    "careers_url": "https://www.olacabs.com/careers"
+  },
+  {
+    "name": "Dream11",
+    "type": "html",
+    "enabled": true,
+    "url": "https://www.dream11.com/careers",
+    "careers_url": "https://www.dream11.com/careers",
+    "notes": "JS-rendered careers page; no machine-readable jobs reachable from server side."
+  }
 ]

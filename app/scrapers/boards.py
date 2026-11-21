@@ -31,7 +31,7 @@ BOARD_CACHE_TTL = int(os.environ.get("BOARD_CACHE_TTL", "1800"))  # seconds
 _BOARD_CACHE: Dict[tuple, tuple] = {}   # key -> (expires_at, jobs)
 _CACHE_LOCK = threading.Lock()
 
-PER_SOURCE = int(os.environ.get("PER_SOURCE", "1500"))  # jobs fetched per board per search
+PER_SOURCE = int(os.environ.get("PER_SOURCE", "1000000"))  # jobs fetched per board per search (no effective cap)
 _STRIP_TAGS = re.compile(r"<[^>]+>")
 _WS = re.compile(r"\s+")
 
@@ -183,7 +183,9 @@ class RemotiveScraper(_BoardBase):
         cap = min(PER_SOURCE, max(limit, 4))
 
         def fetch():
-            params = {"limit": min(100, max(cap, 50))}
+            params = {}
+            if cap and cap < 100:
+                params["limit"] = max(cap, 50)
             if tokens:
                 params["search"] = query.strip()
             resp = self.session.get("https://remotive.com/api/remote-jobs", params=params, timeout=15)
@@ -227,7 +229,7 @@ class ArbeitnowScraper(_BoardBase):
         def fetch():
             jobs = []
             seen_pages = set()
-            for page_num in range(1, 11):  # API returns ~100 jobs per page
+            for page_num in range(1, 26):  # API returns ~100 jobs per page, up to 2500 jobs
                 resp = self.session.get(
                     f"https://www.arbeitnow.com/api/job-board-api?page={page_num}",
                     timeout=20)

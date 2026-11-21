@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>HirecoBot & Open Indexing Standard – Hireco</title>
+  <meta name="description" content="Information about HirecoBot, our ethical web crawler, robots.txt compliance, Schema.org JobPosting indexing, and referral attribution." />
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#2563eb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hireco" />
+  <meta name="application-name" content="Hireco" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/static/manifest.json" />
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Favicon & PWA Icons -->
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg" />
+  <link rel="alternate icon" href="/static/favicon.ico" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192x192.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192x192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512x512.png" />
+  <link rel="mask-icon" href="/static/favicon.svg" color="#2563eb" />
+
+  <!-- Tailwind utility layer (layout, spacing, flex/grid, responsive) -->
+  <link rel="stylesheet" href="/static/css/tailwind.css" />
+
+  <!-- Hireco Design System v4 -->
+  <link rel="stylesheet" href="/static/css/style.css" />
+
+  <!-- Immediate Theme Initializer to prevent flashing -->
+  <script>
+    (function() {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', 'dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
+
+  <!-- Hireco enhancement layer (fit gauges, kanban, compare, mobile nav) -->
+  <link rel="stylesheet" href="/static/css/enhancements.css" />
+
+  
+  
+</head>
+
+<body class="min-h-screen flex flex-col page transition-colors duration-200">
+
+  <!-- Offline Indicator -->
+  <div class="offline-indicator" id="offline-indicator" aria-hidden="true"></div>
+
+  <!-- Skip to main content (keyboard users) -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 z-[60] focus:bg-blue-600 focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:font-semibold focus:outline-none">Skip to main content</a>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Sticky compact search (appears after scrolling past the hero) -->
+  <div class="sticky-search" id="sticky-search" role="search" aria-label="Quick job search">
+    <form id="sticky-search-form" class="w-full flex items-center gap-2">
+      <i class="fa-solid fa-magnifying-glass text-slate-400 shrink-0" aria-hidden="true"></i>
+      <input type="search" id="sticky-q" name="q" placeholder="Search jobs, skills, companies…" aria-label="Search jobs" autocomplete="off" />
+      <input type="search" id="sticky-location" name="location" placeholder="Location" aria-label="Location" autocomplete="off" />
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i><span class="hidden sm:inline"> Search</span></button>
+    </form>
+  </div>
+
+  <!-- ═══════════════════════════════════════
+       STICKY HEADER
+  ════════════════════════════════════════ -->
+  <header class="site-header" id="site-header" role="banner">
+    <div class="container header-inner">
+
+      <!-- Logo -->
+      <a href="/" class="brand" aria-label="Hireco Home">
+        <div class="brand-mark" aria-hidden="true">
+          <i class="fa-solid fa-briefcase"></i>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Hireco</span>
+          <span class="brand-tag">Job Search</span>
+        </div>
+      </a>
+
+      <!-- Desktop Navigation -->
+      <nav class="nav-desktop" aria-label="Main navigation">
+        <a href="/" class="nav-link " aria-current="">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+          <span>Live Jobs</span>
+        </a>
+        <a href="/feed" class="nav-link " aria-current="">
+          <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+          <span>Community Feed</span>
+        </a>
+        <a href="/companies" class="nav-link " aria-current="">
+          <i class="fa-solid fa-building" aria-hidden="true"></i>
+          <span>Companies</span>
+        </a>
+        <a href="/salaries" class="nav-link " aria-current="">
+          <i class="fa-solid fa-chart-bar" aria-hidden="true"></i>
+          <span>Salaries</span>
+        </a>
+        <a href="/tracker" class="nav-link " aria-current="">
+          <i class="fa-solid fa-clipboard-check" aria-hidden="true"></i>
+          <span>Tracker</span>
+        </a>
+        <a href="/messages" class="nav-link " aria-current="">
+          <i class="fa-solid fa-comments" aria-hidden="true"></i>
+          <span>Messages</span>
+        </a>
+        <a href="/post-job" class="nav-link " aria-current="">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>Post a Job</span>
+        </a>
+      </nav>
+
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <a href="/saved-jobs" class="icon-btn" title="Saved Jobs" aria-label="Saved Jobs">
+          <i class="fa-regular fa-bookmark"></i>
+        </a>
+
+        <!-- Theme Toggle -->
+        <button class="theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme">
+          <!-- Light mode shows a moon (switch to dark); dark mode shows a sun (switch to light) -->
+          <i class="fa-solid fa-moon" id="theme-icon-light" aria-hidden="true"></i>
+          <i class="fa-solid fa-sun" id="theme-icon-dark" aria-hidden="true"></i>
+        </button>
+
+        <!-- Mobile Menu Button -->
+        <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-nav">
+          <i class="fa-solid fa-bars" aria-hidden="true"></i>
+        </button>
+
+        <!-- User Menu -->
+        <div class="user-menu" id="user-menu">
+          <button class="user-btn" id="user-btn" aria-label="User menu" aria-expanded="false" aria-haspopup="true">
+            <div class="user-avatar" id="user-avatar">?</div>
+            <span class="user-name" id="user-name">Sign in</span>
+          </button>
+          <div class="user-dropdown" id="user-dropdown" role="menu">
+            <button class="user-dropdown-item" id="btn-signin" role="menuitem"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Sign In</button>
+            <button class="user-dropdown-item" id="btn-signup" role="menuitem"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign Up</button>
+            <div class="user-dropdown-divider"></div>
+            <button class="user-dropdown-item" id="btn-profile" role="menuitem" style="display:none"><i class="fa-solid fa-user" aria-hidden="true"></i> Profile</button>
+            <button class="user-dropdown-item" id="btn-settings" role="menuitem" style="display:none"><i class="fa-solid fa-gear" aria-hidden="true"></i> Settings</button>
+            <div class="user-dropdown-divider" style="display:none" id="divider-admin"></div>
+            <button class="user-dropdown-item" id="btn-admin" role="menuitem" style="display:none"><i class="fa-solid fa-cog" aria-hidden="true"></i> Admin Dashboard</button>
+            <div class="user-dropdown-divider" style="display:none" id="divider-signout"></div>
+            <button class="user-dropdown-item danger" id="btn-signout" role="menuitem" style="display:none"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Navigation -->
+  <nav class="mobile-nav" id="mobile-nav" role="navigation" aria-label="Mobile navigation">
+    <a href="/" class="mobile-nav-link "><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Live Jobs</a>
+    <a href="/feed" class="mobile-nav-link "><i class="fa-solid fa-bolt" aria-hidden="true"></i> Direct Feed</a>
+    <a href="/companies" class="mobile-nav-link "><i class="fa-solid fa-building" aria-hidden="true"></i> Companies</a>
+    <a href="/salaries" class="mobile-nav-link "><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Salaries</a>
+    <a href="/post-job" class="mobile-nav-link "><i class="fa-solid fa-plus" aria-hidden="true"></i> Post a Job</a>
+    <div class="mobile-nav-divider"></div>
+    <a href="/saved-jobs" class="mobile-nav-link"><i class="fa-regular fa-bookmark" aria-hidden="true"></i> Saved Jobs</a>
+    <a href="/tracker" class="mobile-nav-link"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Application Tracker</a>
+    <a href="/messages" class="mobile-nav-link"><i class="fa-solid fa-comments" aria-hidden="true"></i> Messages</a>
+    <a href="/alerts" class="mobile-nav-link"><i class="fa-solid fa-bell" aria-hidden="true"></i> Job Alerts</a>
+    <div class="mobile-nav-divider"></div>
+    <a href="/login" class="mobile-nav-link" id="mobile-signin"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Sign In</a>
+    <a href="/signup" class="mobile-nav-link" id="mobile-signup"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Sign Up</a>
+  </nav>
+
+  <!-- ═══════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════ -->
+  <main id="main-content" class="flex-1" role="main">
+    
+<section class="hero py-12 bg-slate-900 text-white">
+  <div class="container text-center max-w-3xl mx-auto">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-4 border border-blue-500/30">
+      <i class="fa-solid fa-robot"></i> Open Web Standards
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+      HirecoBot & Open Indexing
+    </h1>
+    <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+      HirecoBot is an ethical search indexing crawler modeled directly on Googlebot and Google for Jobs. We index public job openings to deliver qualified candidate traffic directly to employers.
+    </p>
+  </div>
+</section>
+
+<main class="section py-12 bg-slate-50 dark:bg-slate-950">
+  <div class="container max-w-4xl mx-auto space-y-10">
+
+    <!-- Value Exchange Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">100% Direct Referrals</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          Hireco never traps candidates. Every application button redirects to your career site with <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">utm_source=hireco</code> for transparent tracking in Google Analytics.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Strict robots.txt Respect</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          HirecoBot strictly obeys your <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">robots.txt</code> instructions and honors <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">Crawl-delay</code> directives without overloading servers.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-code"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Schema.org Native</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          We extract structured <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">JobPosting</code> JSON-LD markup, preserving salaries, qualifications, and work mode without scraping raw HTML.
+        </p>
+      </div>
+    </div>
+
+    <!-- Webmaster Verification Details -->
+    <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-id-badge text-blue-600"></i> Crawler Identification & Verification
+      </h2>
+      <p class="text-slate-600 dark:text-slate-400 text-sm">
+        HirecoBot identifies itself transparently on every HTTP request via the standard User-Agent header:
+      </p>
+      <div class="p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-sm overflow-x-auto">
+        User-Agent: HirecoBot/1.0 (+http://hireco.in/bot; indexing@hireco.in)
+      </div>
+
+      <h3 class="text-base font-bold text-slate-900 dark:text-white pt-2">How to configure in robots.txt</h3>
+      <p class="text-slate-600 dark:text-slate-400 text-sm">
+        To allow HirecoBot to index your openings with a 2-second polite crawl delay:
+      </p>
+      <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200">
+        User-agent: HirecoBot<br>
+        Allow: /careers/<br>
+        Allow: /jobs/<br>
+        Crawl-delay: 2
+      </div>
+    </div>
+
+    <!-- Submit Feed / Sitemap Form -->
+    <div class="p-8 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800 border border-blue-200 dark:border-slate-700 shadow-xs space-y-4">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-paper-plane text-blue-600"></i> Submit Your Career Sitemap or XML Feed
+      </h2>
+      <p class="text-slate-600 dark:text-slate-300 text-sm">
+        Employers and ATS administrators can submit their careers sitemap URL for automated indexing.
+      </p>
+
+      <form id="feed-submit-form" class="space-y-4 max-w-xl">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Career Sitemap or Feed URL</label>
+          <input type="url" id="feed-url" required placeholder="https://yourcompany.com/sitemap-jobs.xml" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Company Name</label>
+          <input type="text" id="feed-company" placeholder="Acme Technologies" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <button type="submit" id="btn-submit-feed" class="btn btn-primary px-6 py-2.5 text-sm font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-magnifying-glass"></i> Submit for Indexing
+        </button>
+        <div id="feed-status" class="hidden text-sm font-medium mt-2"></div>
+      </form>
+    </div>
+
+  </div>
+</main>
+
+<script>
+document.getElementById('feed-submit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = document.getElementById('feed-url').value;
+  const company = document.getElementById('feed-company').value;
+  const statusEl = document.getElementById('feed-status');
+  const btn = document.getElementById('btn-submit-feed');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+  statusEl.className = 'text-sm font-medium mt-2 text-slate-500';
+  statusEl.textContent = 'Submitting feed to Hireco Open Indexing engine...';
+  statusEl.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/v1/indexing/feeds/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feed_url: url, company: company })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      statusEl.className = 'text-sm font-medium mt-2 text-emerald-600 dark:text-emerald-400';
+      statusEl.textContent = '✓ ' + (data.message || 'Feed submitted successfully! HirecoBot will index your postings.');
+    } else {
+      statusEl.className = 'text-sm font-medium mt-2 text-rose-600';
+      statusEl.textContent = 'Error: ' + (data.detail || 'Could not submit feed.');
+    }
+  } catch (err) {
+    statusEl.className = 'text-sm font-medium mt-2 text-rose-600';
+    statusEl.textContent = 'Network error while contacting indexing service.';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Submit for Indexing';
+  }
+});
+</script>
+
+  </main>
+
+  <!-- ═══════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════ -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="/" class="brand" aria-label="Hireco Home">
+            <div class="brand-mark" aria-hidden="true"><i class="fa-solid fa-briefcase"></i></div>
+            <div class="brand-text"><span class="brand-name">Hireco</span><span class="brand-tag">Job Search</span></div>
+          </a>
+          <p style="margin-top: var(--space-4); color: var(--color-text-secondary); font-size: var(--text-sm);">One search across live career sites, ATS feeds and job boards. Built for tech and business talent in India and beyond.</p>
+        </div>
+        <nav>
+          <h3 class="footer-title">For Job Seekers</h3>
+          <ul class="footer-links">
+            <li><a href="/"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Live Job Search</a></li>
+            <li><a href="/feed"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Direct Employer Feed</a></li>
+            <li><a href="/companies"><i class="fa-solid fa-building" aria-hidden="true"></i> Explore Companies</a></li>
+            <li><a href="/salaries"><i class="fa-solid fa-chart-bar" aria-hidden="true"></i> Salary Insights</a></li>
+            <li><a href="/saved-jobs"><i class="fa-regular fa-bookmark" aria-hidden="true"></i> Saved Jobs</a></li>
+            <li><a href="/tracker"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i> Application Tracker</a></li>
+          </ul>
+        </nav>
+        <nav>
+          <h3 class="footer-title">For Employers</h3>
+          <ul class="footer-links">
+            <li><a href="/post-job"><i class="fa-solid fa-plus" aria-hidden="true"></i> Post a Job Free</a></li>
+            <li><a href="#"><i class="fa-solid fa-users" aria-hidden="true"></i> Talent Pool Access</a></li>
+            <li><a href="#"><i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verified Employer Badge</a></li>
+            <li><a href="#"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Hiring Analytics</a></li>
+          </ul>
+        </nav>
+        <nav>
+          <h3 class="footer-title">Resources</h3>
+          <ul class="footer-links">
+            <li><a href="/bot"><i class="fa-solid fa-robot" aria-hidden="true"></i> HirecoBot & Indexing</a></li>
+            <li><a href="#"><i class="fa-solid fa-circle-question" aria-hidden="true"></i> Help Center</a></li>
+            <li><a href="#"><i class="fa-solid fa-file-contract" aria-hidden="true"></i> Terms of Service</a></li>
+            <li><a href="#"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Privacy Policy</a></li>
+            <li><a href="#"><i class="fa-solid fa-envelope" aria-hidden="true"></i> Contact Us</a></li>
+            <li><a href="#"><i class="fa-solid fa-blog" aria-hidden="true"></i> Blog & Career Tips</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 Hireco. All rights reserved.</p>
+        <div class="flex items-center gap-4">
+          <a href="#" class="hover:text-primary transition" aria-label="Twitter"><i class="fa-brands fa-x-twitter"></i></a>
+          <a href="#" class="hover:text-primary transition" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+          <a href="#" class="hover:text-primary transition" aria-label="GitHub"><i class="fa-brands fa-github"></i></a>
+          <a href="#" class="hover:text-primary transition" aria-label="Email"><i class="fa-solid fa-envelope"></i></a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile bottom navigation (thumb-friendly primary actions) -->
+  <nav class="mobile-bottom-nav" aria-label="Quick navigation">
+    <a href="/" class=""><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span>Jobs</span></a>
+    <a href="/feed" class=""><i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Feed</span></a>
+    <a href="/saved-jobs" class=""><i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Saved</span></a>
+    <a href="/tracker" class=""><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>Tracker</span></a>
+    <button type="button" id="bottom-nav-more" aria-label="More navigation"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>More</span></button>
+  </nav>
+
+  <!-- Global Scripts -->
+  <script>
+    // Global utilities
+    window.Hireco = {
+      showToast: function(title, message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `
+          <div class="toast-icon">
+            <i class="fa-solid ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-triangle-exclamation' : type === 'warning' ? 'fa-exclamation-triangle' : 'fa-circle-info'}" aria-hidden="true"></i>
+          </div>
+          <div class="toast-content">
+            <div class="toast-title">${title}</div>
+            <div class="toast-message">${message}</div>
+          </div>
+          <button class="toast-close" aria-label="Dismiss"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        `;
+        toast.querySelector('.toast-close').addEventListener('click', () => toast.remove());
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 5000);
+      },
+      
+      formatDate: function(dateStr) {
+        if (!dateStr) return '';
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      },
+      
+      getInitials: function(name) {
+        return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+      }
+    };
+    
+    // VAPID public key for push notifications (injected from server config)
+    window.VAPID_PUBLIC_KEY = '';
+  </script>
+
+  <!-- PWA Service Worker Registration -->
+  <script>
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/static/sw.js', { scope: '/' })
+          .then(function(registration) {
+            console.log('[PWA] Service Worker registered:', registration.scope);
+            
+            // Check for updates
+            registration.addEventListener('updatefound', function() {
+              const newWorker = registration.installing;
+              newWorker.addEventListener('statechange', function() {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  // New version available
+                  Hireco.showToast('Update Available', 'A new version of Hireco is ready. Refresh to update.', 'info');
+                }
+              });
+            });
+          })
+          .catch(function(error) {
+            console.error('[PWA] Service Worker registration failed:', error);
+          });
+      });
+
+      // Listen for controller change (new SW activated)
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function() {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    }
+
+    // PWA Install Prompt Handling
+    let deferredPrompt = null;
+    const installPromptKey = 'hireco_install_prompt_dismissed';
+    const installPromptDismissed = localStorage.getItem(installPromptKey);
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      deferredPrompt = e;
+
+      // Show custom install prompt after user has interacted
+      if (!installPromptDismissed) {
+        setTimeout(showInstallPrompt, 30000); // Show after 30 seconds
+      }
+    });
+
+    function showInstallPrompt() {
+      if (!deferredPrompt || localStorage.getItem(installPromptKey)) return;
+
+      const prompt = document.createElement('div');
+      prompt.className = 'fixed bottom-6 left-6 right-6 md:left-auto md:right-6 md:w-96 z-50 animate-in slide-in-from-bottom-4';
+      prompt.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 p-5 flex items-start gap-4">
+          <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-lg shrink-0">
+            <i class="fa-solid fa-download"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <h4 class="font-bold text-slate-900 dark:text-white text-sm">Install Hireco</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Add to home screen for instant access, offline support & push notifications</p>
+            <div class="flex gap-2 mt-3">
+              <button id="install-btn" class="btn btn-primary btn-sm rounded-xl px-4 py-2 text-xs font-semibold shadow-xs flex-1">Install</button>
+              <button id="dismiss-install-btn" class="btn btn-secondary btn-sm rounded-xl px-4 py-2 text-xs flex-1">Later</button>
+            </div>
+          </div>
+          <button id="close-install-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 shrink-0 mt-1" aria-label="Dismiss">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      `;
+      document.body.appendChild(prompt);
+
+      prompt.querySelector('#install-btn').addEventListener('click', async () => {
+        deferredPrompt.prompt();
+        const { outcome } = await deferredPrompt.userChoice;
+        if (outcome === 'accepted') {
+          Hireco.showToast('Installed!', 'Hireco is now installed on your device.', 'success');
+        }
+        deferredPrompt = null;
+        prompt.remove();
+      });
+
+      prompt.querySelector('#dismiss-install-btn').addEventListener('click', () => {
+        localStorage.setItem(installPromptKey, 'true');
+        prompt.remove();
+      });
+
+      prompt.querySelector('#close-install-btn').addEventListener('click', () => {
+        prompt.remove();
+      });
+    }
+
+    // Track install status
+    window.addEventListener('appinstalled', function() {
+      console.log('[PWA] App installed');
+      Hireco.showToast('Installed!', 'Hireco is now available on your home screen.', 'success');
+      localStorage.setItem(installPromptKey, 'true');
+      deferredPrompt = null;
+    });
+
+    // Offline/Online detection
+    window.addEventListener('online', function() {
+      Hireco.showToast('Back Online', 'You are connected again. Syncing data...', 'success');
+      // Trigger background sync
+      if ('serviceWorker' in navigator && 'sync' in window.ServiceWorkerRegistration.prototype) {
+        navigator.serviceWorker.ready.then(reg => reg.sync.register('save-job'));
+        navigator.serviceWorker.ready.then(reg => reg.sync.register('track-job'));
+      }
+    });
+
+    window.addEventListener('offline', function() {
+      Hireco.showToast('Offline Mode', 'You are offline. Changes will sync when reconnected.', 'warning');
+    });
+
+    // Check if running as PWA
+    function isPWA() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.navigator.standalone === true ||
+             document.referrer.includes('android-app://');
+    }
+
+    if (isPWA()) {
+      document.documentElement.classList.add('pwa-mode');
+      console.log('[PWA] Running as installed app');
+    }
+
+    // Push Notification Permission
+    async function requestNotificationPermission() {
+      if (!('Notification' in window)) return;
+      
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        // Subscribe to push
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array('')
+        });
+        // Send subscription to server
+        fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(subscription)
+        }).catch(console.error);
+      }
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      return new Uint8Array([...rawData].map(char => char.charCodeAt(0)));
+    }
+
+    // Request notification permission on user interaction
+    document.addEventListener('click', function requestPerm() {
+      if (Notification.permission === 'default') {
+        requestNotificationPermission();
+      }
+      document.removeEventListener('click', requestPerm);
+    }, { once: true });
+  </script>
+
+  <script src="/static/js/search-engine.js"></script>
+  <script src="/static/js/app.js"></script>
+  <script src="/static/js/hireco-enhancements.js"></script>
+  
+  <script src="/static/js/hireco-device-storage.js"></script>
+  <script src="/static/js/auth-sync.js"></script>
+</body>
+</html>

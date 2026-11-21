@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hireco
+  labels:
+    name: hireco
+    app.kubernetes.io/name: hireco

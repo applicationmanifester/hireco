@@ -16,20 +16,46 @@ import os
 import asyncio
 from dotenv import load_dotenv
 
+# Rate limiting
+from app.rate_limit import RateLimitMiddleware, DEFAULT_RULES
+# CSRF Protection
+from app.csrf import CSRFMiddleware
+
+# New middleware
+from app.middleware import (
+    RequestIDMiddleware,
+    RequestTimingMiddleware,
+    RequestLoggingMiddleware,
+    ErrorHandlingMiddleware,
+    SecurityHeadersMiddleware,
+    setup_middleware,
+    register_exception_handlers
+)
+from app.health_check import run_health_checks, liveness_check, readiness_check
+from app.logging_config import setup_logging, get_logger
+
 load_dotenv()
 from datetime import datetime, timezone
 from collections import Counter
 from app.scrapers.aggregator import run_all as run_all_jobs
 from app.scrapers.fetch_algorithm import fetch_jobs, get_engine
-from app.scrapers.aggregator import JOB_TYPES, WORK_MODES, CATEGORIES, SCRAPERS, LOCATIONS_SUGGESTIONS
+from app.scrapers.aggregator import (JOB_TYPES, WORK_MODES, CATEGORIES,
+                                     SCRAPERS, LOCATIONS_SUGGESTIONS,
+                                     SENIORITY_LEVELS, SENIORITY_LABELS,
+                                     SOURCE_LABELS as AGGREGATOR_SOURCE_LABELS)
+from app.scrapers.roles import all_seniority_levels, infer_seniority, seniority_label
 from app.ranking import rank_jobs, query_matches
 from app.ingest import search_stored, ingest_status, ingest_once, start_ingest_loop
+from app.search import ensure_search_index, index_jobs, search_jobs
+from app.messaging.ws_manager import ws_manager
+from app.messaging.redis_pubsub import redis_pubsub
 from app.models import JobSearchParams
 from app.utils.salary import parse_salary, parse_salary_number, format_salary
 import app.db as db
 import app.alerts as alerts_module
 # --- Core Extension Feature Routers ---
 from app.oauth import router as oauth_router
+from app.oauth2 import router as oauth2_router
 from app.totp import router as totp_router, init_totp_tables
 from app.messaging import router as messaging_router, init_messaging_tables
 from app.admin import router as admin_router, init_admin_tables
@@ -55,8 +81,27 @@ try:
 except Exception as _e:
     logging.getLogger(__name__).warning(f"Feature table init notice: {_e}")
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# --- Structured Logging Setup ---
+setup_logging(
+    level=os.getenv("LOG_LEVEL", "INFO"),
+    json_format=os.getenv("LOG_JSON", "false").lower() == "true",
+    log_file=os.getenv("LOG_FILE")
+)
+logger = get_logger(__name__)
+
+# --- Log rotation: keep daily logs, 7-day retention ---
+import logging.handlers
+import os as _os
+_log_dir = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "logs")
+_os.makedirs(_log_dir, exist_ok=True)
+_rotating_handler = logging.handlers.TimedRotatingFileHandler(
+    _os.path.join(_log_dir, "hireco.log"),
+    when="D", interval=1, backupCount=7, encoding="utf-8",
+)
+_rotating_handler.setFormatter(logging.Formatter(
+    "%(asctime)s %(name)s %(levelname)s %(message)s"
+))
+logging.getLogger().addHandler(_rotating_handler)
 
 
 # ---------------------------------------------------------------------------
@@ -90,15 +135,36 @@ WORK_MODE_LABELS = {
     "hybrid": "Hybrid",
 }
 CAT_LABELS = {c: c.title() for c in CATEGORIES}
-CAT_LABELS["hr"] = "HR"
-CAT_LABELS["customer support"] = "Customer Support"
+CAT_LABELS.update({
+    "hr": "HR & Recruitment",
+    "hr-recruitment": "HR & Recruitment",
+    "customer support": "Customer Support",
+    "customer-support": "Customer Support",
+    "sales-bd": "Sales & BD",
+    "qa-testing": "QA & Testing",
+    "devops-cloud": "DevOps & Cloud",
+    "software-development": "Software Development",
+    "data-science": "Data Science",
+    "data-analytics": "Data Analytics",
+    "machine-learning": "Machine Learning",
+    "finance-accounting": "Finance & Accounting",
+    "design-ux": "Design & UX",
+    "product-management": "Product Management",
+    "cybersecurity": "Cybersecurity",
+    "frontend": "Frontend",
+    "backend": "Backend",
+    "fullstack": "Fullstack",
+    "mobile": "Mobile",
+    "other": "Other",
+})
 
 SOURCE_LABELS = {
     "indeed": "Indeed",
     "linkedin": "LinkedIn",
+    "naukri": "Naukri",
     "employer": "Direct Posting",
-    "companies": "Company Sites",
-    "ats": "Greenhouse/Lever ATS",
+    "companies": "Company Career Sites",
+    "ats": "Greenhouse / Lever / Ashby ATS",
     "remoteok": "RemoteOK",
     "remotive": "Remotive",
     "arbeitnow": "Arbeitnow",
@@ -109,7 +175,13 @@ SOURCE_LABELS = {
     "pythonorg": "Python.org Jobs",
     "landingjobs": "Landing.jobs",
     "eurojobs": "EuroJobs",
+    "workingnomads": "Working Nomads",
+    "skipthedrive": "SkipTheDrive",
+    "jobspresso": "Jobspresso",
+    "demo": "Demo",
 }
+# Merge aggregator labels (covers any additional sources)
+SOURCE_LABELS.update(AGGREGATOR_SOURCE_LABELS)
 
 CAT_ICONS = {
     "engineering":      "fa-code",
@@ -120,6 +192,7 @@ CAT_ICONS = {
     "hr":               "fa-users",
     "operations":       "fa-cogs",
     "customer support": "fa-headset",
+    "customer-support": "fa-headset",
     "product":          "fa-diagram-project",
     "finance":          "fa-coins",
     "healthcare":       "fa-heart-pulse",
@@ -129,6 +202,31 @@ CAT_ICONS = {
     "manufacturing":    "fa-industry",
     "consulting":       "fa-user-tie",
     "other":            "fa-briefcase",
+    "hr-recruitment":   "fa-users",
+    "qa-testing":       "fa-vial-circle-check",
+    "devops-cloud":     "fa-cloud",
+    "sales-bd":         "fa-handshake",
+    "cybersecurity":    "fa-shield-halved",
+    "frontend":         "fa-laptop-code",
+    "backend":          "fa-server",
+    "fullstack":        "fa-layer-group",
+    "mobile":           "fa-mobile-screen",
+    "data-science":     "fa-chart-pie",
+    "data-analytics":   "fa-chart-line",
+    "machine-learning": "fa-brain",
+    "finance-accounting": "fa-coins",
+    "software-development": "fa-code",
+    "product-management": "fa-diagram-project",
+    "design-ux":        "fa-palette",
+    # display name lookups
+    "hr & recruitment": "fa-users",
+    "qa & testing":     "fa-vial-circle-check",
+    "devops & cloud":   "fa-cloud",
+    "sales & bd":       "fa-handshake",
+    "finance & accounting": "fa-coins",
+    "design & ux":      "fa-palette",
+    "software development": "fa-code",
+    "product management": "fa-diagram-project",
 }
 
 CAT_COLORS = {
@@ -193,9 +291,10 @@ def _build_job_dict(raw: dict) -> dict:
     """Normalise a raw scraper dict into the canonical job dict."""
     work_mode = raw.get("work_mode", raw.get("_work_mode", "onsite")) or "onsite"
     job_type  = raw.get("job_type",  raw.get("_job_type",  "full-time")) or "full-time"
+    jid = raw.get("id") or raw.get("_id") or raw.get("uid") or str(uuid.uuid4())
     return {
-        "id":          raw.get("id")          or raw.get("_id")          or str(uuid.uuid4()),
-        "uid":         str(uuid.uuid4()),
+        "id":          jid,
+        "uid":         jid,
         "title":       raw.get("title")       or raw.get("_title",       ""),
         "company":     raw.get("company")     or raw.get("_company",     ""),
         "company_size": raw.get("company_size", ""),
@@ -375,12 +474,14 @@ def _apply_sort(jobs: list, sort: str, query: str = "") -> list:
 def _compute_stats(jobs: list) -> dict:
     """Compute aggregate stats for the job list."""
     if not jobs:
-        return {"total": 0, "by_category": {}, "by_mode": {}, "by_type": {}, "by_source": {}, "avg_salary": 0}
+        return {"total": 0, "by_category": {}, "by_mode": {}, "by_type": {},
+                "by_source": {}, "by_seniority": {}, "avg_salary": 0}
     
     cats = Counter(j.get("category", "other") for j in jobs)
     modes = Counter(j.get("work_mode", "onsite") for j in jobs)
     types = Counter(j.get("job_type", "full-time") for j in jobs)
     sources = Counter(j.get("source", "unknown") for j in jobs)
+    seniorities = Counter(j.get("seniority", "mid") for j in jobs)
     
     salaries = [_parse_salary_number(j.get("salary", ""), "high") for j in jobs if j.get("salary")]
     avg_sal = sum(salaries) / len(salaries) if salaries else 0
@@ -392,6 +493,7 @@ def _compute_stats(jobs: list) -> dict:
         "by_mode": dict(modes),
         "by_type": dict(types),
         "by_source": dict(sources),
+        "by_seniority": dict(seniorities),
         "avg_salary": round(avg_sal, 1)
     }
 
@@ -424,7 +526,7 @@ async def _refresh_loop():
             await asyncio.sleep(minutes * 60)
             try:
                 logger.info("Scheduled refresh starting…")
-                jobs, total = await asyncio.to_thread(run_all_jobs, limit=25, sources=None)
+                jobs, total = await asyncio.to_thread(run_all_jobs, limit=1000000, sources=None)
                 logger.info("Scheduled refresh complete: %d unique jobs", total)
             except Exception as e:
                 logger.error("Scheduled refresh failed: %s", e)
@@ -440,10 +542,26 @@ async def _refresh_loop():
 async def lifespan(app: FastAPI):
     db.init_db()
     _reload_user_data()
+    # --- Advanced DB ---
+    try:
+        from app.database_extensions import init_advanced_db
+        init_advanced_db()
+    except Exception as _e:
+        logging.getLogger(__name__).warning(f"Advanced DB init notice: {_e}")
     try:
         start_ingest_loop()  # background crawler accumulating jobs into SQLite
     except Exception:
         logger.exception("ingest loop failed to start")
+    # --- Advanced: Redis pub/sub for WebSocket scaling ---
+    try:
+        await redis_pubsub.connect()
+    except Exception:
+        logger.exception("Redis pub/sub failed to start")
+    # --- Advanced: Search index ---
+    try:
+        ensure_search_index()
+    except Exception:
+        logger.exception("Search index init failed")
     scheduler_task = asyncio.create_task(_refresh_loop())
     logger.info("Hireco job scraper started — %s IST",
                 datetime.now(timezone.utc).astimezone().strftime("%a %d %b %Y %I:%M %p %Z"))
@@ -452,6 +570,15 @@ async def lifespan(app: FastAPI):
     try:
         await scheduler_task
     except asyncio.CancelledError:
+        pass
+    try:
+        await redis_pubsub.disconnect()
+    except Exception:
+        pass
+    try:
+        from app.scrapers.ethical_crawler import close_ethical_crawler
+        await close_ethical_crawler()
+    except Exception:
         pass
     logger.info("Hireco job scraper shutting down.")
 
@@ -474,6 +601,44 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "Accept", "X-User-Id"],
 )
 
+# ── Rate limiting middleware ──
+redis_url = os.environ.get("REDIS_URL")
+app.add_middleware(
+    RateLimitMiddleware,
+    rules=DEFAULT_RULES,
+    redis_url=redis_url,
+    header_prefix="X-RateLimit"
+)
+
+# ── CSRF Protection middleware ──
+app.add_middleware(
+    CSRFMiddleware,
+    secret_key=os.environ.get("HIRECO_CSRF_SECRET"),
+    cookie_name="csrf_token",
+    header_name="X-CSRF-Token",
+    exempt_paths={
+        "/health", "/api/health", "/api/sources", "/api/auth/login",
+        "/api/auth/register", "/api/auth/google-login", "/api/auth/apple-login",
+        "/api/auth/guest-login", "/api/auth/me", "/static/", "/favicon.ico",
+        "/manifest.json", "/api/ingest/status", "/api/ingest/run",
+        "/api/telemetry", "/api/admin/", "/api/post-job",
+        "/api/save-job", "/api/unsave-job", "/api/track-job",
+        "/api/tracked/", "/api/alerts", "/api/alerts/run-all",
+        "/api/messages/", "/api/connections/", "/api/network/",
+        "/api/profile/", "/api/resume/", "/api/employer/",
+        "/api/network/", "/api/notifications/", "/api/analytics/",
+        "/api/messages/attachments", "/api/search/"
+    },
+    cookie_secure=True,  # Set to True in production (HTTPS)
+    cookie_samesite="lax"
+)
+
+# Setup middleware (request ID, timing, logging, error handling, security headers)
+setup_middleware(app)
+
+# Register exception handlers
+register_exception_handlers(app)
+
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 # Disable Jinja2 template caching entirely
 templates = Jinja2Templates(directory="app/templates")
@@ -485,6 +650,7 @@ app.include_router(auth_router)
 
 # Mount Social Login (OAuth2), Two-Factor Authentication (TOTP), Messaging, and Admin
 app.include_router(oauth_router)
+app.include_router(oauth2_router)
 app.include_router(totp_router)
 app.include_router(messaging_router)
 app.include_router(admin_router)
@@ -496,6 +662,18 @@ if gdpr_router:
 if resume_ml_router:
     app.include_router(resume_ml_router)
 
+# Mount Extended Routes (Profile, Resume, Employer, Network, Notifications, Analytics)
+from app.routes_extended import router as extended_router
+app.include_router(extended_router)
+
+
+# ── Service Worker scope header ──
+@app.middleware("http")
+async def sw_scope_header(request, call_next):
+    response = await call_next(request)
+    if request.url.path.endswith("sw.js"):
+        response.headers["Service-Worker-Allowed"] = "/"
+    return response
 
 # ── Security headers middleware ──
 @app.middleware("http")
@@ -505,7 +683,28 @@ async def security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
-    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    
+    # Only set HSTS on HTTPS
+    if request.url.scheme == "https":
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains; preload"
+    
+    # Content Security Policy
+    csp = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; "
+        "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com data:; "
+        "img-src 'self' data: https:; "
+        "connect-src 'self' https://*.supabase.co https://*.supabase.io https://cdnjs.cloudflare.com https://fonts.googleapis.com https://fonts.gstatic.com; "
+        "frame-ancestors 'none'; "
+        "form-action 'self'; "
+        "base-uri 'self'; "
+        "object-src 'none'"
+    )
+    response.headers["Content-Security-Policy"] = csp
+    
     return response
 
 
@@ -531,6 +730,25 @@ async def server_error_handler(request: Request, exc):
         {"error": "Internal server error", "detail": str(exc)},
         status_code=500,
     )
+
+
+# --- Health Check Endpoints ---
+@app.get("/health", include_in_schema=False)
+async def health():
+    """Full health check with dependency verification."""
+    return run_health_checks()
+
+
+@app.get("/liveness", include_in_schema=False)
+async def liveness():
+    """Liveness probe - minimal check for k8s."""
+    return liveness_check()
+
+
+@app.get("/readiness", include_in_schema=False)
+async def readiness():
+    """Readiness probe - checks critical dependencies."""
+    return readiness_check()
 
 
 # ---------------------------------------------------------------------------
@@ -573,6 +791,11 @@ if orig_url_for:
         return orig_url_for(name, **params)
     templates.env.globals["url_for"] = safe_url_for
 
+from app.config import settings
+
+# VAPID public key for push notifications (injected into templates)
+VAPID_PUBLIC_KEY = settings.VAPID_PUBLIC_KEY or ""
+
 templates.env.globals.update({
     "mode_badge": mode_badge,
     "type_badge": type_badge,
@@ -591,6 +814,7 @@ templates.env.globals.update({
     # Built-in helpers used by index.html pagination
     "max": max,
     "min": min,
+    "VAPID_PUBLIC_KEY": VAPID_PUBLIC_KEY,
 })
 
 
@@ -622,9 +846,10 @@ def get_filtered_jobs(
     work_mode: Optional[str] = None,
     category: Optional[str] = None,
     source: Optional[str] = None,
+    seniority: Optional[str] = None,
     sort: str = "relevance",
     refresh: bool = False,
-    limit: int = 15000,
+    limit: int = 1000000,
     track: Optional[str] = None
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Instant database-first search with SQLite stored jobs and live fallback."""
@@ -643,6 +868,13 @@ def get_filtered_jobs(
         for raw in stored:
             job = _build_job_dict(raw)
             if not job["title"]:
+                continue
+            # Infer seniority if not already present
+            if not job.get("seniority"):
+                job["seniority"] = infer_seniority(job.get("title", ""), job.get("description", ""))
+                job["seniority_label"] = seniority_label(job["seniority"])
+            # Seniority filter
+            if seniority and job.get("seniority") != seniority:
                 continue
             sig = (job["source"], job["url"], job["title"])
             if sig in seen_sigs:
@@ -667,6 +899,8 @@ def get_filtered_jobs(
             continue
         if source and job.get("source") != source:
             continue
+        if seniority and job.get("seniority") != seniority:
+            continue
         sig = (job["source"], job["url"], job["title"])
         if sig not in seen_sigs:
             seen_sigs.add(sig)
@@ -681,13 +915,18 @@ def get_filtered_jobs(
             jobs_raw, _ = run_all_jobs(
                 query=query or "", location=location or "",
                 job_type=job_type or "", work_mode=work_mode or "",
-                category=category or "", limit=200, sources=srcs
+                category=category or "", limit=1000000, sources=srcs
             )
             for raw in jobs_raw:
                 job = _build_job_dict(raw)
                 if not job["title"]:
                     continue
+                if not job.get("seniority"):
+                    job["seniority"] = infer_seniority(job.get("title", ""), job.get("description", ""))
+                    job["seniority_label"] = seniority_label(job["seniority"])
                 if not _job_passes_filters(job, location or "", job_type or "", work_mode or "", category or ""):
+                    continue
+                if seniority and job.get("seniority") != seniority:
                     continue
                 if not _matches_query(job, query or ""):
                     continue
@@ -726,6 +965,7 @@ def home(
     work_mode: Optional[str] = Query(None),
     category:  Optional[str] = Query(None),
     source:    Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -737,7 +977,8 @@ def home(
     jobs_list, stats = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
-        sort=sort, refresh=refresh, limit=10000
+        seniority=seniority,
+        sort=sort, refresh=refresh, limit=1000000
     )
 
     page = max(1, page)
@@ -752,6 +993,7 @@ def home(
         "work_mode": work_mode or "",
         "category": category or "",
         "source": source or "",
+        "seniority": seniority or "",
         "sort": sort or "relevance",
         "limit": limit
     }
@@ -798,11 +1040,14 @@ def home(
         "selected_work_mode": work_mode or "",
         "selected_job_type": job_type or "",
         "selected_source": source or "",
+        "selected_seniority": seniority or "",
         "selected_sort": sort,
         "sort": sort,
         "pagination": pagination,
         "job_types": JOB_TYPES,
         "work_modes": WORK_MODES,
+        "seniority_levels": all_seniority_levels(),
+        "seniority_labels": SENIORITY_LABELS,
         "categories": CATEGORIES,
         "sources": list(SCRAPERS.keys()) + ["employer"],
         "locations": LOCATIONS_SUGGESTIONS,
@@ -817,7 +1062,7 @@ def home(
         "current_time": datetime.now(timezone.utc).astimezone().strftime(
             "%A %d %B %Y · %I:%M %p %Z"
         ),
-        "has_active_filters": any([query, location, job_type, work_mode, category, source]),
+        "has_active_filters": any([query, location, job_type, work_mode, category, source, seniority]),
     }
     return templates.TemplateResponse(request, "index.html", context)
 
@@ -831,6 +1076,7 @@ def api_jobs(
     work_mode: Optional[str] = Query(None),
     category:  Optional[str] = Query(None),
     source:    Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
     track:     Optional[str] = Query(None),
     domain:    Optional[str] = Query(None),
     sort:      str           = Query("relevance"),
@@ -847,7 +1093,8 @@ def api_jobs(
     jobs_list, stats = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
-        sort=sort, refresh=refresh, limit=10000, track=resolved_track
+        seniority=seniority,
+        sort=sort, refresh=refresh, limit=1000000, track=resolved_track
     )
 
     page = max(1, page)
@@ -871,6 +1118,7 @@ def api_jobs(
             "work_mode": work_mode or "",
             "category": category or "",
             "source": source or "",
+            "seniority": seniority or "",
             "sort": sort or "relevance",
             "limit": limit
         }
@@ -955,18 +1203,20 @@ def export_jobs(
     work_mode: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     source: Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
     sort: str = Query("relevance")
 ):
     """Export current filtered search results as a downloadable CSV."""
     jobs_list, _ = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
-        sort=sort, limit=2000
+        seniority=seniority,
+        sort=sort, limit=1000000
     )
     
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(["Title", "Company", "Location", "Job Type", "Work Mode", "Category", "Salary", "Source", "URL", "Posted Date"])
+    writer.writerow(["Title", "Company", "Location", "Job Type", "Work Mode", "Seniority", "Category", "Salary", "Source", "URL", "Posted Date"])
     for j in jobs_list:
         writer.writerow([
             j.get("title", ""),
@@ -974,6 +1224,7 @@ def export_jobs(
             j.get("location", ""),
             j.get("job_type", ""),
             j.get("work_mode", ""),
+            j.get("seniority", ""),
             j.get("category", ""),
             j.get("salary", ""),
             j.get("source", ""),
@@ -995,9 +1246,41 @@ def api_sources():
         "sources": list(SCRAPERS.keys()) + ["demo"],
         "job_types": JOB_TYPES,
         "work_modes": WORK_MODES,
+        "seniority_levels": all_seniority_levels(),
+        "seniority_labels": SENIORITY_LABELS,
         "categories": CATEGORIES,
         "locations": LOCATIONS_SUGGESTIONS,
     })
+
+
+@app.get("/api/search")
+def api_search(
+    request: Request,
+    query: Optional[str] = Query(None, alias="q"),
+    location: Optional[str] = Query(None),
+    category: Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
+    job_type: Optional[str] = Query(None),
+    work_mode: Optional[str] = Query(None),
+    source: Optional[str] = Query(None),
+    semantic: bool = Query(False),
+    limit: int = Query(50, le=200),
+    offset: int = Query(0, ge=0),
+):
+    """Advanced job search via Meilisearch with optional semantic re-ranking."""
+    result = search_jobs(
+        query=query or "",
+        location=location or "",
+        category=category or "",
+        seniority=seniority or "",
+        job_type=job_type or "",
+        work_mode=work_mode or "",
+        source=source or "",
+        limit=limit,
+        offset=offset,
+        semantic=semantic,
+    )
+    return JSONResponse(result)
 
 
 @app.get("/job/{job_uid}", response_class=HTMLResponse)
@@ -1009,7 +1292,17 @@ def job_detail(request: Request, job_uid: str):
         for j in POSTED_JOBS:
             if j.get("uid") == job_uid:
                 job = j
-                break    
+                break
+    if not job:
+        # Fallback: look up in ingested_jobs by id/uid
+        try:
+            conn = db._connect()
+            row = conn.execute("SELECT * FROM ingested_jobs WHERE id = ?", (job_uid,)).fetchone()
+            if row:
+                job = _build_job_dict(dict(row))
+            conn.close()
+        except Exception:
+            pass
     if not job:
         return templates.TemplateResponse(request, "404.html", {"request": request}, status_code=404)
     
@@ -1072,8 +1365,17 @@ def category_page(request: Request, category: str):
 @app.get("/salaries", response_class=HTMLResponse)
 def salaries_page(request: Request):
     """Salary insights page."""
-    # Aggregate salary data from all cached jobs
+    # Aggregate salary data from cached jobs and stored ingested jobs
     all_jobs = list(JOB_CACHE.values()) + POSTED_JOBS
+    if not any(j.get("salary") for j in all_jobs):
+        try:
+            import sqlite3
+            with db.get_db() as conn:
+                conn.row_factory = sqlite3.Row
+                rows = conn.execute("SELECT * FROM ingested_jobs WHERE salary IS NOT NULL AND salary != ''").fetchall()
+                all_jobs = [dict(r) for r in rows] + POSTED_JOBS
+        except Exception as _e:
+            logger.warning(f"Failed to load salaries from DB: {_e}")
     
     salary_by_cat = {}
     salary_by_mode = {}
@@ -1085,9 +1387,20 @@ def salaries_page(request: Request):
         if sal_high == 0 and sal_low == 0:
             continue
         
-        cat = job.get("category", "other")
-        mode = job.get("work_mode", "onsite")
-        jtype = job.get("job_type", "full-time")
+        raw_cat = (job.get("category") or "").strip().lower()
+        if not raw_cat or raw_cat == "other":
+            cat = "other"
+        else:
+            cat = raw_cat.replace(" ", "-")
+            if cat in ("customer-support", "customer support"):
+                cat = "customer-support"
+            elif cat in ("hr", "hr-recruitment"):
+                cat = "hr-recruitment"
+            elif cat in ("sales", "sales-bd"):
+                cat = "sales-bd"
+        
+        mode = (job.get("work_mode") or "onsite").strip().lower()
+        jtype = (job.get("job_type") or "full-time").strip().lower()
         
         salary_by_cat.setdefault(cat, []).append((sal_low, sal_high))
         salary_by_mode.setdefault(mode, []).append((sal_low, sal_high))
@@ -1098,6 +1411,10 @@ def salaries_page(request: Request):
             return "N/A"
         avg_low = sum(r[0] for r in ranges) / len(ranges)
         avg_high = sum(r[1] for r in ranges) / len(ranges)
+        if avg_low > avg_high:
+            avg_low, avg_high = avg_high, avg_low
+        if round(avg_low) == round(avg_high):
+            return f"₹{avg_low:.0f} LPA"
         return f"₹{avg_low:.0f}–{avg_high:.0f} LPA"
     
     cat_salaries = {CAT_LABELS.get(k, k.title()): avg_range(v) for k, v in salary_by_cat.items()}
@@ -1116,6 +1433,52 @@ def salaries_page(request: Request):
         "type_salaries": type_salaries,
         "cat_icons": CAT_ICONS,
         "sample_size": sample_size,
+    })
+
+
+# ---------------------------------------------------------------------------
+# Googlebot & Google Gemini Open Indexing Routes
+# ---------------------------------------------------------------------------
+
+from app.indexing.api import router as indexing_router
+app.include_router(indexing_router)
+
+@app.get("/bot", response_class=HTMLResponse)
+def bot_info_page(request: Request):
+    """Public documentation for HirecoBot & Open Indexing Standard."""
+    return templates.TemplateResponse(request, "bot.html", {"request": request})
+
+
+@app.post("/api/v1/jobs/{job_uid}/gemini-fit")
+async def gemini_job_fit(job_uid: str, request: Request):
+    """Evaluate candidate resume against a job using Google Gemini models."""
+    from app.indexing.google_gemini import gemini_service
+    body = await request.json()
+    resume_text = body.get("resume_text", "")
+    if not resume_text:
+        return JSONResponse({"error": "resume_text required"}, status_code=400)
+
+    job = JOB_CACHE.get(job_uid)
+    if not job:
+        try:
+            with db.get_db() as conn:
+                conn.row_factory = db.sqlite3.Row
+                row = conn.execute("SELECT * FROM ingested_jobs WHERE id = ? LIMIT 1", [job_uid]).fetchone()
+                if row:
+                    job = dict(row)
+        except Exception:
+            pass
+
+    if not job:
+        return JSONResponse({"error": "Job not found"}, status_code=404)
+
+    job_text = f"{job.get('title', '')} at {job.get('company', '')}. {job.get('description', '')}"
+    analysis = gemini_service.score_candidate_fit(resume_text, job_text)
+    return JSONResponse({
+        "job_uid": job_uid,
+        "job_title": job.get("title", ""),
+        "company": job.get("company", ""),
+        **analysis,
     })
 
 
@@ -1182,8 +1545,8 @@ def api_ingest_status():
 
 
 @app.post("/api/ingest/run")
-def api_ingest_run():
-    return JSONResponse(ingest_once())
+def api_ingest_run(deep_scan: bool = False, query: str = ""):
+    return JSONResponse(ingest_once(deep_scan=deep_scan, query=query))
 
 
 # ---------------------------------------------------------------------------
@@ -1199,6 +1562,7 @@ def api_companies(
     work_mode: Optional[str] = Query(None),
     category: Optional[str] = Query(None),
     source: Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
     sort: str = Query("jobs_desc"),  # jobs_desc, name_asc, name_desc
     limit: int = Query(100),
     page: int = Query(1),
@@ -1208,7 +1572,8 @@ def api_companies(
     jobs_list, _ = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
-        sort="relevance", refresh=False, limit=10000
+        seniority=seniority,
+        sort="relevance", refresh=False, limit=1000000
     )
     
     # Aggregate by company
@@ -1297,6 +1662,7 @@ def api_categories(
     job_type: Optional[str] = Query(None),
     work_mode: Optional[str] = Query(None),
     source: Optional[str] = Query(None),
+    seniority: Optional[str] = Query(None),
     sort: str = Query("jobs_desc"),  # jobs_desc, name_asc, name_desc
     limit: int = Query(50),
     page: int = Query(1),
@@ -1306,7 +1672,8 @@ def api_categories(
     jobs_list, _ = get_filtered_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=None, source=source,
-        sort="relevance", refresh=False, limit=10000
+        seniority=seniority,
+        sort="relevance", refresh=False, limit=1000000
     )
     
     # Aggregate by category

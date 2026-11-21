@@ -1189,11 +1189,23 @@
       : (type === 'warning' ? 'fa-triangle-exclamation text-amber-400' : (type === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-info text-blue-400'));
 
     toast.className = `p-3.5 rounded-2xl border shadow-xl text-xs flex items-start gap-2.5 transition-all duration-300 pointer-events-auto transform translate-y-3 opacity-0 ${bgClass}`;
-    toast.innerHTML = `
-      <i class="fa-solid ${icon} text-sm mt-0.5 shrink-0"></i>
-      <div class="flex-1 leading-snug">${msg}</div>
-      <button onclick="this.parentElement.remove()" class="text-white/60 hover:text-white text-xs ml-1">&times;</button>
-    `;
+    
+    // Create elements safely to prevent XSS
+    const iconElem = document.createElement('i');
+    iconElem.className = `fa-solid ${icon} text-sm mt-0.5 shrink-0`;
+    
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'flex-1 leading-snug';
+    msgDiv.textContent = msg;
+    
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'text-white/60 hover:text-white text-xs ml-1';
+    closeBtn.textContent = '×';
+    closeBtn.onclick = () => toast.remove();
+    
+    toast.appendChild(iconElem);
+    toast.appendChild(msgDiv);
+    toast.appendChild(closeBtn);
     container.appendChild(toast);
 
     setTimeout(() => {

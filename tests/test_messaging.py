@@ -12,6 +12,13 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def setup_db():
+    # Ensure main tables are created first
+    import app.db as db_module
+    db_module.init_db()
+    # Use the main DB connection to ensure tables exist
+    from app.db import _connect as main_connect
+    with main_connect() as conn:
+        pass  # Just ensure connection works
     init_messaging_tables()
     with _db_conn() as conn:
         # Create two test users if not present
@@ -32,7 +39,8 @@ def test_messaging_locked_before_follow_acceptance():
         headers={"X-User-Id": "101"},
     )
     assert resp.status_code == 403
-    assert "Direct messaging is locked" in resp.json()["detail"]
+    err_msg = resp.json().get("detail") or resp.json().get("error") or ""
+    assert "Direct messaging is locked" in err_msg
 
 
 def test_follow_lifecycle_and_messaging_unlocked():

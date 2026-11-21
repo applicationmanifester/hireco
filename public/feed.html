@@ -115,7 +115,9 @@
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="stylesheet" href="/static/css/style.css" />
+  <link rel="stylesheet" href="/static/css/ui-fixes.css?v=20261121" />
   <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
+  <script src="/static/js/hireco-device-storage.js?v=20261121_v1"></script>
 </head>
 
 <body
@@ -604,8 +606,11 @@
     let attachedLinkUrl = '';
     // attachedHasStats removed
 
-    function handleComposerFileUpload(e) {
-      const file = e.target.files && e.target.files[0];
+    async function handleComposerFileUpload(e) {
+      let file = e.target.files && e.target.files[0];
+      if (file && window.HirecoDeviceStorage && window.HirecoDeviceStorage.compressImage) {
+        file = await window.HirecoDeviceStorage.compressImage(file, { maxWidth: 1280, quality: 0.8 });
+      }
       if (!file) return;
       if (!file.type.startsWith('image/')) {
         alert('Please select a valid image file (PNG, JPG, WebP, GIF).');

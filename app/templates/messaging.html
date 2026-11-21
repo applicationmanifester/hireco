@@ -1,0 +1,611 @@
+{% extends "base.html" %}
+
+{% block title %}Messages – Hireco{% endblock %}
+{% block description %}Advanced real-time 1-on-1 messaging with WebSocket, presence, typing indicators, and read receipts.{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-slate-50 dark:bg-[#090d16] py-8 transition-colors duration-200">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <div class="mb-8 flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">Messages</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          Real-time direct messaging with WebSocket, presence, typing, and read receipts.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="ws-status-indicator" class="px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5 animate-pulse"></span> Disconnected
+        </span>
+        <button onclick="openMemberDirectory()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20">
+          <i class="fa-solid fa-user-plus"></i> Browse Members
+        </button>
+      </div>
+    </div>
+
+    <!-- Guest / unauthenticated notice -->
+    <div id="messaging-guest-view" class="hidden text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
+      <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100 dark:border-blue-900">
+        <i class="fa-solid fa-comments-lock"></i>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white">Sign In to Message</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
+        Real-time direct messaging requires a verified account. Sign in to follow members, send messages, and view conversations.
+      </p>
+      <div class="mt-6 flex justify-center gap-3">
+        <a href="/login" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/20 flex items-center gap-2">
+          <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
+        </a>
+      </div>
+    </div>
+
+    <!-- Messaging App View -->
+    <div id="messaging-app-view" class="hidden space-y-6">
+
+      <!-- Two-column layout: Conversations list + Chat -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[70vh] min-h-[500px]">
+
+        <!-- Conversations List (sidebar) -->
+        <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <div class="p-4 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Conversations</h2>
+              <span id="ws-conv-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300">0</span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="conversations-count">0 conversations</p>
+          </div>
+
+          <!-- Empty state -->
+          <div id="conversations-empty" class="hidden flex-1 flex flex-col items-center justify-center py-10 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+              <i class="fa-solid fa-comments"></i>
+            </div>
+            <p class="text-sm text-slate-500 dark:text-slate-400">No conversations yet.</p>
+            <p class="text-xs text-slate-400 mt-1 max-w-xs">Follow a member and wait for them to accept to start messaging.</p>
+          </div>
+
+          <!-- Conversations list -->
+          <div id="conversations-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+
+          <!-- Chat header (shown when a conversation is selected) -->
+          <div id="chat-header" class="hidden p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 cursor-pointer" onclick="goBackToConversations()">
+            <button class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
+            </button>
+            <div class="flex items-center gap-2">
+              <div id="chat-partner-avatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">U</div>
+            </div>
+            <div class="min-w-0 flex-1">
+              <h3 id="chat-partner-name" class="text-sm font-bold text-slate-900 dark:text-white truncate">Partner Name</h3>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span id="chat-partner-status" class="text-xs text-emerald-500 dark:text-emerald-400 flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Online
+                </span>
+                <span id="typing-indicator" class="text-xs text-slate-400 italic hidden">typing...</span>
+              </div>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+              <span id="chat-unread-badge" class="hidden w-5 h-5 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold">0</span>
+            </div>
+          </div>
+
+          <!-- Select a conversation prompt -->
+          <div id="chat-select-prompt" class="flex-1 flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-4">
+              <i class="fa-solid fa-comments text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Select a conversation</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xs">
+              Pick a conversation from the list to start messaging. You can only message members who have accepted your follow request.
+            </p>
+          </div>
+
+          <!-- Messages area -->
+          <div id="chat-messages-area" class="hidden flex-1 flex flex-col overflow-hidden">
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+              <!-- Messages populated by JS -->
+            </div>
+            <!-- Message composer -->
+            <div class="p-3 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+              <div class="flex items-center gap-2">
+                <input type="text" id="message-input" placeholder="Type a message…" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" disabled />
+                <button id="send-message-btn" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold text-xs transition shadow-xs" disabled>
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </div>
+              <p id="message-error" class="text-xs text-red-500 dark:text-red-400 mt-1 hidden"></p>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Member Directory Modal -->
+    <div id="member-directory-modal" class="fixed inset-0 z-50 hidden">
+      <div class="fixed inset-0 bg-black/40 backdrop-blur-sm" onclick="closeMemberDirectory()"></div>
+      <div class="absolute top-4 left-4 right-4 bottom-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden animate-in fade-in zoom-in duration-200">
+        <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Browse Members</h2>
+          <button onclick="closeMemberDirectory()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div class="p-4">
+          <input type="text" id="directory-search" placeholder="Search members by name, headline, or skills…" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 mb-4" />
+          <div id="directory-members" class="flex-1 overflow-y-auto space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  'use strict';
+
+  // --- State ---
+  let currentUserId = null;
+  let currentUserName = null;
+  let selectedConversationPartnerId = null;
+  let selectedConversationPartnerName = null;
+  let conversations = [];
+  let members = [];
+  let ws = null;
+  let wsReconnectTimer = null;
+  let typingTimeout = null;
+
+  // --- DOM ---
+  const guestView = document.getElementById('messaging-guest-view');
+  const appView = document.getElementById('messaging-app-view');
+  const wsStatusIndicator = document.getElementById('ws-status-indicator');
+  const conversationsList = document.getElementById('conversations-list');
+  const conversationsEmpty = document.getElementById('conversations-empty');
+  const conversationsCount = document.getElementById('conversations-count');
+  const wsConvBadge = document.getElementById('ws-conv-badge');
+  const chatHeader = document.getElementById('chat-header');
+  const chatSelectPrompt = document.getElementById('chat-select-prompt');
+  const chatMessagesArea = document.getElementById('chat-messages-area');
+  const messagesContainer = document.getElementById('messages-container');
+  const messageInput = document.getElementById('message-input');
+  const sendMessageBtn = document.getElementById('send-message-btn');
+  const messageError = document.getElementById('message-error');
+  const chatPartnerName = document.getElementById('chat-partner-name');
+  const chatPartnerStatus = document.getElementById('chat-partner-status');
+  const chatPartnerAvatar = document.getElementById('chat-partner-avatar');
+  const typingIndicator = document.getElementById('typing-indicator');
+  const chatUnreadBadge = document.getElementById('chat-unread-badge');
+
+  // --- WebSocket ---
+  function connectWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const host = window.location.host;
+    // Resolve user id from localStorage or demo fallback
+    const storedUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+    currentUserId = (storedUser && !storedUser.is_guest && storedUser.id) ? storedUser.id : 1;
+    currentUserName = (storedUser && storedUser.full_name) ? storedUser.full_name : 'Demo User';
+
+    const wsUrl = `${protocol}//${host}/api/ws/messages?user_id=${currentUserId}&user_name=${encodeURIComponent(currentUserName)}`;
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => {
+      wsStatusIndicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5"></span> Connected';
+      wsStatusIndicator.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800';
+      if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+      // Subscribe to own presence channel
+      ws.send(JSON.stringify({ type: 'subscribe', conversation_id: `presence_${currentUserId}` }));
+      loadConversations();
+      loadMembers();
+    };
+
+    ws.onmessage = (event) => {
+      try {
+        const msg = JSON.parse(event.data);
+        handleWsMessage(msg);
+      } catch (e) {
+        console.error('WS parse error', e);
+      }
+    };
+
+    ws.onclose = () => {
+      wsStatusIndicator.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-red-500 mr-1.5 animate-pulse"></span> Reconnecting...';
+      wsStatusIndicator.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 border border-red-200 dark:border-red-800';
+      if (!wsReconnectTimer) {
+        wsReconnectTimer = setTimeout(connectWebSocket, 3000);
+      }
+    };
+
+    ws.onerror = (e) => {
+      console.error('WS error', e);
+      ws.close();
+    };
+  }
+
+  function handleWsMessage(msg) {
+    switch (msg.type) {
+      case 'presence':
+        updateUserPresence(msg.user_id, msg.status);
+        break;
+      case 'new_message':
+        if (selectedConversationPartnerId === msg.from) {
+          loadMessages(selectedConversationPartnerId);
+        }
+        loadConversations(); // refresh badges
+        break;
+      case 'typing':
+        showTypingIndicator(msg.from_name);
+        break;
+      case 'read_receipt':
+        updateReadStatus(msg.message_ids);
+        break;
+      case 'subscribed':
+      case 'unsubscribed':
+      case 'pong':
+      case 'error':
+        if (msg.type === 'error') {
+          messageError.textContent = msg.message;
+          messageError.classList.remove('hidden');
+          setTimeout(() => messageError.classList.add('hidden'), 5000);
+        }
+        break;
+    }
+  }
+
+  function updateUserPresence(userId, status) {
+    // Update conversation list presence dots if needed
+    renderConversations();
+  }
+
+  function showTypingIndicator(name) {
+    if (selectedConversationPartnerId && typingIndicator) {
+      typingIndicator.classList.remove('hidden');
+      typingIndicator.textContent = `${name} is typing…`;
+      if (typingTimeout) clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        typingIndicator.classList.add('hidden');
+      }, 3000);
+    }
+  }
+
+  function updateReadStatus(messageIds) {
+    // Optionally update UI for read receipts
+    renderConversations();
+  }
+
+  // --- Views ---
+  function showGuestView() {
+    guestView.classList.remove('hidden');
+    appView.classList.add('hidden');
+  }
+
+  function showAppView() {
+    guestView.classList.add('hidden');
+    appView.classList.remove('hidden');
+  }
+
+  // --- Conversations ---
+  async function loadConversations() {
+    try {
+      const res = await fetch('/api/messages/conversations');
+      if (res.status === 401 || res.status === 403) {
+        showGuestView();
+        return;
+      }
+      if (!res.ok) return;
+      conversations = await res.json();
+      renderConversations();
+    } catch (e) {
+      console.error('Failed to load conversations:', e);
+    }
+  }
+
+  function renderConversations() {
+    conversationsList.innerHTML = '';
+    if (!conversations || conversations.length === 0) {
+      conversationsEmpty.classList.remove('hidden');
+      conversationsList.classList.add('hidden');
+      conversationsCount.textContent = '0 conversations';
+      wsConvBadge.textContent = '0';
+      return;
+    }
+
+    conversationsEmpty.classList.add('hidden');
+    conversationsList.classList.remove('hidden');
+    conversationsCount.textContent = conversations.length + ' conversation' + (conversations.length !== 1 ? 's' : '');
+    wsConvBadge.textContent = conversations.length;
+
+    conversations.forEach(conv => {
+      const unread = conv.unread_count || 0;
+      const el = document.createElement('div');
+      el.className = `p-3 rounded-xl cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition border border-transparent ${selectedConversationPartnerId === conv.partner_id ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800' : ''}`;
+      el.onclick = () => openConversation(conv);
+      el.innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+            ${getInitials(conv.partner_name || 'User')}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(conv.partner_name || 'User')}</h4>
+              ${unread > 0 ? `<span class="w-5 h-5 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold">${unread}</span>` : ''}
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(conv.last_message_text || 'No messages yet')}</p>
+          </div>
+        </div>
+      `;
+      conversationsList.appendChild(el);
+    });
+  }
+
+  async function openConversation(conv) {
+    selectedConversationPartnerId = conv.partner_id;
+    selectedConversationPartnerName = conv.partner_name || 'User';
+
+    chatPartnerName.textContent = conv.partner_name || 'User';
+    chatPartnerStatus.textContent = 'Online';
+    chatPartnerAvatar.textContent = getInitials(conv.partner_name || 'User');
+    if (conv.partner_avatar) {
+      chatPartnerAvatar.innerHTML = `<img src="${conv.partner_avatar}" class="w-full h-full object-cover" />`;
+    }
+    chatUnreadBadge.classList.add('hidden');
+
+    chatHeader.classList.remove('hidden');
+    chatSelectPrompt.classList.add('hidden');
+    chatMessagesArea.classList.remove('hidden');
+
+    messageInput.disabled = false;
+    sendMessageBtn.disabled = false;
+    messageInput.focus();
+
+    renderConversations();
+    loadMessages(conv.partner_id);
+  }
+
+  function goBackToConversations() {
+    selectedConversationPartnerId = null;
+    selectedConversationPartnerName = null;
+    chatHeader.classList.add('hidden');
+    chatSelectPrompt.classList.remove('hidden');
+    chatMessagesArea.classList.add('hidden');
+    messageInput.disabled = true;
+    sendMessageBtn.disabled = true;
+    renderConversations();
+  }
+
+  async function loadMessages(partnerId) {
+    try {
+      const res = await fetch(`/api/messages/${partnerId}?limit=100`);
+      if (!res.ok) {
+        if (res.status === 403) {
+          messageError.textContent = 'Messaging is locked. Follow this member and wait for them to accept.';
+          messageError.classList.remove('hidden');
+          return;
+        }
+        return;
+      }
+      const data = await res.json();
+      renderMessages(data.messages || [], data.partner || {});
+    } catch (e) {
+      console.error('Failed to load messages:', e);
+    }
+  }
+
+  function renderMessages(messages, partner) {
+    messagesContainer.innerHTML = '';
+    if (!messages || messages.length === 0) {
+      messagesContainer.innerHTML = `<div class="text-center py-10 text-xs text-slate-400">No messages yet. Start the conversation!</div>`;
+      return;
+    }
+    messages.forEach(msg => {
+      const isMine = msg.sender_id == currentUserId;
+      const el = document.createElement('div');
+      el.className = `flex ${isMine ? 'justify-end' : 'justify-start'} mb-2`;
+      el.innerHTML = `
+        <div class="max-w-[80%] ${isMine ? 'text-right' : 'text-left'}">
+          <div class="inline-block px-3 py-2 rounded-2xl ${isMine ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white'} rounded-${isMine ? 'tl-bl-br' : 'tr-bl-br'}">
+            <p class="text-xs leading-relaxed whitespace-pre-wrap">${escapeHtml(msg.content)}</p>
+            <p class="text-[10px] ${isMine ? 'text-blue-100' : 'text-slate-400'} mt-0.5">${msg.created_at ? new Date(msg.created_at).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : ''}</p>
+          </div>
+        </div>
+      `;
+      messagesContainer.appendChild(el);
+    });
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const content = messageInput.value.trim();
+    if (!content || !selectedConversationPartnerId || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+    messageError.classList.add('hidden');
+    sendMessageBtn.disabled = true;
+
+    const convId = `dm_${Math.min(currentUserId, selectedConversationPartnerId)}_${Math.max(currentUserId, selectedConversationPartnerId)}`;
+
+    const messageData = {
+      type: 'new_message',
+      to: selectedConversationPartnerId,
+      content: content,
+      conversation_id: convId,
+    };
+
+    try {
+      ws.send(JSON.stringify(messageData));
+      messageInput.value = '';
+      sendMessageBtn.disabled = false;
+      messageInput.focus();
+
+      // Optimistic UI update
+      const optimisticMsg = {
+        sender_id: currentUserId,
+        content: content,
+        created_at: new Date().toISOString(),
+      };
+      renderMessages([...Array.from(messagesContainer.querySelectorAll('div')).length ? [] : [], optimisticMsg], {});
+    } catch (e) {
+      messageError.textContent = 'Failed to send. Try again.';
+      messageError.classList.remove('hidden');
+      sendMessageBtn.disabled = false;
+    }
+  }
+
+  messageInput.addEventListener('input', () => {
+    if (selectedConversationPartnerId && ws && ws.readyState === WebSocket.OPEN) {
+      const convId = `dm_${Math.min(currentUserId, selectedConversationPartnerId)}_${Math.max(currentUserId, selectedConversationPartnerId)}`;
+      ws.send(JSON.stringify({
+        type: 'typing',
+        conversation_id: convId,
+        target_id: selectedConversationPartnerId,
+      }));
+    }
+  });
+
+  messageInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+  sendMessageBtn.addEventListener('click', sendMessage);
+
+  // --- Member Directory ---
+  async function loadMembers() {
+    try {
+      const res = await fetch('/api/network/members?limit=100');
+      if (!res.ok) return;
+      members = await res.json();
+      renderMembers(members);
+    } catch (e) {
+      console.error('Failed to load members:', e);
+    }
+  }
+
+  function renderMembers(list) {
+    const container = document.getElementById('directory-members');
+    container.innerHTML = '';
+    if (!list || list.length === 0) {
+      container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">No members found.</p>';
+      return;
+    }
+    list.forEach(m => {
+      const el = document.createElement('div');
+      el.className = 'flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-slate-800/60 bg-slate-50 dark:bg-slate-800/30 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+      el.onclick = () => selectMember(m);
+      const statusBadge = m.status === 'accepted'
+        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/20 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800">Connected</span>'
+        : m.status === 'pending'
+        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/20 dark:text-amber-400 border border-amber-100 dark:border-amber-800">Pending</span>'
+        : m.status === 'incoming_pending'
+        ? '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/20 dark:text-blue-400 border border-blue-100 dark:border-blue-800">Request</span>'
+        : '<button class="px-3 py-1 rounded text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition follow-btn" data-id="' + m.id + '">Follow</button>';
+      el.innerHTML = `
+        <div class="flex items-center gap-3">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">
+            ${getInitials(m.full_name || 'User')}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(m.full_name || 'User')}</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(m.headline || '')}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          ${statusBadge}
+        </div>
+      `;
+      container.appendChild(el);
+    });
+
+    document.querySelectorAll('.follow-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = parseInt(btn.dataset.id);
+        followMember(targetId);
+      });
+    });
+  }
+
+  function selectMember(m) {
+    closeMemberDirectory();
+    if (m.status === 'accepted') {
+      openConversation({
+        partner_id: m.user_id,
+        partner_name: m.full_name,
+        partner_avatar: m.avatar_url,
+        last_message_text: '',
+        unread_count: 0
+      });
+    } else {
+      Hireco.showToast('Connect first', 'Follow this member and wait for them to accept before messaging.', 'info');
+    }
+  }
+
+  async function followMember(targetId) {
+    try {
+      const res = await fetch(`/api/network/follow/${targetId}`, { method: 'POST' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.status === 'accepted') {
+        Hireco.showToast('Connected!', 'You can now message this member.', 'success');
+        loadMembers();
+        loadConversations();
+      } else {
+        Hireco.showToast('Follow sent', 'Waiting for them to accept before you can message.', 'info');
+        loadMembers();
+      }
+    } catch (e) {
+      console.error('Follow failed:', e);
+    }
+  }
+
+  document.getElementById('directory-search').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    const filtered = members.filter(m =>
+      (m.full_name || '').toLowerCase().includes(q) ||
+      (m.headline || '').toLowerCase().includes(q) ||
+      (m.skills || '').toLowerCase().includes(q)
+    );
+    renderMembers(filtered);
+  });
+
+  function openMemberDirectory() {
+    document.getElementById('member-directory-modal').classList.remove('hidden');
+    loadMembers();
+  }
+
+  function closeMemberDirectory() {
+    document.getElementById('member-directory-modal').classList.add('hidden');
+  }
+
+  function getInitials(name) {
+    return name?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) || '?';
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  // Initialize
+  document.addEventListener('DOMContentLoaded', () => {
+    const storedUser = JSON.parse(localStorage.getItem('hireco_user') || 'null');
+    if (!storedUser || storedUser.is_guest) {
+      showGuestView();
+    } else {
+      showAppView();
+      connectWebSocket();
+    }
+  });
+</script>
+
+{% endblock %}

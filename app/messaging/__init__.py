@@ -12,24 +12,20 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
 
-from fastapi import APIRouter, HTTPException, Depends, Header, Query, Request, status
+from fastapi import APIRouter, HTTPException, Depends, Header, Query, Request, status, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
-try:
-    from jose import JWTError, jwt
-    from app.auth import SECRET_KEY, ALGORITHM, get_user_by_email
-except ImportError:
-    SECRET_KEY = "hireco-secure-default-jwt-secret-key-39f82d1b7e4a90c582"
-    ALGORITHM = "HS256"
+from jose import JWTError, jwt
+from app.auth import SECRET_KEY, ALGORITHM, get_user_by_email
+from .ws_manager import ws_manager, utcnow_iso
+from .redis_pubsub import redis_pubsub
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["network-messaging"])
 
-_DB_PATH = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-    "hireco.db",
-)
+# Use the same database path as the main app
+from app.db import DB_PATH as _DB_PATH
 
 
 @contextmanager
@@ -739,3 +735,196 @@ def send_direct_message(
             "job_id_attachment": attachment,
             "created_at": now,
         }
+
+
+# ---------------------------------------------------------------------------
+# Advanced WebSocket Endpoint (Real-time Messaging)
+# ---------------------------------------------------------------------------
+
+@router.websocket("/ws/messages")
+async def websocket_messages(
+    websocket: WebSocket,
+    token: Optional[str] = Query(None, description="JWT access token for authentication"),
+    user_name: str = Query("User", description="Display name for presence"),
+):
+    """
+    Advanced WebSocket endpoint for real-time 1-on-1 messaging.
+
+    Authentication: Client must provide a valid JWT access token via the `token`
+    query parameter. The token is verified using the app's SECRET_KEY.
+
+    Protocol (JSON messages):
+      Client -> Server:
+        { "type": "subscribe", "conversation_id": "dm_1_2" }
+        { "type": "unsubscribe", "conversation_id": "dm_1_2" }
+        { "type": "typing", "conversation_id": "dm_1_2", "target_id": 2 }
+        { "type": "read", "conversation_id": "dm_1_2", "message_ids": ["msg-uuid"] }
+        { "type": "ping" }
+        { "type": "new_message", "to": 2, "content": "Hello", "conversation_id": "dm_1_2" }
+
+      Server -> Client:
+        { "type": "new_message", "from": 1, "from_name": "...", "to": 2, "content": "...", "conversation_id": "...", "at": "..." }
+        { "type": "typing", "from": 1, "from_name": "...", "conversation_id": "..." }
+        { "type": "read_receipt", "user_id": 1, "message_ids": ["..."], "at": "..." }
+        { "type": "presence", "user_id": 1, "status": "online|offline", "at": "..." }
+        { "type": "pong", "at": "..." }
+        { "type": "error", "message": "..." }
+    """
+    # --- Authentication ---
+    if not token:
+        await websocket.close(code=4001, reason="Authentication required: token is missing")
+        return
+
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload.get("sub", "0"))
+        if user_id <= 0:
+            raise ValueError("Invalid user ID in token")
+    except (JWTError, ValueError) as exc:
+        logger.warning(f"[WS] Authentication failed: {exc}")
+        await websocket.close(code=4001, reason="Invalid or expired token")
+        return
+
+    # Resolve user name from database if possible
+    resolved_name = user_name
+    try:
+        conn = sqlite3.connect(_DB_PATH)
+        conn.row_factory = sqlite3.Row
+        row = conn.execute("SELECT full_name FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row:
+            resolved_name = row["full_name"] or user_name
+    except Exception:
+        pass
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+    await ws_manager.connect(websocket, user_id, resolved_name)
+
+    # Subscribe to user's own presence channel
+    await ws_manager.subscribe_conversation(user_id, f"presence_{user_id}")
+
+    # Broadcast presence online to own presence channel (clients subscribed to this user)
+    presence_online = {
+        "type": "presence",
+        "user_id": user_id,
+        "status": "online",
+        "at": utcnow_iso(),
+    }
+    await ws_manager.broadcast_to_conversation(
+        f"presence_{user_id}", presence_online, via_redis=True
+    )
+
+    try:
+        while True:
+            raw = await websocket.receive_json()
+            msg_type = raw.get("type")
+
+            if msg_type == "subscribe":
+                conv_id = raw.get("conversation_id")
+                if conv_id:
+                    await ws_manager.subscribe_conversation(user_id, conv_id)
+                    await websocket.send_json(
+                        {"type": "subscribed", "conversation_id": conv_id, "at": utcnow_iso()}
+                    )
+                    # Broadcast presence to the new conversation
+                    await ws_manager.broadcast_to_conversation(
+                        conv_id, presence_online, exclude_user=user_id, via_redis=True
+                    )
+
+            elif msg_type == "unsubscribe":
+                conv_id = raw.get("conversation_id")
+                if conv_id:
+                    await ws_manager.unsubscribe_conversation(user_id, conv_id)
+                    await websocket.send_json(
+                        {"type": "unsubscribed", "conversation_id": conv_id, "at": utcnow_iso()}
+                    )
+
+            elif msg_type == "typing":
+                conv_id = raw.get("conversation_id")
+                target_id = raw.get("target_id")
+                if conv_id and target_id is not None:
+                    typing_event = {
+                        "type": "typing",
+                        "from": user_id,
+                        "from_name": resolved_name,
+                        "conversation_id": conv_id,
+                        "at": utcnow_iso(),
+                    }
+                    # Send to the target user (if online) via their connection
+                    await ws_manager.send_personal_message(target_id, typing_event)
+                    # Also fan out via Redis for multi-instance
+                    await redis_pubsub.publish(
+                        f"ws:typing:{conv_id}", typing_event
+                    )
+
+            elif msg_type == "read":
+                conv_id = raw.get("conversation_id")
+                message_ids = raw.get("message_ids", [])
+                if conv_id:
+                    read_event = {
+                        "type": "read_receipt",
+                        "user_id": user_id,
+                        "message_ids": message_ids,
+                        "at": utcnow_iso(),
+                    }
+                    await ws_manager.broadcast_to_conversation(
+                        conv_id, read_event, exclude_user=user_id, via_redis=True
+                    )
+
+            elif msg_type == "new_message":
+                # New messages should primarily go through the REST /api/messages/send
+                # endpoint for persistence, but we also broadcast via WebSocket
+                # for instant delivery to online recipients.
+                to_user = raw.get("to")
+                content = raw.get("content", "")
+                conv_id = raw.get("conversation_id")
+                if to_user is not None and content and conv_id:
+                    msg_event = {
+                        "type": "new_message",
+                        "from": user_id,
+                        "from_name": resolved_name,
+                        "to": to_user,
+                        "content": content,
+                        "conversation_id": conv_id,
+                        "at": utcnow_iso(),
+                    }
+                    await ws_manager.send_personal_message(to_user, msg_event)
+                    await ws_manager.broadcast_to_conversation(
+                        conv_id, msg_event, exclude_user=user_id, via_redis=True
+                    )
+
+            elif msg_type == "ping":
+                await websocket.send_json({"type": "pong", "at": utcnow_iso()})
+
+            else:
+                await websocket.send_json(
+                    {"type": "error", "message": f"Unknown message type: {msg_type}"}
+                )
+
+    except WebSocketDisconnect:
+        await ws_manager.disconnect(user_id)
+        presence_offline = {
+            "type": "presence",
+            "user_id": user_id,
+            "status": "offline",
+            "at": utcnow_iso(),
+        }
+        # Broadcast offline to own presence channel
+        await ws_manager.broadcast_to_conversation(
+            f"presence_{user_id}", presence_offline, via_redis=True
+        )
+        # Broadcast offline to all conversations the user was subscribed to
+        conn_info = ws_manager.active_connections.get(user_id)
+        if conn_info:
+            for conv_id in list(conn_info.subscribed_conversations):
+                if conv_id != f"presence_{user_id}":
+                    await ws_manager.broadcast_to_conversation(
+                        conv_id, presence_offline, exclude_user=user_id, via_redis=True
+                    )
+    except Exception as exc:
+        logger.error(f"[WS] Error for user {user_id}: {exc}")
+        await ws_manager.disconnect(user_id)
+

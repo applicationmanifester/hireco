@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}HirecoBot & Open Indexing Standard – Hireco{% endblock %}
+
+{% block description %}Information about HirecoBot, our ethical web crawler, robots.txt compliance, Schema.org JobPosting indexing, and referral attribution.{% endblock %}
+
+{% block content %}
+<section class="hero py-12 bg-slate-900 text-white">
+  <div class="container text-center max-w-3xl mx-auto">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/20 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-4 border border-blue-500/30">
+      <i class="fa-solid fa-robot"></i> Open Web Standards
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">
+      HirecoBot & Open Indexing
+    </h1>
+    <p class="text-slate-300 text-base sm:text-lg leading-relaxed">
+      HirecoBot is an ethical search indexing crawler modeled directly on Googlebot and Google for Jobs. We index public job openings to deliver qualified candidate traffic directly to employers.
+    </p>
+  </div>
+</section>
+
+<main class="section py-12 bg-slate-50 dark:bg-slate-950">
+  <div class="container max-w-4xl mx-auto space-y-10">
+
+    <!-- Value Exchange Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-950/70 text-blue-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">100% Direct Referrals</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          Hireco never traps candidates. Every application button redirects to your career site with <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">utm_source=hireco</code> for transparent tracking in Google Analytics.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Strict robots.txt Respect</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          HirecoBot strictly obeys your <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">robots.txt</code> instructions and honors <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">Crawl-delay</code> directives without overloading servers.
+        </p>
+      </div>
+
+      <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+        <div class="w-12 h-12 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-600 flex items-center justify-center text-xl mb-4">
+          <i class="fa-solid fa-code"></i>
+        </div>
+        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Schema.org Native</h3>
+        <p class="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
+          We extract structured <code class="text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">JobPosting</code> JSON-LD markup, preserving salaries, qualifications, and work mode without scraping raw HTML.
+        </p>
+      </div>
+    </div>
+
+    <!-- Webmaster Verification Details -->
+    <div class="p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-6">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-id-badge text-blue-600"></i> Crawler Identification & Verification
+      </h2>
+      <p class="text-slate-600 dark:text-slate-400 text-sm">
+        HirecoBot identifies itself transparently on every HTTP request via the standard User-Agent header:
+      </p>
+      <div class="p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-sm overflow-x-auto">
+        User-Agent: HirecoBot/1.0 (+http://hireco.in/bot; indexing@hireco.in)
+      </div>
+
+      <h3 class="text-base font-bold text-slate-900 dark:text-white pt-2">How to configure in robots.txt</h3>
+      <p class="text-slate-600 dark:text-slate-400 text-sm">
+        To allow HirecoBot to index your openings with a 2-second polite crawl delay:
+      </p>
+      <div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200">
+        User-agent: HirecoBot<br>
+        Allow: /careers/<br>
+        Allow: /jobs/<br>
+        Crawl-delay: 2
+      </div>
+    </div>
+
+    <!-- Submit Feed / Sitemap Form -->
+    <div class="p-8 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-slate-900 dark:to-slate-800 border border-blue-200 dark:border-slate-700 shadow-xs space-y-4">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+        <i class="fa-solid fa-paper-plane text-blue-600"></i> Submit Your Career Sitemap or XML Feed
+      </h2>
+      <p class="text-slate-600 dark:text-slate-300 text-sm">
+        Employers and ATS administrators can submit their careers sitemap URL for automated indexing.
+      </p>
+
+      <form id="feed-submit-form" class="space-y-4 max-w-xl">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Career Sitemap or Feed URL</label>
+          <input type="url" id="feed-url" required placeholder="https://yourcompany.com/sitemap-jobs.xml" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase mb-1">Company Name</label>
+          <input type="text" id="feed-company" placeholder="Acme Technologies" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <button type="submit" id="btn-submit-feed" class="btn btn-primary px-6 py-2.5 text-sm font-semibold flex items-center gap-2">
+          <i class="fa-solid fa-magnifying-glass"></i> Submit for Indexing
+        </button>
+        <div id="feed-status" class="hidden text-sm font-medium mt-2"></div>
+      </form>
+    </div>
+
+  </div>
+</main>
+
+<script>
+document.getElementById('feed-submit-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const url = document.getElementById('feed-url').value;
+  const company = document.getElementById('feed-company').value;
+  const statusEl = document.getElementById('feed-status');
+  const btn = document.getElementById('btn-submit-feed');
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Submitting...';
+  statusEl.className = 'text-sm font-medium mt-2 text-slate-500';
+  statusEl.textContent = 'Submitting feed to Hireco Open Indexing engine...';
+  statusEl.classList.remove('hidden');
+
+  try {
+    const res = await fetch('/api/v1/indexing/feeds/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ feed_url: url, company: company })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      statusEl.className = 'text-sm font-medium mt-2 text-emerald-600 dark:text-emerald-400';
+      statusEl.textContent = '✓ ' + (data.message || 'Feed submitted successfully! HirecoBot will index your postings.');
+    } else {
+      statusEl.className = 'text-sm font-medium mt-2 text-rose-600';
+      statusEl.textContent = 'Error: ' + (data.detail || 'Could not submit feed.');
+    }
+  } catch (err) {
+    statusEl.className = 'text-sm font-medium mt-2 text-rose-600';
+    statusEl.textContent = 'Network error while contacting indexing service.';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Submit for Indexing';
+  }
+});
+</script>
+{% endblock %}

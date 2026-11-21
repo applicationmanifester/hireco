@@ -17,27 +17,117 @@ SCRAPERS = {
     "linkedin": LinkedInScraper,
     "naukri": NaukriScraper,
     "companies": CompanySitesScraper,
-    **BOARD_SCRAPERS,  # remoteok, remotive, arbeitnow, jobicy, weworkremotely, hackernews
+    **BOARD_SCRAPERS,  # remoteok, remotive, arbeitnow, jobicy, weworkremotely,
+                       # hackernews, himalayas, pythonorg, landingjobs, eurojobs
     "workingnomads": WorkingNomadsScraper,
     "skipthedrive": SkipTheDriveScraper,
     "jobspresso": JobspressoScraper,
     "ats": ATSScraper,
 }
-JOB_TYPES = ["full-time", "part-time", "contract", "internship"]
-WORK_MODES = ["remote", "onsite", "hybrid"]
+
+# ---------------------------------------------------------------------------
+# Broad UI categories (used by filters, UI pills, category pages)
+# These map 1:1 to the aggregator's historic CATEGORIES list.
+# ---------------------------------------------------------------------------
 CATEGORIES = [
     "engineering", "design", "data", "marketing", "sales",
     "hr", "operations", "customer support",
     "product", "finance", "healthcare", "legal", "education",
-    "logistics", "manufacturing", "consulting", "other"
+    "logistics", "manufacturing", "consulting", "other",
 ]
+
+# Granular sub-categories used by the categorizer (app/categorizer.py).
+# Each broad category maps to one or more granular sub-categories.
+CATEGORY_SUBCATEGORIES = {
+    "engineering": [
+        "software-development", "frontend", "backend", "fullstack",
+        "mobile", "devops-cloud", "qa-testing",
+    ],
+    "data": ["data-science", "data-analytics", "machine-learning"],
+    "product": ["product-management"],
+    "design": ["design-ux"],
+    "marketing": ["marketing"],
+    "sales": ["sales-bd"],
+    "finance": ["finance-accounting"],
+    "hr": ["hr-recruitment"],
+    "operations": ["operations"],
+    "customer support": ["customer-support"],
+    "healthcare": ["healthcare"],
+    "legal": ["legal"],
+    "education": ["education"],
+    "logistics": ["logistics"],
+    "manufacturing": ["manufacturing"],
+    "consulting": ["consulting"],
+    "other": ["other"],
+}
+
+# Reverse: granular -> broad
+_CATEGORY_GRANULAR_TO_BROAD: dict = {}
+for _broad, _subs in CATEGORY_SUBCATEGORIES.items():
+    for _sub in _subs:
+        _CATEGORY_GRANULAR_TO_BROAD[_sub] = _broad
+
+
+def broad_category(granular: str) -> str:
+    """Map a granular categorizer category to a broad aggregator category."""
+    return _CATEGORY_GRANULAR_TO_BROAD.get(granular, "other")
+
+
+def granular_categories_for(broad: str) -> List[str]:
+    """Return all granular sub-categories under a broad category."""
+    return list(CATEGORY_SUBCATEGORIES.get(broad, ["other"]))
+
+
+JOB_TYPES = ["full-time", "part-time", "contract", "internship"]
+WORK_MODES = ["remote", "onsite", "hybrid"]
+SENIORITY_LEVELS = ["intern", "entry", "junior", "mid", "senior",
+                    "lead", "staff", "principal", "director", "vp", "head"]
+SENIORITY_LABELS = {
+    "intern": "Internship",
+    "entry": "Entry Level",
+    "junior": "Junior",
+    "mid": "Mid Level",
+    "senior": "Senior",
+    "lead": "Lead",
+    "staff": "Staff",
+    "principal": "Principal",
+    "director": "Director",
+    "vp": "Vice President",
+    "head": "Head of",
+}
+
 LOCATIONS_SUGGESTIONS = [
     "India", "Remote", "United States", "United Kingdom", "Canada",
-    "Germany", "Australia", "Singapore", "Bangalore"
+    "Germany", "Australia", "Singapore", "Bangalore", "Hyderabad",
+    "Pune", "Mumbai", "Chennai", "Gurgaon", "Noida", "Chennai",
+    "Europe", "Asia-Pacific",
 ]
 
+SOURCE_LABELS = {
+    "indeed": "Indeed",
+    "linkedin": "LinkedIn",
+    "naukri": "Naukri",
+    "employer": "Direct Posting",
+    "companies": "Company Career Sites",
+    "ats": "Greenhouse / Lever / Ashby ATS",
+    "remoteok": "RemoteOK",
+    "remotive": "Remotive",
+    "arbeitnow": "Arbeitnow",
+    "jobicy": "Jobicy",
+    "weworkremotely": "We Work Remotely",
+    "hackernews": "HN Who Is Hiring",
+    "himalayas": "Himalayas",
+    "pythonorg": "Python.org Jobs",
+    "landingjobs": "Landing.jobs",
+    "eurojobs": "EuroJobs",
+    "workingnomads": "Working Nomads",
+    "skipthedrive": "SkipTheDrive",
+    "jobspresso": "Jobspresso",
+    "demo": "Demo",
+}
 
-def run_all(query="", location="", job_type="", work_mode="", category="", limit=20, sources=None, page=1, per_page=20):
+
+def run_all(query="", location="", job_type="", work_mode="", category="", limit=500, sources=None, page=1, per_page=20):
     """Run all scrapers and return (jobs_list, total_count)."""
     all_jobs = []
 

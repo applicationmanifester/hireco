@@ -47,7 +47,7 @@ class LinkedInScraper(BaseScraper):
                      or soup.select(".job-card-container")
                      or soup.find_all("li", class_=re.compile(r"job|card|result")))
             
-            for card in cards[:limit]:
+            for card in cards:
                 try:
                     # Multiple title selectors
                     title_el = (card.select_one(".base-search-card__title")

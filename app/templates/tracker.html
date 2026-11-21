@@ -1,186 +1,118 @@
 {% extends "base.html" %}
 
 {% block title %}Application Tracker – Hireco{% endblock %}
-{% block description %}Track your job applications on Hireco. Manage every role you've applied to in one place.{% endblock %}
+{% block description %}Track your job applications on a visual board. Move roles from Applied to Offer as your search progresses.{% endblock %}
 
 {% block content %}
 <section class="section">
-  <div class="container max-w-3xl">
+  <div class="container">
+
     <!-- Header -->
-    <div class="mb-8">
-      <h1 class="section-title flex items-center gap-3">
-        <i class="fa-solid fa-clipboard-check" style="color: var(--color-primary);" aria-hidden="true"></i>
-        Application Tracker
-      </h1>
-      <p class="section-subtitle">Every role you tracked, in one place. Update statuses as things move.</p>
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+      <div>
+        <h1 class="section-title flex items-center gap-3">
+          <i class="fa-solid fa-clipboard-check" style="color: var(--color-primary);" aria-hidden="true"></i>
+          Application Tracker
+        </h1>
+        <p class="section-subtitle">Drag a card between columns — or use its status menu — to follow every application.</p>
+      </div>
+      <a href="/resume-matches" class="btn btn-primary shrink-0">
+        <i class="fa-solid fa-wand-magic-sparkles mr-2" aria-hidden="true"></i> Match My Resume
+      </a>
     </div>
 
     {% set status_meta = {
-      'all':       {'label': 'All',       'icon': 'fa-list',        'cls': 'badge-outline'},
-      'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'cls': 'badge-primary'},
-      'interview': {'label': 'Interview', 'icon': 'fa-comments',    'cls': 'badge-warning'},
-      'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'cls': 'badge-success'},
-      'rejected':  {'label': 'Rejected',  'icon': 'fa-xmark',       'cls': 'badge-danger'},
-      'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'cls': 'badge-neutral'},
+      'applied':   {'label': 'Applied',   'icon': 'fa-paper-plane', 'color': '#3b82f6'},
+      'interview': {'label': 'Interview', 'icon': 'fa-comments',    'color': '#f59e0b'},
+      'offer':     {'label': 'Offer',     'icon': 'fa-handshake',   'color': '#10b981'},
+      'rejected':  {'label': 'Closed',    'icon': 'fa-xmark',       'color': '#f43f5e'},
+      'withdrawn': {'label': 'Withdrawn', 'icon': 'fa-rotate-left', 'color': '#94a3b8'},
     } %}
 
-    <!-- Status Tabs -->
-    <div class="tabs" role="tablist" aria-label="Application status filters">
-      <button role="tab" aria-selected="{{ not active_status }}" class="tab {{ 'active' if not active_status else '' }}" data-status="all">
-        <i class="fa-solid {{ status_meta['all']['icon'] }}" aria-hidden="true"></i> {{ status_meta['all']['label'] }}
-        <span class="tab-count">{{ counts.values() | sum }}</span>
-      </button>
-      {% for s in statuses %}
-      <button role="tab" aria-selected="{{ active_status == s }}" class="tab {{ 'active' if active_status == s else '' }}" data-status="{{ s }}">
-        <i class="fa-solid {{ status_meta[s]['icon'] }}" aria-hidden="true"></i> {{ status_meta[s]['label'] }}
-        <span class="tab-count">{{ counts.get(s, 0) }}</span>
-      </button>
-      {% endfor %}
+    {% set total = jobs|length %}
+    {% set active = (counts.get('applied', 0) + counts.get('interview', 0) + counts.get('offer', 0)) %}
+
+    <!-- Progress summary -->
+    {% if total %}
+    <div class="card p-5 mb-6">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white text-lg" style="background: linear-gradient(135deg, var(--color-primary), #22d3ee);">
+            <i class="fa-solid fa-chart-simple" aria-hidden="true"></i>
+          </div>
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider" style="color: var(--color-text-tertiary);">Pipeline health</p>
+            <p class="font-bold text-lg" style="color: var(--color-text-primary);">{{ active }} active · {{ total }} total applications</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap text-xs font-semibold">
+          {% for s in statuses %}
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full" style="background: rgba(148,163,184,.12); color: var(--color-text-secondary);">
+            <span class="w-2 h-2 rounded-full" style="background: {{ status_meta[s]['color'] }};"></span>
+            {{ status_meta[s]['label'] }} {{ counts.get(s, 0) }}
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="w-full h-2 rounded-full overflow-hidden mt-4" style="background: rgba(148,163,184,.18);">
+        <div class="h-full rounded-full" style="width: {{ (active / total * 100)|round|int }}%; background: linear-gradient(90deg, var(--color-primary), #22d3ee);"></div>
+      </div>
     </div>
+    {% endif %}
 
-    <!-- Tracked List -->
-    <div id="tracked-list" class="space-y-3" role="list" aria-label="Tracked applications">
-      {% if jobs %}
-      {% for job in jobs %}
-      <article class="tracked-card card" role="listitem" data-id="{{ job.id }}" data-status="{{ job.status }}">
-        <div class="card-body p-4">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div class="flex-1 min-w-0">
-              <a href="{{ job.url }}" target="_blank" rel="noopener" class="font-semibold text-truncate block" style="color: var(--color-text-primary);" aria-label="{{ job.title }} at {{ job.company or 'Unknown company' }} - opens in new tab">{{ job.title }}</a>
-              <p class="text-sm" style="color: var(--color-text-secondary);">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
-              <p class="text-xs" style="color: var(--color-text-tertiary); margin-top: var(--space-1);">Tracked {{ job.created_at | replace('T', ' ') | slice(0, 16) }}{% if job.source %} · via {{ job.source }}{% endif %}</p>
-              {% if job.note %}<p class="text-xs italic" style="color: var(--color-text-secondary); margin-top: var(--space-1);">&ldquo;{{ job.note }}&rdquo;</p>{% endif %}
+    <!-- Kanban board -->
+    {% if total %}
+    <div id="kanban-board" class="kanban-board" role="list" aria-label="Application pipeline">
+      {% for s in statuses %}
+      <section class="kanban-column" data-status="{{ s }}" role="listitem" aria-label="{{ status_meta[s]['label'] }} applications">
+        <header class="kanban-column-header">
+          <span class="dot" style="background: {{ status_meta[s]['color'] }};"></span>
+          <h3>{{ status_meta[s]['label'] }}</h3>
+          <span class="count">{{ counts.get(s, 0) }}</span>
+        </header>
+        <div class="kanban-cards">
+          {% set column_jobs = jobs|selectattr('status', 'equalto', s)|list %}
+          {% if column_jobs %}
+          {% for job in column_jobs %}
+          <article class="kanban-card" role="listitem" data-id="{{ job.id }}" data-status="{{ s }}">
+            <h4><a href="{{ job.url or '#' }}" target="_blank" rel="noopener">{{ job.title }}</a></h4>
+            <p class="co">{{ job.company or 'Unknown company' }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+            <div class="meta">
+              <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ (job.created_at | replace('T', ' '))[:10] }}</span>
+              {% if job.source %}<span>· via {{ job.source }}</span>{% endif %}
             </div>
-
-            <div class="flex items-center gap-3 flex-shrink-0">
-              <select class="status-select form-select" data-id="{{ job.id }}" aria-label="Application status for {{ job.title }}">
-                {% for s in statuses %}
-                <option value="{{ s }}" {{ 'selected' if job.status == s }}>{{ status_meta[s]['label'] }}</option>
+            {% if job.note %}<p class="co mt-2 italic">&ldquo;{{ job.note }}&rdquo;</p>{% endif %}
+            <div class="card-actions">
+              <select class="status-select form-select" data-id="{{ job.id }}" aria-label="Status for {{ job.title }}">
+                {% for opt in statuses %}
+                <option value="{{ opt }}" {{ 'selected' if job.status == opt }}>{{ status_meta[opt]['label'] }}</option>
                 {% endfor %}
               </select>
-
-              <button class="btn btn-ghost btn-sm btn-icon remove-btn" data-id="{{ job.id }}" aria-label="Remove {{ job.title }} from tracker" title="Remove from tracker">
+              <button class="btn btn-ghost btn-sm btn-icon remove-btn" data-id="{{ job.id }}" aria-label="Remove {{ job.title }}" title="Remove from tracker">
                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
               </button>
             </div>
-          </div>
+          </article>
+          {% endfor %}
+          {% else %}
+          <div class="kanban-empty"><i class="fa-solid fa-inbox" aria-hidden="true"></i><span>Drop a role here</span></div>
+          {% endif %}
         </div>
-      </article>
+      </section>
       {% endfor %}
-      {% else %}
-      <!-- Empty State -->
-      <div class="empty-state" role="status">
-        <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
-        <h3 class="empty-state-title">Nothing tracked yet</h3>
-        <p class="empty-state-message">Hit &ldquo;Track&rdquo; on any job to follow its progress here.</p>
-        <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
-      </div>
-      {% endif %}
     </div>
+    {% else %}
+    <div class="empty-state" role="status">
+      <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
+      <h3 class="empty-state-title">Nothing tracked yet</h3>
+      <p class="empty-state-message">Hit &ldquo;Track&rdquo; on any job to follow its progress here — or let your resume do the searching.</p>
+      <div class="flex items-center justify-center gap-3 mt-5 flex-wrap">
+        <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
+        <a href="/resume-matches" class="btn btn-secondary"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Match My Resume</a>
+      </div>
+    </div>
+    {% endif %}
+
   </div>
 </section>
-{% endblock %}
-
-{% block extra_scripts %}
-<script>
-  // Application Tracker Page Functionality
-  (function() {
-    'use strict';
-
-    const trackedList = document.getElementById('tracked-list');
-    const tabs = document.querySelectorAll('.tab[data-status]');
-
-    // Tab filtering
-    tabs.forEach(tab => {
-      tab.addEventListener('click', () => {
-        tabs.forEach(t => t.classList.remove('active'));
-        tab.classList.add('active');
-        const filter = tab.dataset.status;
-        const cards = trackedList?.querySelectorAll('.tracked-card');
-        cards?.forEach(card => {
-          if (filter === 'all' || card.dataset.status === filter) {
-            card.style.display = '';
-          } else {
-            card.style.display = 'none';
-          }
-        });
-      });
-    });
-
-    // Status change
-    trackedList?.addEventListener('change', async (e) => {
-      const select = e.target.closest('.status-select');
-      if (!select) return;
-
-      const jobId = select.dataset.id;
-      const newStatus = select.value;
-
-      try {
-        const res = await fetch('/api/update-tracker-status', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: jobId, status: newStatus })
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          const card = select.closest('.tracked-card');
-          if (card) card.dataset.status = newStatus;
-          Hireco.showToast('Updated', `Status changed to ${newStatus}`, 'success');
-        } else if (data.error === 'unauthorized') {
-          Hireco.showToast('Sign In Required', 'Please sign in to track applications', 'warning');
-          setTimeout(() => window.location.href = '/login', 1500);
-        } else {
-          Hireco.showToast('Error', data.message || 'Failed to update status', 'error');
-          select.value = select.querySelector('option[selected]')?.value || '';
-        }
-      } catch (err) {
-        Hireco.showToast('Error', 'Failed to update status', 'error');
-      }
-    });
-
-    // Remove from tracker
-    trackedList?.addEventListener('click', async (e) => {
-      const removeBtn = e.target.closest('.remove-btn');
-      if (!removeBtn) return;
-
-      const jobId = removeBtn.dataset.id;
-      const card = removeBtn.closest('.tracked-card');
-
-      if (!confirm('Remove this application from your tracker?')) return;
-
-      try {
-        const res = await fetch('/api/remove-from-tracker', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: jobId })
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          card?.remove();
-          Hireco.showToast('Removed', 'Application removed from tracker', 'success');
-          
-          // Check if list is now empty
-          const remaining = trackedList?.querySelectorAll('.tracked-card:not([style*="display: none"])');
-          if (!remaining || remaining.length === 0) {
-            trackedList.innerHTML = `
-              <div class="empty-state" role="status">
-                <div class="empty-state-icon" aria-hidden="true"><i class="fa-solid fa-clipboard-check"></i></div>
-                <h3 class="empty-state-title">Nothing tracked yet</h3>
-                <p class="empty-state-message">Hit &ldquo;Track&rdquo; on any job to follow its progress here.</p>
-                <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Browse Jobs</a>
-              </div>
-            `;
-          }
-        } else if (data.error === 'unauthorized') {
-          Hireco.showToast('Sign In Required', 'Please sign in to manage tracker', 'warning');
-          setTimeout(() => window.location.href = '/login', 1500);
-        }
-      } catch (err) {
-        Hireco.showToast('Error', 'Failed to remove application', 'error');
-      }
-    });
-  })();
-</script>
 {% endblock %}

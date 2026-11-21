@@ -1,5 +1,5 @@
 {# Job Card Partial Template - Enhanced with rich interactions #}
-{% set job_uid = job.uid or job.id or loop.index0 %}
+{% set job_uid = job.uid or job.id or (card_index|default(0)) %}
 {% set is_verified = job.verified or false %}
 {% set is_promoted = job.promoted or false %}
 {% set is_saved = job.is_saved or false %}
@@ -10,7 +10,9 @@
 {% set salary_max = job.salary_max|default(0) %}
 {% set experience_min = job.experience_min|default(0) %}
 {% set experience_max = job.experience_max|default(0) %}
-{% set skills = job.skills|default([]) %}
+{# skills may be a comma-separated string from the scrapers or a list from the DB #}
+{% set raw_skills = job.skills|default([]) %}
+{% set skills = (raw_skills.split(',') | map('trim') | select('ne', '') | list) if raw_skills is string else (raw_skills or []) %}
 {% set description = job.description|default('') %}
 {% set company_logo = job.company_logo|default('') %}
 {% set company_size = job.company_size|default('') %}
@@ -39,7 +41,7 @@
          data-application-count="{{ application_count }}" 
          data-response-rate="{{ response_rate }}" 
          data-skills="{{ skills|join(',') }}" 
-         style="animation-delay: {{ loop.index0 * 30 }}ms">
+         style="animation-delay: {{ (card_index|default(0)) * 30 }}ms">
   <!-- Promoted badge overlay -->
   {% if is_promoted %}
   <div class="job-card-promoted" aria-label="Promoted job">
@@ -243,4 +245,28 @@
       </div>
     </div>
   </div>
+
+  {# Google for Jobs & Schema.org Structured Data #}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org/",
+    "@type": "JobPosting",
+    "title": {{ job.title|tojson }},
+    "description": {{ (job.description|default(job.title)|striptags)[:1500]|tojson }},
+    "datePosted": {{ (job.posted_date|default('2026-11-20'))|tojson }},
+    "employmentType": {{ (job.job_type|default('FULL_TIME'))|upper|replace('-', '_')|tojson }},
+    "hiringOrganization": {
+      "@type": "Organization",
+      "name": {{ job.company|default('Hireco Partner')|tojson }}
+    },
+    "jobLocation": {
+      "@type": "Place",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": {{ job.location|default('Remote')|tojson }}
+      }
+    },
+    "url": {{ job.url|default('')|tojson }}
+  }
+  </script>
 </article>

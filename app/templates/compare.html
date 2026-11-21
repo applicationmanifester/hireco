@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Compare Jobs – Hireco{% endblock %}
+{% block description %}Compare up to three job side by side on pay, location, work mode and skills.{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
+      <div>
+        <h1 class="section-title flex items-center gap-3">
+          <i class="fa-solid fa-scale-balanced" style="color: var(--color-primary);" aria-hidden="true"></i>
+          Compare Jobs
+        </h1>
+        <p class="section-subtitle">A clear side-by-side view of the roles you shortlisted.</p>
+      </div>
+      <button type="button" id="clear-compare-page" class="btn btn-secondary"><i class="fa-solid fa-trash-can mr-2" aria-hidden="true"></i> Clear selection</button>
+    </div>
+    <div id="compare-content"></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function () {
+  'use strict';
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let jobs = [];
+  try { jobs = JSON.parse(sessionStorage.getItem('hireco_compare_jobs') || '[]'); } catch (_) {}
+
+  const box = document.getElementById('compare-content');
+  document.getElementById('clear-compare-page')?.addEventListener('click', () => {
+    sessionStorage.removeItem('hireco_compare_jobs');
+    window.location.reload();
+  });
+
+  if (!jobs.length) {
+    box.innerHTML = `<div class="empty-state" role="status">
+      <div class="empty-state-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+      <h3 class="empty-state-title">Nothing to compare yet</h3>
+      <p class="empty-state-message">Add up to 3 jobs using the compare button on a job card, then come back here.</p>
+      <a href="/" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass mr-2"></i> Browse Jobs</a>
+    </div>`;
+    return;
+  }
+
+  const rows = [
+    ['Company', j => esc(j.company || '—')],
+    ['Location', j => esc(j.location || '—')],
+    ['Work mode', j => esc(j.work_mode || j.mode || j.wm || '—')],
+    ['Job type', j => esc(j.job_type || j.type || '—')],
+    ['Salary', j => `<span class="font-bold text-emerald-600">${esc(j.salary || 'Not disclosed')}</span>`],
+    ['Skills', j => {
+      const sk = Array.isArray(j.skills) ? j.skills : String(j.skills || '').split(',').map(s => s.trim()).filter(Boolean);
+      return sk.length ? `<div class="flex flex-wrap gap-1">${sk.slice(0, 10).map(s => `<span class="badge badge-neutral badge-sm">${esc(s)}</span>`).join('')}</div>` : '—';
+    }],
+    ['Source', j => esc(j.source || 'Hireco')],
+  ];
+
+  box.innerHTML = `<div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="compare-table">
+        <thead><tr><th>Attribute</th>${jobs.map(j => `<th>
+          <div class="cmp-title">${esc(j.title || 'Untitled role')}</div>
+          ${j.url ? `<a href="${esc(j.url)}" target="_blank" rel="noopener" class="text-xs font-semibold" style="color:var(--color-primary)">View posting <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i></a>` : ''}
+        </th>`).join('')}</tr></thead>
+        <tbody>${rows.map(([label, fn]) => `<tr><th>${label}</th>${jobs.map(j => `<td>${fn(j)}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>
+  </div>
+  <p class="text-xs mt-4" style="color: var(--color-text-tertiary);">Comparing ${jobs.length} of 3 shortlisted roles.</p>`;
+})();
+</script>
+{% endblock %}

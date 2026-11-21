@@ -24,6 +24,12 @@ py run.py            # → http://127.0.0.1:8000
   (`/alerts`) with scheduled runs, application tracking (`/tracker`).
 - **Stats** — per-category/mode/type/source counts and average salary on every
   search (`/api/jobs` → `stats`).
+- **Resume match finder** (`/resume-matches`) — upload a resume, then see live
+  roles ranked by fit with a transparent skills-gap breakdown.
+- **Visual tracker** (`/tracker`) — drag applications between pipeline columns
+  (Applied → Interview → Offer → Closed) or use each card's status menu.
+- **Side-by-side compare** (`/compare-jobs`) — shortlist up to three roles and
+  compare pay, location, mode and skills in one table.
 
 ## The ranking algorithm (`app/ranking.py`)
 
@@ -72,6 +78,18 @@ Design notes:
 pip install -r requirements.txt
 py -m pytest tests/ -q        # 24 ranking-engine unit tests
 py run.py                     # dev server on http://127.0.0.1:8000
+```
+
+### Stylesheets
+
+Hireco uses two layers: `app/static/css/style.css` (the design system) and
+`app/static/css/tailwind.css` (layout/spacing utility classes referenced by the
+Jinja templates). After changing utility classes in templates, rebuild the
+Tailwind layer with:
+
+```bash
+npx tailwindcss -c tailwind.config.js -i scripts/tailwind.input.css \
+  -o app/static/css/tailwind.css --minify
 ```
 
 A `Dockerfile` is included; the Jinja template cache is disabled in dev so

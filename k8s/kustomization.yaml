@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: hireco
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - secret-template.yaml
+  - postgres.yaml
+  - redis.yaml
+  - meilisearch.yaml
+  - app-deployment.yaml
+  - celery-worker.yaml
+  - ingress.yaml
+
+images:
+  - name: ghcr.io/yourorg/hireco
+    newName: ghcr.io/yourorg/hireco
+    newTag: latest
+
+commonLabels:
+  app.kubernetes.io/managed-by: kustomize
+  app.kubernetes.io/part-of: hireco
