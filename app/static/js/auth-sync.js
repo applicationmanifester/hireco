@@ -56,15 +56,20 @@
       }
       // Purge Demo Bots, Synthetic Connections & Self-Connections
       const rawConns = localStorage.getItem('hireco_network_connections');
+      const comprehensiveDemoKeys = [
+        'sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma',
+        'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan', 'karthik ramanathan',
+        'aarav', 'sen', 'arjun', 'mehta', 'rohan verma', 'sneha patel', 'vikram joshi',
+        'usr_101', 'usr_102', 'usr_103', 'usr_104', 'usr_105', 'demo_user'
+      ];
       if (rawConns) {
         const conns = JSON.parse(rawConns);
-        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma', 'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan', 'karthik ramanathan'];
         let connsChanged = false;
         Object.keys(conns).forEach(function (k) {
           const lk = String(k).toLowerCase();
           const rec = conns[k];
           const lrName = (rec && rec.name) ? String(rec.name).toLowerCase() : '';
-          const isDemo = demoKeys.some(function (kw) { return lk.includes(kw) || lrName.includes(kw); });
+          const isDemo = comprehensiveDemoKeys.some(function (kw) { return lk.includes(kw) || lrName.includes(kw); });
           const isSelf = lk.includes('bhargav') || lrName.includes('bhargav') || lk.includes('bhargavgk00') || lk.includes('bhargav@') || lrName.includes('bhargavgk00');
           if (isDemo || isSelf) {
             delete conns[k];
@@ -103,19 +108,58 @@
       // Purge Demo Direct Messages
       const rawMsgs = localStorage.getItem('hireco_direct_messages');
       if (rawMsgs) {
-        const msgs = JSON.parse(rawMsgs);
-        const demoKeys = ['sarah', 'jenkins', 'david_chen', 'priya_sharma', 'marcus_vance', 'elena_rostova', 'karthik_ramanathan'];
-        let msgsChanged = false;
-        Object.keys(msgs).forEach(function (convKey) {
-          const lck = convKey.toLowerCase();
-          if (demoKeys.some(function (k) { return lck.includes(k); })) {
-            delete msgs[convKey];
-            msgsChanged = true;
+        try {
+          const msgs = JSON.parse(rawMsgs);
+          let msgsChanged = false;
+          Object.keys(msgs).forEach(function (convKey) {
+            const lck = convKey.toLowerCase();
+            if (comprehensiveDemoKeys.some(function (k) { return lck.includes(k); })) {
+              delete msgs[convKey];
+              msgsChanged = true;
+            }
+          });
+          if (msgsChanged) {
+            localStorage.setItem('hireco_direct_messages', JSON.stringify(msgs));
           }
-        });
-        if (msgsChanged) {
-          localStorage.setItem('hireco_direct_messages', JSON.stringify(msgs));
-        }
+        } catch (_) {}
+      }
+
+      // Purge Demo Direct Conversations (Aarav, Arjun, Priya, usr_101, etc.)
+      const rawConvs = localStorage.getItem('hireco_direct_conversations');
+      if (rawConvs) {
+        try {
+          const convs = JSON.parse(rawConvs);
+          if (Array.isArray(convs)) {
+            const cleanConvs = convs.filter(function (c) {
+              if (!c) return false;
+              const pid = String(c.partner_id || '').toLowerCase();
+              const pname = String(c.partner_name || '').toLowerCase();
+              return !comprehensiveDemoKeys.some(function (k) { return pid.includes(k) || pname.includes(k); });
+            });
+            if (cleanConvs.length !== convs.length) {
+              localStorage.setItem('hireco_direct_conversations', JSON.stringify(cleanConvs));
+            }
+          }
+        } catch (_) {}
+      }
+
+      // Purge Demo Network Members
+      const rawMembers = localStorage.getItem('hireco_network_members');
+      if (rawMembers) {
+        try {
+          const members = JSON.parse(rawMembers);
+          if (Array.isArray(members)) {
+            const cleanMembers = members.filter(function (m) {
+              if (!m) return false;
+              const id = String(m.id || '').toLowerCase();
+              const name = String(m.name || '').toLowerCase();
+              return !comprehensiveDemoKeys.some(function (k) { return id.includes(k) || name.includes(k); });
+            });
+            if (cleanMembers.length !== members.length) {
+              localStorage.setItem('hireco_network_members', JSON.stringify(cleanMembers));
+            }
+          }
+        } catch (_) {}
       }
     } catch (e) {
       console.warn('[Hireco Purge Notice]:', e);

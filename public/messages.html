@@ -324,18 +324,45 @@
     const STORAGE_KEY_MESSAGES = 'hireco_direct_messages';
     const STORAGE_KEY_MEMBERS = 'hireco_network_members';
 
-    let currentUserId = 'demo_user_1';
-    let currentUserName = 'Guest Member';
+    let currentUserId = null;
+    let currentUserName = null;
     let selectedPartnerId = null;
     let selectedPartnerName = null;
     let conversations = [];
-    let allMembers = [
-      { id: 'usr_101', name: 'Aarav Sen', title: 'Senior Talent Acquisition Lead at Razorpay', avatar: 'AS', connected: true },
-      { id: 'usr_102', name: 'Arjun Mehta', title: 'VP of Engineering at Swiggy', avatar: 'AM', connected: true },
-      { id: 'usr_103', name: 'Rohan Verma', title: 'Staff Cloud Architect at AWS', avatar: 'RV', connected: false },
-      { id: 'usr_104', name: 'Sneha Patel', title: 'Lead Product Designer at Flipkart', avatar: 'SP', connected: false },
-      { id: 'usr_105', name: 'Vikram Joshi', title: 'Principal Data Scientist at Fractal Analytics', avatar: 'VJ', connected: true }
-    ];
+    let allMembers = [];
+
+    // Immediate purge of all legacy demo bots, canned messages, and fake personas
+    (function purgeMessagesDemoData() {
+      try {
+        const demoKeys = ['aarav', 'sen', 'arjun', 'mehta', 'priya', 'sharma', 'rohan verma', 'sneha patel', 'vikram joshi', 'usr_101', 'usr_102', 'usr_103', 'usr_104', 'usr_105', 'sarah', 'jenkins', 'david_chen'];
+        const rawConvs = localStorage.getItem(STORAGE_KEY_CONVERSATIONS);
+        if (rawConvs) {
+          const convs = JSON.parse(rawConvs);
+          if (Array.isArray(convs)) {
+            const clean = convs.filter(c => {
+              if (!c) return false;
+              const pid = String(c.partner_id || '').toLowerCase();
+              const pname = String(c.partner_name || '').toLowerCase();
+              return !demoKeys.some(k => pid.includes(k) || pname.includes(k));
+            });
+            localStorage.setItem(STORAGE_KEY_CONVERSATIONS, JSON.stringify(clean));
+          }
+        }
+        const rawMsgs = localStorage.getItem(STORAGE_KEY_MESSAGES);
+        if (rawMsgs) {
+          const msgs = JSON.parse(rawMsgs);
+          let changed = false;
+          Object.keys(msgs).forEach(k => {
+            const lk = k.toLowerCase();
+            if (demoKeys.some(dk => lk.includes(dk))) {
+              delete msgs[k];
+              changed = true;
+            }
+          });
+          if (changed) localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(msgs));
+        }
+      } catch (_) {}
+    })();
 
     function getActiveUser() {
       try {
@@ -395,32 +422,61 @@
       initUser();
     }
 
+    async function loadMembers() {
+      if (window.hirecoNetwork && typeof window.hirecoNetwork.getAllKnownMembers === 'function') {
+        const known = window.hirecoNetwork.getAllKnownMembers();
+        if (Array.isArray(known) && known.length > 0) {
+          allMembers = known.map(m => ({
+            id: m.targetKey || m.id || m.email,
+            name: m.name || m.full_name || 'Member',
+            title: m.headline || m.company || 'Hireco Member',
+            avatar: (m.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
+            connected: m.status === 'connected' || m.connected === true
+          }));
+          return allMembers;
+        }
+      }
+      try {
+        const res = await fetch('/api/network/members');
+        if (res.ok) {
+          const data = await res.json();
+          const list = data.members || (Array.isArray(data) ? data : []);
+          const active = getActiveUser();
+          allMembers = list
+            .filter(m => m && (!active || m.email !== active.email))
+            .map(m => ({
+              id: String(m.id || m.email),
+              name: m.full_name || m.name || 'Member',
+              title: m.headline || 'Hireco Member',
+              avatar: (m.full_name || m.name || 'U').split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2),
+              connected: false
+            }));
+          return allMembers;
+        }
+      } catch (_) {}
+      allMembers = [];
+      return allMembers;
+    }
+
     function loadConversations() {
       try {
-        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_CONVERSATIONS) || 'null');
-        if (stored && Array.isArray(stored) && stored.length > 0) {
-          conversations = stored;
-        } else {
-          // Default seeded demo conversations if none exist
-          conversations = [
-            {
-              partner_id: 'usr_101',
-              partner_name: 'Aarav Sen',
-              title: 'Senior Talent Acquisition Lead at Razorpay',
-              last_message: 'Hi! We reviewed your profile for the Staff Platform role. Are you available for a brief sync tomorrow?',
-              timestamp: new Date(Date.now() - 3600000 * 2).toISOString(),
-              unread: 1
-            },
-            {
-              partner_id: 'usr_102',
-              partner_name: 'Arjun Mehta',
-              title: 'VP of Engineering at Swiggy',
-              last_message: 'Thanks for sending over your GitHub repository. The distributed indexing architecture looks solid.',
-              timestamp: new Date(Date.now() - 3600000 * 18).toISOString(),
-              unread: 0
-            }
+        // Enforce zero demo data: clean stored conversations of legacy seeded demo personas
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY_CONVERSATIONS) || '[]');
+        if (Array.isArray(stored)) {
+          const demoKeywords = [
+            'aarav', 'sen', 'arjun', 'mehta', 'priya', 'sharma', 'rohan verma', 'sneha patel',
+            'vikram joshi', 'usr_101', 'usr_102', 'usr_103', 'usr_104', 'usr_105', 'sarah', 'jenkins', 'david_chen'
           ];
-          saveConversations();
+          conversations = stored.filter(c => {
+            if (!c) return false;
+            const pid = String(c.partner_id || '').toLowerCase();
+            const pname = String(c.partner_name || '').toLowerCase();
+            return !demoKeywords.some(k => pid.includes(k) || pname.includes(k));
+          });
+          // Update sanitized conversations in storage
+          localStorage.setItem(STORAGE_KEY_CONVERSATIONS, JSON.stringify(conversations));
+        } else {
+          conversations = [];
         }
       } catch (_) {
         conversations = [];
@@ -536,16 +592,6 @@
     }
 
     function getDefaultThread(partnerId) {
-      if (partnerId === 'usr_101') {
-        return [
-          { sender: 'them', text: 'Hello! I noticed your recent work in search scaling and ML rankers.', time: '11:00 AM' },
-          { sender: 'them', text: 'We reviewed your profile for the Staff Platform role at Razorpay. Are you available for a brief sync tomorrow?', time: '11:02 AM' }
-        ];
-      } else if (partnerId === 'usr_102') {
-        return [
-          { sender: 'them', text: 'Thanks for sending over your GitHub repository. The distributed indexing architecture looks solid.', time: 'Yesterday' }
-        ];
-      }
       return [];
     }
 
@@ -598,8 +644,9 @@
     }
 
     // --- Member Directory Modal ---
-    function openMemberDirectory() {
+    async function openMemberDirectory() {
       document.getElementById('member-directory-modal').classList.remove('hidden');
+      await loadMembers();
       renderMembers(allMembers);
     }
 
@@ -610,7 +657,17 @@
     function renderMembers(list) {
       const container = document.getElementById('directory-members');
       if (!list || list.length === 0) {
-        container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No members found matching your search.</p>';
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-400">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i class="fa-solid fa-users text-lg"></i>
+            </div>
+            <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">No members found</h4>
+            <p class="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
+              Real community members and candidates who join will appear here to connect.
+            </p>
+          </div>
+        `;
         return;
       }
 

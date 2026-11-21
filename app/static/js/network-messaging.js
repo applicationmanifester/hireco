@@ -353,7 +353,9 @@
       const demoKeywords = [
         'sarah', 'jenkins', 'david_chen', 'david chen', 'priya_sharma', 'priya sharma',
         'marcus_vance', 'marcus vance', 'elena_rostova', 'elena rostova', 'karthik_ramanathan',
-        'karthik ramanathan', 'stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay'
+        'karthik ramanathan', 'stackwave', 'cloudscale', 'seed round', 'cncf ambassador', 'ex-razorpay',
+        'aarav', 'sen', 'arjun', 'mehta', 'rohan verma', 'sneha patel', 'vikram joshi',
+        'usr_101', 'usr_102', 'usr_103', 'usr_104', 'usr_105', 'demo_user'
       ];
       const active = getActiveUser();
       const activeHandle = normalizeUserHandle(active);
