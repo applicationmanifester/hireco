@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="en" class="scroll-smooth">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Messages – Hireco</title>
-  <meta name="description" content="Advanced real-time direct messaging, professional network connections, and member directory." />
+  <meta name="description"
+    content="Advanced real-time direct messaging, professional network connections, and member directory." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class', theme: { extend: {} } };
   </script>
   <script>
-    (function() {
+    (function () {
       try {
         const saved = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -18,11 +20,12 @@
         document.documentElement.classList.toggle('dark', theme === 'dark');
         document.documentElement.classList.toggle('light', theme === 'light');
         document.documentElement.setAttribute('data-theme', theme);
-      } catch (_) {}
+      } catch (_) { }
     })();
   </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -30,79 +33,110 @@
   <link rel="stylesheet" href="/static/css/ui-fixes.css?v=20261121" />
   <script src="/static/js/auth-sync.js?v=20261117_v5"></script>
 </head>
-<body class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+<body
+  class="bg-slate-50 dark:bg-[#090d16] text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
 
   <!-- Header -->
   <header class="site-header" id="site-header">
     <div class="container header-inner flex items-center justify-between py-2.5 px-4 max-w-7xl mx-auto">
       <a href="/" class="flex items-center gap-2.5 group">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
+        <div
+          class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-md shadow-blue-500/20 group-hover:scale-105 transition-transform">
           <i class="fa-solid fa-briefcase"></i>
         </div>
         <div>
           <span class="font-extrabold text-lg text-slate-900 dark:text-white tracking-tight">Hireco</span>
-          <span class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Messages</span>
+          <span
+            class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase ml-1 tracking-wider">Messages</span>
         </div>
       </a>
 
       <!-- Desktop Navigation -->
       <nav class="hidden md:flex items-center gap-2 text-xs font-semibold" aria-label="Main navigation">
-        <a href="/" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Live Jobs</a>
-        <a href="/feed" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Community Feed</a>
-        <a href="/companies" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Companies</a>
-        <a href="/salaries" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
-        <a href="/tracker" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
-        <a href="/messages" class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs" aria-current="page">Messages</a>
-        <a href="/post-job" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+ Post a Job</a>
+        <a href="/"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Live
+          Jobs</a>
+        <a href="/feed"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Community
+          Feed</a>
+        <a href="/companies"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Companies</a>
+        <a href="/salaries"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Salaries</a>
+        <a href="/tracker"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">Tracker</a>
+        <a href="/messages"
+          class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 font-bold shadow-xs"
+          aria-current="page">Messages</a>
+        <a href="/post-job"
+          class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition">+
+          Post a Job</a>
       </nav>
 
       <!-- Header Actions -->
       <div class="header-actions flex items-center gap-2.5">
-        <a href="/saved-jobs" class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Saved Jobs" aria-label="Saved Jobs">
+        <a href="/saved-jobs"
+          class="p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Saved Jobs" aria-label="Saved Jobs">
           <i class="fa-regular fa-bookmark text-base"></i>
         </a>
-        <button type="button" onclick="hirecoTheme.toggle()" class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Toggle theme" aria-label="Toggle theme">
+        <button type="button" onclick="hirecoTheme.toggle()"
+          class="theme-toggle p-2 rounded-xl border border-slate-200/80 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          title="Toggle theme" aria-label="Toggle theme">
           <i class="fa-solid fa-moon dark:hidden" id="theme-icon-light"></i>
           <i class="fa-solid fa-sun hidden dark:inline" id="theme-icon-dark"></i>
         </button>
 
         <!-- Sign In Button (shown when not logged in) -->
-        <a href="/login" id="nav-signin-btn" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
+        <a href="/login" id="nav-signin-btn"
+          class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition shadow-sm">
           <i class="fa-solid fa-user text-xs"></i>
           <span>Sign In</span>
         </a>
 
         <!-- User Profile Dropdown (shown when logged in) -->
         <div id="nav-user-dropdown" class="relative hidden">
-          <button type="button" onclick="toggleUserDropdown(event)" class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
-            <div id="nav-user-avatar" class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden border border-white/20">U</div>
+          <button type="button" onclick="toggleUserDropdown(event)"
+            class="flex items-center gap-1.5 p-1 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition focus:outline-none">
+            <div id="nav-user-avatar"
+              class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center uppercase shadow-sm overflow-hidden border border-white/20">
+              U</div>
             <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
           </button>
-          <div id="user-dropdown-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
+          <div id="user-dropdown-menu"
+            class="hidden absolute right-0 mt-2 w-52 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl py-2 z-50 text-xs">
             <div class="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800">
               <div id="dropdown-user-name" class="font-bold text-slate-900 dark:text-white truncate">User</div>
               <div id="dropdown-user-email" class="text-slate-400 text-[11px] truncate">user@gmail.com</div>
             </div>
-            <a href="/profile" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
+            <a href="/profile"
+              class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium">
               <i class="fa-solid fa-user-circle text-blue-500"></i> My Profile
             </a>
-            <a href="/tracker" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/tracker"
+              class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-clipboard-check text-emerald-500"></i> Application Tracker
             </a>
-            <a href="/messages" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/messages"
+              class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-comments text-indigo-500"></i> Direct Messages
             </a>
-            <a href="/saved-jobs" class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <a href="/saved-jobs"
+              class="flex items-center gap-2.5 px-3.5 py-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
               <i class="fa-solid fa-bookmark text-blue-500"></i> Saved Jobs
             </a>
-            <button type="button" onclick="logoutGlobal()" class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border-t border-slate-100 dark:border-slate-800 font-medium mt-1">
+            <button type="button" onclick="logoutGlobal()"
+              class="w-full text-left flex items-center gap-2.5 px-3.5 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 border-t border-slate-100 dark:border-slate-800 font-medium mt-1">
               <i class="fa-solid fa-arrow-right-from-bracket"></i> Sign Out
             </button>
           </div>
         </div>
 
         <!-- Mobile Menu Button -->
-        <button class="mobile-menu-btn md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" id="mobile-menu-btn" aria-label="Open menu">
+        <button
+          class="mobile-menu-btn md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          id="mobile-menu-btn" aria-label="Open menu">
           <i class="fa-solid fa-bars" aria-hidden="true"></i>
         </button>
       </div>
@@ -149,7 +183,8 @@
       <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-            <span class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-md shadow-blue-500/20">
+            <span
+              class="w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-lg shadow-md shadow-blue-500/20">
               <i class="fa-solid fa-comments"></i>
             </span>
             Messages
@@ -159,29 +194,36 @@
           </p>
         </div>
         <div class="flex items-center gap-3">
-          <span id="ws-status-indicator" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
+          <span id="ws-status-indicator"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Direct Messaging
           </span>
-          <button type="button" onclick="openMemberDirectory()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20">
+          <button type="button" onclick="openMemberDirectory()"
+            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-2 transition shadow-md shadow-blue-500/20">
             <i class="fa-solid fa-user-plus"></i> Browse Members
           </button>
         </div>
       </div>
 
       <!-- Guest / Unauthenticated Notice -->
-      <div id="messaging-guest-view" class="hidden text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
-        <div class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100 dark:border-blue-900">
+      <div id="messaging-guest-view"
+        class="hidden text-center py-20 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 shadow-sm">
+        <div
+          class="w-16 h-16 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mx-auto mb-4 border border-blue-100 dark:border-blue-900">
           <i class="fa-solid fa-lock"></i>
         </div>
         <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Sign In to Message</h2>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-md mx-auto leading-relaxed">
-          Real-time direct messaging requires an authenticated account. Sign in to connect with verified members, send inquiries, and track application chats.
+          Real-time direct messaging requires an authenticated account. Sign in to connect with verified members, send
+          inquiries, and track application chats.
         </p>
         <div class="mt-6 flex justify-center gap-3">
-          <a href="/login" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/20 flex items-center gap-2">
+          <a href="/login"
+            class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition shadow-md shadow-blue-500/20 flex items-center gap-2">
             <i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In
           </a>
-          <button type="button" onclick="continueAsGuest()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
+          <button type="button" onclick="continueAsGuest()"
+            class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">
             Preview as Guest
           </button>
         </div>
@@ -194,25 +236,29 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[72vh] min-h-[520px]">
 
           <!-- Sidebar: Conversations List -->
-          <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <div
+            class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
             <div class="p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
               <div class="flex items-center justify-between mb-1">
                 <h2 class="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Conversations</h2>
-                <span id="ws-conv-badge" class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">0</span>
+                <span id="ws-conv-badge"
+                  class="text-[10px] px-2 py-0.5 rounded-full font-bold bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300">0</span>
               </div>
               <p class="text-xs text-slate-500 dark:text-slate-400" id="conversations-count">0 conversations</p>
             </div>
 
             <!-- Empty state -->
             <div id="conversations-empty" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mb-3">
+              <div
+                class="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl mb-3">
                 <i class="fa-solid fa-comments"></i>
               </div>
               <h3 class="text-sm font-bold text-slate-800 dark:text-slate-200">No active conversations</h3>
               <p class="text-xs text-slate-400 mt-1 max-w-xs leading-relaxed">
                 Connect with candidates, recruiters, and team members from the member directory to start messaging.
               </p>
-              <button type="button" onclick="openMemberDirectory()" class="mt-4 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition">
+              <button type="button" onclick="openMemberDirectory()"
+                class="mt-4 px-4 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 font-semibold text-xs transition">
                 <i class="fa-solid fa-user-plus mr-1"></i> Browse Directory
               </button>
             </div>
@@ -224,20 +270,26 @@
           </div>
 
           <!-- Main: Chat Window -->
-          <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
+          <div
+            class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden">
 
             <!-- Chat Header -->
-            <div id="chat-header" class="hidden p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 flex items-center gap-3">
-              <button type="button" onclick="goBackToConversations()" class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <div id="chat-header"
+              class="hidden p-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 flex items-center gap-3">
+              <button type="button" onclick="goBackToConversations()"
+                class="lg:hidden p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
                 <i class="fa-solid fa-arrow-left text-sm"></i>
               </button>
-              <div id="chat-partner-avatar" class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
+              <div id="chat-partner-avatar"
+                class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 text-white font-bold text-sm flex items-center justify-center shrink-0">
                 U
               </div>
               <div class="min-w-0 flex-1">
-                <h3 id="chat-partner-name" class="text-sm font-bold text-slate-900 dark:text-white truncate">Partner Name</h3>
+                <h3 id="chat-partner-name" class="text-sm font-bold text-slate-900 dark:text-white truncate">Partner
+                  Name</h3>
                 <div class="flex items-center gap-2 mt-0.5">
-                  <span id="chat-partner-status" class="text-xs text-emerald-500 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
+                  <span id="chat-partner-status"
+                    class="text-xs text-emerald-500 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
                   </span>
                   <span id="typing-indicator" class="text-xs text-slate-400 italic hidden">typing...</span>
@@ -247,7 +299,8 @@
 
             <!-- Select a conversation prompt (default view) -->
             <div id="chat-select-prompt" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
-              <div class="w-16 h-16 rounded-3xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-4 shadow-sm">
+              <div
+                class="w-16 h-16 rounded-3xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-4 shadow-sm">
                 <i class="fa-regular fa-comment-dots"></i>
               </div>
               <h3 class="text-lg font-bold text-slate-900 dark:text-white">Select a conversation</h3>
@@ -263,10 +316,14 @@
               </div>
 
               <!-- Message Composer -->
-              <div class="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+              <div
+                class="p-3 sm:p-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
                 <form onsubmit="handleSendSubmit(event)" class="flex items-center gap-2.5">
-                  <input type="text" id="message-input" placeholder="Type a message…" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs" autocomplete="off" />
-                  <button type="submit" id="send-message-btn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition shadow-md shadow-blue-500/20 flex items-center gap-2 shrink-0">
+                  <input type="text" id="message-input" placeholder="Type a message…"
+                    class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+                    autocomplete="off" />
+                  <button type="submit" id="send-message-btn"
+                    class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition shadow-md shadow-blue-500/20 flex items-center gap-2 shrink-0">
                     <i class="fa-solid fa-paper-plane text-xs"></i>
                     <span class="hidden sm:inline">Send</span>
                   </button>
@@ -287,20 +344,24 @@
   <!-- Member Directory Modal -->
   <div id="member-directory-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
     <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeMemberDirectory()"></div>
-    <div class="relative w-full max-w-2xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
-      <div class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+    <div
+      class="relative w-full max-w-2xl max-h-[85vh] bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden z-10 animate-in fade-in zoom-in-95 duration-200">
+      <div
+        class="p-4 sm:p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
         <div>
           <h2 class="text-base font-bold text-slate-900 dark:text-white">Member Directory</h2>
           <p class="text-xs text-slate-500 dark:text-slate-400">Discover and message professionals across Hireco</p>
         </div>
-        <button type="button" onclick="closeMemberDirectory()" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+        <button type="button" onclick="closeMemberDirectory()"
+          class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i class="fa-solid fa-xmark text-sm"></i>
         </button>
       </div>
       <div class="p-4 sm:p-5 flex-1 flex flex-col overflow-hidden">
         <div class="relative mb-4">
           <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
-          <input type="text" id="directory-search" placeholder="Search members by name, title, or skills…" class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="text" id="directory-search" placeholder="Search members by name, title, or skills…"
+            class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
         </div>
         <div id="directory-members" class="flex-1 overflow-y-auto space-y-2 pr-1">
           <!-- Populated by JS -->
@@ -361,7 +422,7 @@
           });
           if (changed) localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(msgs));
         }
-      } catch (_) {}
+      } catch (_) { }
     })();
 
     function getActiveUser() {
@@ -396,7 +457,7 @@
             showAppView();
             return;
           }
-        } catch (_) {}
+        } catch (_) { }
         showGuestView();
       }
     }
@@ -410,6 +471,25 @@
       document.getElementById('messaging-guest-view').classList.add('hidden');
       document.getElementById('messaging-app-view').classList.remove('hidden');
       loadConversations();
+      checkUrlPartner();
+    }
+
+    function checkUrlPartner() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const partnerKey = params.get('user') || params.get('to') || params.get('partner');
+        if (!partnerKey) return;
+
+        let conv = conversations.find(c => c.partner_id === partnerKey);
+        if (conv) {
+          selectConversation(partnerKey);
+        } else if (window.hirecoNetwork && typeof window.hirecoNetwork.getUserProfile === 'function') {
+          const profile = window.hirecoNetwork.getUserProfile(partnerKey);
+          if (profile && profile.name) {
+            startDirectChat(partnerKey, profile.name, profile.headline || profile.company || 'Member');
+          }
+        }
+      } catch (_) { }
     }
 
     function continueAsGuest() {
@@ -453,7 +533,7 @@
             }));
           return allMembers;
         }
-      } catch (_) {}
+      } catch (_) { }
       allMembers = [];
       return allMembers;
     }
@@ -487,7 +567,7 @@
     function saveConversations() {
       try {
         localStorage.setItem(STORAGE_KEY_CONVERSATIONS, JSON.stringify(conversations));
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function renderConversations() {
@@ -606,7 +686,7 @@
     function saveMessages(msgs) {
       try {
         localStorage.setItem(STORAGE_KEY_MESSAGES, JSON.stringify(msgs));
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function handleSendSubmit(e) {
@@ -752,4 +832,5 @@
     window.addEventListener('hireco:auth-changed', initUser);
   </script>
 </body>
+
 </html>

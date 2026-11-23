@@ -7,6 +7,14 @@ from .boards import SCRAPERS as BOARD_SCRAPERS
 from .extra_boards import (WorkingNomadsScraper, SkipTheDriveScraper,
                            JobspressoScraper)
 from .ats import ATSScraper
+from .cutshort import CutShortScraper
+from .internshala import InternshalaScraper
+from .foundit import FounditScraper
+from .freshersworld import FreshersworldScraper
+from .ncs import NCSScraper
+from .rss_feeds import RSSFeedScraper
+from .shine import ShineScraper
+from .glassdoor import GlassdoorScraper
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 
@@ -23,6 +31,14 @@ SCRAPERS = {
     "skipthedrive": SkipTheDriveScraper,
     "jobspresso": JobspressoScraper,
     "ats": ATSScraper,
+    "freshersworld": FreshersworldScraper,
+    "internshala": InternshalaScraper,
+    "cutshort": CutShortScraper,
+    "foundit": FounditScraper,
+    "ncs": NCSScraper,
+    "rss": RSSFeedScraper,
+    "shine": ShineScraper,
+    "glassdoor": GlassdoorScraper,
 }
 
 # ---------------------------------------------------------------------------
@@ -99,8 +115,22 @@ SENIORITY_LABELS = {
 LOCATIONS_SUGGESTIONS = [
     "India", "Remote", "United States", "United Kingdom", "Canada",
     "Germany", "Australia", "Singapore", "Bangalore", "Hyderabad",
-    "Pune", "Mumbai", "Chennai", "Gurgaon", "Noida", "Chennai",
+    "Pune", "Mumbai", "Chennai", "Gurgaon", "Noida", "Jaipur",
+    "Kochi", "Coimbatore", "Indore", "Ahmedabad", "Kolkata",
+    "Dubai", "Singapore", "London", "Toronto", "Berlin",
     "Europe", "Asia-Pacific",
+    # Tier-2 Indian cities for expanded coverage
+    "Delhi", "Chandigarh", "Lucknow", "Bhopal", "Surat", "Nagpur",
+    "Visakhapatnam", "Vadodara", "Thiruvananthapuram", "Mysore",
+    "Vijayawada", "Madurai", "Coimbatore", "Jodhpur", "Raipur",
+    "Guwahati", "Patna", "Ranchi", "Bhubaneswar", "Mangalore",
+    # International tech hubs
+    "San Francisco", "New York", "Seattle", "Austin", "Boston",
+    "Amsterdam", "Paris", "Stockholm", "Copenhagen", "Zurich",
+    "Tel Aviv", "Tokyo", "Seoul", "Sydney", "Melbourne",
+    "Vancouver", "Montreal", "Berlin", "Munich", "Frankfurt",
+    "Dublin", "Lisbon", "Barcelona", "Madrid", "Warsaw",
+    "Prague", "Vienna", "Helsinki", "Oslo", "Copenhagen",
 ]
 
 SOURCE_LABELS = {
@@ -123,6 +153,14 @@ SOURCE_LABELS = {
     "workingnomads": "Working Nomads",
     "skipthedrive": "SkipTheDrive",
     "jobspresso": "Jobspresso",
+    "freshersworld": "Freshersworld",
+    "internshala": "Internshala",
+    "cutshort": "CutShort",
+    "foundit": "Foundit",
+    "ncs": "NCS",
+    "rss": "RSS Feeds",
+    "shine": "Shine.com",
+    "glassdoor": "Glassdoor",
     "demo": "Demo",
 }
 

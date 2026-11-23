@@ -256,7 +256,12 @@
 
             <!-- Salary -->
             <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Salary Range (optional)</label>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">Salary Range (optional)</label>
+                <button type="button" onclick="suggestMarketSalary()" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer">
+                  <i class="fa-solid fa-calculator"></i> Suggest Market Salary
+                </button>
+              </div>
               <input type="text" id="job-salary" oninput="updateLivePreview()" placeholder="e.g. ₹15–28 LPA or $80k-$120k"
                      class="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
@@ -330,9 +335,14 @@
 
             <!-- Description -->
             <div>
-              <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                Job Description <span class="text-rose-500">*</span>
-              </label>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Job Description <span class="text-rose-500">*</span>
+                </label>
+                <button type="button" onclick="generateAIJobDescription()" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition flex items-center gap-1.5 cursor-pointer shadow-2xs">
+                  <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i> Generate with AI ✨
+                </button>
+              </div>
               <textarea id="job-description" required rows="6" placeholder="Describe the role responsibilities, what the candidate will build, team structure, and prerequisites..."
                         class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
             </div>
@@ -998,6 +1008,64 @@ Apply directly: ${payload.url}`,
       document.getElementById('job-skills').value = t.skills;
       document.getElementById('job-description').value = t.description;
       updateLivePreview();
+    }
+
+    // AI Market Salary Suggestion Engine
+    function suggestMarketSalary() {
+      const loc = (document.getElementById('job-location').value || '').toLowerCase();
+      const exp = (document.getElementById('job-experience').value || '').toLowerCase();
+      const isIndia = loc.includes('india') || loc.includes('bangalore') || loc.includes('bengaluru') || loc.includes('pune') || loc.includes('hyderabad') || loc.includes('mumbai') || loc.includes('delhi') || loc.includes('noida') || loc.includes('gurgaon');
+
+      let suggested = '';
+      if (isIndia) {
+        if (exp.includes('intern')) suggested = '₹4–8 LPA';
+        else if (exp.includes('junior') || exp.includes('0-2')) suggested = '₹8–15 LPA';
+        else if (exp.includes('senior') || exp.includes('5-8')) suggested = '₹28–46 LPA';
+        else if (exp.includes('lead') || exp.includes('staff') || exp.includes('8+')) suggested = '₹45–75 LPA';
+        else suggested = '₹16–28 LPA'; // Mid-level
+      } else {
+        if (exp.includes('intern')) suggested = '$40k–$65k';
+        else if (exp.includes('junior') || exp.includes('0-2')) suggested = '$75k–$105k';
+        else if (exp.includes('senior') || exp.includes('5-8')) suggested = '$150k–$210k';
+        else if (exp.includes('lead') || exp.includes('staff') || exp.includes('8+')) suggested = '$195k–$280k';
+        else suggested = '$110k–$155k'; // Mid-level
+      }
+
+      document.getElementById('job-salary').value = suggested;
+      updateLivePreview();
+      showToast('Salary Suggested', `Applied benchmark market compensation: ${suggested}`, 'success');
+    }
+
+    // AI Job Description Generator
+    function generateAIJobDescription() {
+      const title = document.getElementById('job-title').value.trim() || 'Software Engineer';
+      const company = document.getElementById('job-company').value.trim() || 'our company';
+      const skills = document.getElementById('job-skills').value.trim() || 'modern development tools';
+      const exp = document.getElementById('job-experience').value || 'Mid-Level';
+      const mode = document.getElementById('job-work-mode').value || 'remote';
+
+      const generated = `We are seeking an exceptional ${title} (${exp}) to join ${company}. In this ${mode} role, you will collaborate with cross-functional product and engineering teams to design, architect, and ship high-impact features.
+
+Key Responsibilities:
+• Lead technical design and implementation of core modules with scalable, clean architecture.
+• Collaborate closely with designers, product managers, and peers to deliver high-velocity features.
+• Drive engineering excellence through code reviews, automated testing, and performance optimization.
+• Partner with stakeholders to solve complex technical bottlenecks and scale system throughput.
+
+Target Skills & Tech Stack:
+• Hands-on proficiency with: ${skills}.
+• Strong foundations in data structures, API design, and cloud systems.
+• Demonstrated ability to write reliable, maintainable code with automated test coverage.
+• Excellent communication skills in asynchronous and cross-functional team environments.
+
+What We Offer:
+• Competitive compensation package with comprehensive benefits.
+• Autonomous work culture with cutting-edge tooling.
+• Continuous learning budget and high growth opportunities.`;
+
+      document.getElementById('job-description').value = generated;
+      updateLivePreview();
+      showToast('Description Generated', `Generated role description tailored for ${title}!`, 'success');
     }
 
     // EJ-03: Real-Time Live Preview Updating

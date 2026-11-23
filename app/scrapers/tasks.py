@@ -169,7 +169,15 @@ def ingest_all_sources(
             errors[src] = r["error"]
         all_jobs.extend(r.get("jobs", []))
 
-    logger.info(f"[ingest_all_sources] Total {len(all_jobs)} jobs from {len(per_source)} sources")
+    # Apply fuzzy deduplication across all sources
+    from app.scrapers.dedup_service import deduplicate_jobs
+    original_count = len(all_jobs)
+    all_jobs = deduplicate_jobs(all_jobs, threshold=0.85)
+    dedup_removed = original_count - len(all_jobs)
+    if dedup_removed > 0:
+        logger.info(f"[ingest_all_sources] Fuzzy deduplication removed {dedup_removed} duplicate jobs")
+
+    logger.info(f"[ingest_all_sources] Total {len(all_jobs)} jobs from {len(per_source)} sources (after dedup)")
 
     # Index into search if available
     index_result = {"indexed": 0}
@@ -251,11 +259,19 @@ def periodic_ingest() -> Dict[str, Any]:
     ).get()
 
 
+@celery_app.task(name="app.scrapers.tasks.refresh_jobs")
+def refresh_jobs(limit: int = 1000) -> Dict[str, Any]:
+    """Periodic task to refresh job URLs and mark expired ones (called by Celery Beat)."""
+    from app.scrapers.job_refresh import run_job_refresh_sync
+    return run_job_refresh_sync(limit=limit)
+
+
 __all__ = [
     "celery_app",
     "scrape_source",
     "ingest_all_sources",
     "index_new_jobs",
     "periodic_ingest",
+    "refresh_jobs",
     "BaseScrapeTask",
 ]

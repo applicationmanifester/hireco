@@ -158,7 +158,12 @@
 
           <!-- Salary -->
           <div class="form-group">
-            <label for="salary" class="form-label">Salary Range (optional)</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="salary" class="form-label mb-0">Salary Range (optional)</label>
+              <button type="button" onclick="suggestMarketSalaryFastApi()" class="text-[11px] text-blue-600 dark:text-blue-400 font-semibold hover:underline flex items-center gap-1 cursor-pointer">
+                <i class="fa-solid fa-calculator"></i> Suggest Market Salary
+              </button>
+            </div>
             <input type="text" id="salary" name="salary"
                    placeholder="e.g. ₹8–15 LPA or $80k–$120k/year"
                    class="form-input"
@@ -178,7 +183,12 @@
         </div>
 
         <div class="form-group">
-          <label for="description" class="form-label">Job Description <span class="required text-rose-500" aria-hidden="true">*</span></label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="description" class="form-label mb-0">Job Description <span class="required text-rose-500" aria-hidden="true">*</span></label>
+            <button type="button" onclick="generateAIJobDescriptionFastApi()" class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-bold border border-indigo-200 dark:border-indigo-800 hover:bg-indigo-100 flex items-center gap-1.5 cursor-pointer shadow-2xs">
+              <i class="fa-solid fa-wand-magic-sparkles text-indigo-500"></i> Generate with AI ✨
+            </button>
+          </div>
           <textarea id="description" name="description" required
                     class="form-textarea" rows="10"
                     placeholder="Describe the role, key responsibilities, required skills, qualifications, and what makes this position exciting...">
@@ -518,6 +528,58 @@ Benefits:
       input.classList.remove('border-rose-500', 'ring-1', 'ring-rose-500');
     });
   });
+
+  window.suggestMarketSalaryFastApi = function() {
+    const loc = (document.getElementById('location')?.value || '').toLowerCase();
+    const expMin = parseInt(document.getElementById('experience_min')?.value || '0', 10);
+    const isIndia = loc.includes('india') || loc.includes('bangalore') || loc.includes('pune') || loc.includes('mumbai');
+
+    let suggested = '';
+    if (isIndia) {
+      if (expMin === 0) suggested = '₹8–14 LPA';
+      else if (expMin >= 5) suggested = '₹28–48 LPA';
+      else if (expMin >= 8) suggested = '₹45–75 LPA';
+      else suggested = '₹16–28 LPA';
+    } else {
+      if (expMin === 0) suggested = '$75k–$105k';
+      else if (expMin >= 5) suggested = '$150k–$210k';
+      else if (expMin >= 8) suggested = '$195k–$280k';
+      else suggested = '$110k–$155k';
+    }
+    const salInput = document.getElementById('salary');
+    if (salInput) salInput.value = suggested;
+    if (typeof showToast === 'function') showToast('Salary Benchmark', `Applied market estimate: ${suggested}`, 'success');
+  };
+
+  window.generateAIJobDescriptionFastApi = function() {
+    const title = document.getElementById('title')?.value?.trim() || 'Software Engineer';
+    const company = document.getElementById('company')?.value?.trim() || 'our company';
+    const skills = document.getElementById('skills_required')?.value?.trim() || 'modern development tools';
+    const level = document.getElementById('seniority_level')?.value || 'Mid-Level';
+
+    const generated = `We are seeking an exceptional ${title} (${level}) to join ${company}. In this role, you will collaborate with cross-functional product and engineering teams to design, architect, and ship high-impact features.
+
+Key Responsibilities:
+• Lead technical design and implementation of core modules with scalable, clean architecture.
+• Collaborate closely with designers, product managers, and peers to deliver high-velocity features.
+• Drive engineering excellence through code reviews, automated testing, and performance optimization.
+• Partner with stakeholders to solve complex technical bottlenecks and scale system throughput.
+
+Target Skills & Tech Stack:
+• Hands-on proficiency with: ${skills}.
+• Strong foundations in data structures, API design, and cloud systems.
+• Demonstrated ability to write reliable, maintainable code with automated test coverage.
+• Excellent communication skills in asynchronous and cross-functional team environments.
+
+What We Offer:
+• Competitive compensation package with comprehensive benefits.
+• Autonomous work culture with cutting-edge tooling.
+• Continuous learning budget and high growth opportunities.`;
+
+    const descInput = document.getElementById('description');
+    if (descInput) descInput.value = generated;
+    if (typeof showToast === 'function') showToast('AI Description', `Generated role description tailored for ${title}!`, 'success');
+  };
 })();
 </script>
 {% endblock %}

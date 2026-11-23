@@ -331,14 +331,19 @@
       }
     });
 
-    if (matched.length === 0) {
-      return { fitPercent: 0, matchedSkills: [] };
-    }
-
     const jobSkillList = Array.isArray(job.skills)
       ? job.skills
-      : (job.skills ? String(job.skills).split(/[,;]+/).map(s => s.trim()) : []);
+      : (job.skills ? String(job.skills).split(/[,;]+/).map(s => s.trim()).filter(Boolean) : []);
     const reqCount = Math.max(1, jobSkillList.length);
+
+    const matchedLower = new Set(matched.map(s => s.toLowerCase()));
+    const missingSkills = jobSkillList
+      .filter(s => !matchedLower.has(s.toLowerCase()))
+      .slice(0, 4);
+
+    if (matched.length === 0) {
+      return { fitPercent: 0, matchedSkills: [], missingSkills };
+    }
 
     const jobCoverage = explicitSkillMatches / reqCount;
     const candCoverage = Math.min(1.0, matched.length / Math.min(cSkills.length, 6));
@@ -350,7 +355,7 @@
     }
 
     const fitPercent = Math.min(100, Math.max(15, Math.round(baseFit)));
-    return { fitPercent, matchedSkills: matched };
+    return { fitPercent, matchedSkills: matched, missingSkills };
   }
 
   function scoreJob(job, queryUnits, rawQuery, candidateSkillsStr) {
@@ -613,6 +618,33 @@
           }
         }
         if (!matchesLoc) continue;
+      }
+
+      // Quick Filter: Salary Disclosed
+      if (options.salary_only) {
+        if (!job.salary || String(job.salary).trim() === '') continue;
+      }
+
+      // Quick Filter: Freshness (< 48h)
+      if (options.fresh_only) {
+        const pd = String(job.posted_date || '').toLowerCase();
+        const isFresh = pd.includes('h ago') || pd.includes('hour') || pd.includes('today') || pd.includes('yesterday') || pd.includes('1d') || pd.includes('2d') || job.is_fresh;
+        if (!isFresh) continue;
+      }
+
+      // Quick Filter: Direct Verified ATS
+      if (options.direct_only) {
+        const src = String(job.source || '').toLowerCase();
+        const isDirect = src.includes('greenhouse') || src.includes('lever') || src.includes('ashby') || src.includes('direct') || job.is_direct_ats;
+        if (!isDirect) continue;
+      }
+
+      // Quick Filter: Worldwide Remote
+      if (options.worldwide_only) {
+        const locLower = String(job.location || '').toLowerCase();
+        const wmLower = String(job.work_mode || '').toLowerCase();
+        const isWorldwide = (wmLower === 'remote' || locLower.includes('remote')) && (locLower.includes('anywhere') || locLower.includes('worldwide') || locLower === 'remote' || locLower === '');
+        if (!isWorldwide) continue;
       }
 
       // Keyword Query Matching

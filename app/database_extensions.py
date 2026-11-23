@@ -201,6 +201,48 @@ class ScrapeTask(Base):
 
 
 # ---------------------------------------------------------------------------
+# Employer API Models
+# ---------------------------------------------------------------------------
+
+class EmployerAPIKey(Base):
+    """Employer API keys for direct job posting."""
+    __tablename__ = "employer_api_keys"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    company_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    contact_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(255), nullable=False, unique=True, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    rate_limit_per_hour: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+    rate_limit_per_day: Mapped[int] = mapped_column(Integer, default=1000, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(), default=utcnow)
+    last_used_at: Mapped[Optional[datetime]] = mapped_column(DateTime(), nullable=True)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(), nullable=True)
+
+    __table_args__ = (
+        Index("idx_employer_api_keys_hash", "key_hash"),
+        Index("idx_employer_api_keys_active", "is_active"),
+    )
+
+
+class EmployerAPIRequest(Base):
+    """Rate limit tracking for employer API requests."""
+    __tablename__ = "employer_api_requests"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    employer_id: Mapped[int] = mapped_column(Integer, ForeignKey("employer_api_keys.id", ondelete="CASCADE"), index=True, nullable=False)
+    endpoint: Mapped[str] = mapped_column(String(255), nullable=False)
+    method: Mapped[str] = mapped_column(String(10), nullable=False)
+    status_code: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(), default=utcnow, index=True)
+
+    __table_args__ = (
+        Index("idx_employer_api_requests_employer_time", "employer_id", "created_at"),
+    )
+
+
+# ---------------------------------------------------------------------------
 # Engine & Session Factory
 # ---------------------------------------------------------------------------
 
@@ -248,4 +290,5 @@ __all__ = [
     "MessagingPresence", "MessageAttachment", "MessageReceipt",
     "RefreshToken", "UserSession", "WebAuthnCredential",
     "JobSearchIndex", "UserEmbedding", "ScrapeTask",
+    "EmployerAPIKey", "EmployerAPIRequest",
 ]

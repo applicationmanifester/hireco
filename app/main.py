@@ -666,6 +666,10 @@ if resume_ml_router:
 from app.routes_extended import router as extended_router
 app.include_router(extended_router)
 
+# Mount Employer API routes (direct job posting via API keys)
+from app.scrapers import employer_api_router
+app.include_router(employer_api_router)
+
 
 # ── Service Worker scope header ──
 @app.middleware("http")
