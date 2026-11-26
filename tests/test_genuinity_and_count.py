@@ -1,0 +1,133 @@
+"""Tests for job genuinity filtering, URL deduplication, and ingestion quality."""
+from datetime import datetime, timezone
+import sqlite3
+import tempfile
+import os
+
+from app import ingest
+from app.main import get_filtered_jobs, POSTED_JOBS
+
+
+def test_filter_genuine_jobs_rejects_scam_demo_and_bad_urls():
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    jobs = [
+        {
+            "id": "g1",
+            "title": "Senior Python Engineer",
+            "company": "Stripe",
+            "location": "Remote",
+            "description": "Build distributed payment infrastructure using Python, Go, and PostgreSQL.",
+            "url": "https://stripe.com/jobs/123",
+            "source": "companies",
+            "posted_date": today_iso,
+        },
+        {
+            "id": "bad-demo",
+            "title": "Demo Role",
+            "company": "DemoCorp",
+            "description": "Demo listing",
+            "url": "https://stripe.com/jobs/demo",
+            "source": "demo",
+            "posted_date": today_iso,
+        },
+        {
+            "id": "bad-url",
+            "title": "Placeholder URL Role",
+            "company": "Acme",
+            "description": "Legit description that is long enough to pass length check.",
+            "url": "https://example.com/jobs/1",
+            "source": "indeed",
+            "posted_date": today_iso,
+        },
+        {
+            "id": "bad-scam",
+            "title": "Work from home $500 per day data entry no experience",
+            "company": "Confidential",
+            "description": "Send resume to gmail and pay registration fee via WhatsApp 9876543210.",
+            "url": "https://bit.ly/scamjob",
+            "source": "indeed",
+            "posted_date": today_iso,
+        },
+    ]
+
+    genuine, stats = ingest.filter_genuine_jobs(jobs)
+    assert [j["id"] for j in genuine] == ["g1"]
+    assert genuine[0]["_trust_score"] > 50.0
+    assert stats["rejected_demo"] == 1
+    assert stats["rejected_url"] == 2  # example.com + bit.ly
+
+
+def test_upsert_jobs_deduplicates_by_url_and_cleanup(tmp_path, monkeypatch):
+    db_file = str(tmp_path / "test_ingest.db")
+    monkeypatch.setattr(ingest, "_db", None)
+    monkeypatch.setattr(ingest, "_db_path", lambda: db_file)
+    monkeypatch.setattr(ingest, "_last_schema_path", None)
+
+    count1 = ingest.upsert_jobs([
+        {
+            "id": "id-1",
+            "title": "Backend Engineer",
+            "company": "",
+            "location": "Remote",
+            "description": "Build APIs.",
+            "url": "https://acme.io/careers/backend-1",
+            "source": "ats",
+        },
+        {
+            "id": "id-2",
+            "title": "Backend Engineer",
+            "company": "Acme Corp",
+            "location": "Remote",
+            "description": "Build scalable APIs.",
+            "url": "https://acme.io/careers/backend-1",
+            "source": "companies",
+        },
+    ])
+    # Second job shares the same URL so it refreshes/backfills rather than inserting a duplicate
+    assert count1 == 1
+    assert ingest.stored_count() == 1
+
+    conn = sqlite3.connect(db_file)
+    row = conn.execute("SELECT company FROM ingested_jobs WHERE id = 'id-1'").fetchone()
+    conn.close()
+    assert row[0] == "Acme Corp"
+
+
+def test_get_filtered_jobs_excludes_demo_and_bad_urls():
+    today_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    sample = [
+        {
+            "uid": "gen-check-ok",
+            "title": "Platform Engineer",
+            "company": "RealCo",
+            "location": "Remote",
+            "work_mode": "remote",
+            "job_type": "full-time",
+            "category": "engineering",
+            "source": "companies",
+            "url": "https://realco.com/careers/platform",
+            "posted_date": today_iso,
+        },
+        {
+            "uid": "gen-check-demo",
+            "title": "Platform Engineer",
+            "company": "FakeCo",
+            "location": "Remote",
+            "work_mode": "remote",
+            "job_type": "full-time",
+            "category": "engineering",
+            "source": "demo",
+            "url": "https://realco.com/careers/demo",
+            "posted_date": today_iso,
+        },
+    ]
+    POSTED_JOBS.extend(sample)
+    try:
+        jobs, _ = get_filtered_jobs(query="Platform Engineer", genuine_only=True)
+        uids = {j["uid"] for j in jobs}
+        assert "gen-check-ok" in uids
+        assert "gen-check-demo" not in uids
+    finally:
+        for s in sample:
+            if s in POSTED_JOBS:
+                POSTED_JOBS.remove(s)

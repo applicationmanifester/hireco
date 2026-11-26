@@ -111,12 +111,90 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _normalize_url(url: str) -> str:
+    """Normalize job URL for deduplication (strip trailing slash and UTM params)."""
+    u = (url or "").strip()
+    if not u:
+        return ""
+    try:
+        from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode
+        parsed = urlparse(u)
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return ""
+        clean_qs = [
+            (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=True)
+            if not k.lower().startswith("utm_") and k.lower() not in ("ref", "source", "fbclid", "gclid")
+        ]
+        path = parsed.path.rstrip("/") or "/"
+        return urlunparse((parsed.scheme.lower(), parsed.netloc.lower(), path, "", urlencode(clean_qs), ""))
+    except Exception:
+        return u
+
+
+def _is_valid_job_url(url: str) -> bool:
+    """Return True if URL is a credible, non-placeholder http(s) job link."""
+    norm = _normalize_url(url)
+    if not norm:
+        return False
+    lower = norm.lower()
+    bad_hosts = ("example.com", "yourcompany.com", "localhost", "127.0.0.1", "bit.ly", "tinyurl.com")
+    from urllib.parse import urlparse
+    host = urlparse(lower).netloc
+    if any(host == b or host.endswith("." + b) for b in bad_hosts):
+        return False
+    return True
+
+
+def filter_genuine_jobs(jobs: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
+    """Filter out demo, placeholder, fraudulent, and invalid/expired postings.
+
+    Returns (genuine_jobs, stats_dict).
+    """
+    genuine: List[Dict[str, Any]] = []
+    stats = {"rejected_demo": 0, "rejected_url": 0, "rejected_fraud": 0, "rejected_validity": 0}
+    for job in jobs:
+        if not job.get("title"):
+            continue
+        if str(job.get("source", "")).strip().lower() == "demo":
+            stats["rejected_demo"] += 1
+            continue
+        if not _is_valid_job_url(job.get("url", "")):
+            stats["rejected_url"] += 1
+            continue
+
+        fraud_score = 0.0
+        if _ALGORITHMS_AVAILABLE:
+            fraud_score, reasons = detect_fraud(job, risk_threshold=FRAUD_RISK_THRESHOLD)
+            job["_fraud_risk_score"] = round(fraud_score, 4)
+            job["_fraud_reasons"] = reasons
+            job["_fraud_suspicious"] = fraud_score >= FRAUD_RISK_THRESHOLD
+            if fraud_score >= FRAUD_RISK_THRESHOLD:
+                stats["rejected_fraud"] += 1
+                continue
+
+            v_result = check_job_validity(job, min_applicable_score=VALIDITY_THRESHOLD)
+            job["_validity_is_applicable"] = v_result.is_applicable
+            job["_validity_score"] = v_result.eligibility_score
+            job["_validity_blocking_issues"] = v_result.blocking_issues
+            job["_validity_warnings"] = v_result.warnings
+            job["_validity_reasons"] = v_result.reasons
+            if not v_result.is_applicable:
+                stats["rejected_validity"] += 1
+                continue
+            job["_trust_score"] = round(max(0.0, min(100.0, v_result.eligibility_score * (1.0 - fraud_score * 0.5))), 1)
+        else:
+            job["_trust_score"] = 75.0
+
+        genuine.append(job)
+    return genuine, stats
+
+
 # ---------------------------------------------------------------------------
 # Write path
 # ---------------------------------------------------------------------------
 
 def upsert_jobs(jobs: Iterable[Dict[str, Any]]) -> int:
-    """Insert/refresh jobs; returns number of NEW jobs added."""
+    """Insert/refresh jobs with URL deduplication; returns number of NEW jobs added."""
     now = _now_iso()
     added = 0
     conn = _connect()
@@ -126,12 +204,32 @@ def upsert_jobs(jobs: Iterable[Dict[str, Any]]) -> int:
             for job in jobs:
                 if not job.get("id") or not job.get("title"):
                     continue
+                url = str(job.get("url", "") or "").strip()
+                if not _is_valid_job_url(url):
+                    continue
                 cur = conn.execute(
-                    "SELECT 1 FROM ingested_jobs WHERE id = ?", (job["id"],))
-                if cur.fetchone():
+                    "SELECT id, company, salary, skills, description FROM ingested_jobs WHERE id = ?",
+                    (job["id"],),
+                ).fetchone()
+                if cur is None and url:
+                    cur = conn.execute(
+                        "SELECT id, company, salary, skills, description FROM ingested_jobs WHERE url = ? LIMIT 1",
+                        (url,),
+                    ).fetchone()
+                if cur:
+                    # Refresh last_seen and backfill any previously empty metadata fields
+                    updates = ["last_seen = ?", "times_seen = times_seen + 1"]
+                    params: List[Any] = [now]
+                    for col in ("company", "salary", "skills", "description"):
+                        new_val = str(job.get(col, "") or "").strip()
+                        if new_val and not (cur[col] or "").strip():
+                            updates.append(f"{col} = ?")
+                            params.append(new_val)
+                    params.append(cur["id"])
                     conn.execute(
-                        "UPDATE ingested_jobs SET last_seen = ?, times_seen = times_seen + 1 "
-                        "WHERE id = ?", (now, job["id"]))
+                        f"UPDATE ingested_jobs SET {', '.join(updates)} WHERE id = ?",
+                        params,
+                    )
                     continue
                 conn.execute(
                     "INSERT INTO ingested_jobs ({fields}, first_seen, last_seen) "
@@ -180,16 +278,50 @@ def _enforce_job_retention(max_jobs: int) -> int:
         conn.close()
 
 
+def cleanup_ingested_jobs() -> Dict[str, int]:
+    """Remove demo, invalid-URL, and duplicate-URL rows from ingested_jobs."""
+    conn = _connect()
+    removed_invalid = 0
+    removed_dups = 0
+    try:
+        _ensure_schema(conn)
+        with _write_lock, conn:
+            cur_inv = conn.execute(
+                "DELETE FROM ingested_jobs WHERE LOWER(source) = 'demo' "
+                "OR url IS NULL OR url = '' OR url = '#' "
+                "OR (LOWER(url) NOT LIKE 'http://%' AND LOWER(url) NOT LIKE 'https://%')"
+            )
+            removed_invalid = cur_inv.rowcount or 0
+            # Keep the most recently seen (and richest) row per unique URL
+            cur_dup = conn.execute(
+                """
+                DELETE FROM ingested_jobs
+                WHERE rowid NOT IN (
+                    SELECT MAX(rowid)
+                    FROM ingested_jobs
+                    GROUP BY url
+                )
+                """
+            )
+            removed_dups = cur_dup.rowcount or 0
+        logger.info("Cleanup: removed %d invalid, %d duplicate URLs", removed_invalid, removed_dups)
+    except Exception:
+        logger.exception("cleanup_ingested_jobs failed")
+    finally:
+        conn.close()
+    return {"removed_invalid": removed_invalid, "removed_duplicates": removed_dups, "stored_total": stored_count()}
+
+
 def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
-    """Fetch a fresh pool from all sources and store it. Returns a report."""
+    """Fetch a fresh pool from all sources, filter for genuinity, and store it."""
     started = time.time()
     if get_engine is None:
         return {"ok": False, "error": "engine unavailable"}
 
     all_jobs: List[Dict[str, Any]] = []
-    queries = [query] if query else ([""] + (SEED_KEYWORDS[:5] if deep_scan else []))
-    sources_summary = {}
-    sources_failed = []
+    queries = [query] if query else ([""] + (SEED_KEYWORDS if deep_scan else SEED_KEYWORDS[:3]))
+    sources_summary: Dict[str, int] = {}
+    sources_failed: List[str] = []
     total_fetched = 0
 
     for q in queries:
@@ -206,66 +338,51 @@ def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
             total_fetched += result.total
             for s, cnt in result.sources.items():
                 sources_summary[s] = sources_summary.get(s, 0) + cnt
-            sources_failed.extend(result.sources_failed)
+            for sf in result.sources_failed:
+                if sf not in sources_failed:
+                    sources_failed.append(sf)
         except Exception as exc:
             logger.warning("Ingest query %r failed: %s", q, exc)
 
     jobs_list = all_jobs
-    
+
     # Step 1: Near-duplicate removal (MinHash LSH)
     dedup_removed = 0
     if _ALGORITHMS_AVAILABLE and jobs_list:
         unique_jobs, dedup_removed = deduplicate_jobs(jobs_list, threshold=0.85)
         jobs_list = unique_jobs
         logger.info("Ingest dedup: removed %d near-duplicates", dedup_removed)
-    
-    # Step 2: Fraud detection (flag suspicious jobs, store score)
-    fraud_flagged = 0
-    if _ALGORITHMS_AVAILABLE and jobs_list:
-        for job in jobs_list:
-            score, reasons = detect_fraud(job, risk_threshold=FRAUD_RISK_THRESHOLD)
-            job["_fraud_risk_score"] = round(score, 4)
-            job["_fraud_reasons"] = reasons
-            job["_fraud_suspicious"] = score >= FRAUD_RISK_THRESHOLD
-            if score >= FRAUD_RISK_THRESHOLD:
-                fraud_flagged += 1
-        logger.info("Ingest fraud: flagged %d suspicious jobs", fraud_flagged)
-    
-    # Step 3: Validity / eligibility check (expired, closed, missing fields, etc.)
-    validity_flagged = 0
-    if _ALGORITHMS_AVAILABLE and jobs_list:
-        for job in jobs_list:
-            v_result = check_job_validity(
-                job,
-                min_applicable_score=VALIDITY_THRESHOLD,
-            )
-            job["_validity_is_applicable"] = v_result.is_applicable
-            job["_validity_score"] = v_result.eligibility_score
-            job["_validity_blocking_issues"] = v_result.blocking_issues
-            job["_validity_warnings"] = v_result.warnings
-            job["_validity_reasons"] = v_result.reasons
-            if not v_result.is_applicable:
-                validity_flagged += 1
-        logger.info("Ingest validity: flagged %d non-applicable jobs", validity_flagged)
-    
-    added = upsert_jobs(jobs_list)
+
+    # Step 2: Genuinity filtering (demo, placeholder URLs, fraud, validity/expiry)
+    genuine_jobs, genuinity_stats = filter_genuine_jobs(jobs_list)
+    fraud_flagged = genuinity_stats["rejected_fraud"]
+    validity_flagged = genuinity_stats["rejected_validity"]
+    logger.info(
+        "Ingest genuinity: kept %d/%d (fraud=%d, invalid=%d, bad_url=%d, demo=%d)",
+        len(genuine_jobs), len(jobs_list), fraud_flagged, validity_flagged,
+        genuinity_stats["rejected_url"], genuinity_stats["rejected_demo"],
+    )
+
+    added = upsert_jobs(genuine_jobs)
     pruned = _enforce_job_retention(MAX_STORED_JOBS)
     report = {
         "ok": True,
-        "fetched": result.total,
+        "fetched": total_fetched,
         "dedup_removed": dedup_removed,
         "fraud_flagged": fraud_flagged,
         "validity_flagged": validity_flagged,
+        "genuinity_rejected": genuinity_stats,
+        "genuine_kept": len(genuine_jobs),
         "new_stored": added,
         "pruned": pruned,
         "stored_total": stored_count(),
-        "sources": result.sources,
-        "sources_failed": result.sources_failed,
+        "sources": sources_summary,
+        "sources_failed": sources_failed,
         "seconds": round(time.time() - started, 1),
         "at": _now_iso(),
     }
-    logger.info("ingest: +%d new (pool %d, stored %d)", added, result.total,
-                report["stored_total"])
+    logger.info("ingest: +%d new (pool %d, genuine %d, stored %d)", added, total_fetched,
+                len(genuine_jobs), report["stored_total"])
     return report
 
 
@@ -439,11 +556,14 @@ _loop_started = False
 
 
 def _loop() -> None:
+    cycle = 0
     while True:
         try:
-            ingest_once()
+            # Deep scan on first cycle and every 3rd cycle to maximize job count across query-capped boards
+            ingest_once(deep_scan=(cycle % 3 == 0))
         except Exception:
             logger.exception("ingest cycle failed")
+        cycle += 1
         time.sleep(max(60, INGEST_INTERVAL))
 
 

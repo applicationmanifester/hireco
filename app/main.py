@@ -45,7 +45,10 @@ from app.scrapers.aggregator import (JOB_TYPES, WORK_MODES, CATEGORIES,
                                      SOURCE_LABELS as AGGREGATOR_SOURCE_LABELS)
 from app.scrapers.roles import all_seniority_levels, infer_seniority, seniority_label
 from app.ranking import rank_jobs, query_matches
-from app.ingest import search_stored, ingest_status, ingest_once, start_ingest_loop
+from app.ingest import (
+    search_stored, ingest_status, ingest_once, start_ingest_loop,
+    filter_genuine_jobs, cleanup_ingested_jobs, _is_valid_job_url,
+)
 from app.search import ensure_search_index, index_jobs, search_jobs
 from app.messaging.ws_manager import ws_manager
 from app.messaging.redis_pubsub import redis_pubsub
@@ -868,6 +871,7 @@ def get_filtered_jobs(
     track: Optional[str] = None,
     min_salary: Optional[float] = None,
     posted_within: Optional[int] = None,
+    genuine_only: bool = True,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Instant database-first search with SQLite stored jobs and live fallback."""
     seen_sigs: set = set()
@@ -982,6 +986,20 @@ def get_filtered_jobs(
                 filtered_recent.append(j)
         jobs_list = filtered_recent
 
+    # 3.7 Genuinity & URL validation filter
+    if genuine_only:
+        trusted_sources = {"ats", "companies", "employer", "linkedin", "indeed", "remoteok", "remotive", "arbeitnow", "himalayas", "jobicy", "weworkremotely", "hackernews", "pythonorg"}
+        clean_jobs: List[Dict[str, Any]] = []
+        for j in jobs_list:
+            src = str(j.get("source", "")).strip().lower()
+            if src == "demo":
+                continue
+            if not _is_valid_job_url(j.get("url", "")):
+                continue
+            j["verified_source"] = src in trusted_sources or bool(j.get("verified"))
+            clean_jobs.append(j)
+        jobs_list = clean_jobs
+
     # 4. Sorting & Ranking
     jobs_list = _apply_sort(jobs_list, sort, query or "")
     jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
@@ -1001,6 +1019,7 @@ def home(
     seniority: Optional[str] = Query(None),
     min_salary: Optional[float] = Query(None),
     posted_within: Optional[int] = Query(None),
+    genuine_only: bool         = Query(True),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -1015,6 +1034,7 @@ def home(
         seniority=seniority,
         sort=sort, refresh=refresh, limit=1000000,
         min_salary=min_salary, posted_within=posted_within,
+        genuine_only=genuine_only,
     )
 
     page = max(1, page)
@@ -1117,6 +1137,7 @@ def api_jobs(
     domain:    Optional[str] = Query(None),
     min_salary: Optional[float] = Query(None),
     posted_within: Optional[int] = Query(None),
+    genuine_only: bool         = Query(True),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -1134,6 +1155,7 @@ def api_jobs(
         seniority=seniority,
         sort=sort, refresh=refresh, limit=1000000, track=resolved_track,
         min_salary=min_salary, posted_within=posted_within,
+        genuine_only=genuine_only,
     )
 
     page = max(1, page)
@@ -1621,6 +1643,12 @@ def api_ingest_status():
 @app.post("/api/ingest/run")
 def api_ingest_run(deep_scan: bool = False, query: str = ""):
     return JSONResponse(ingest_once(deep_scan=deep_scan, query=query))
+
+
+@app.post("/api/ingest/cleanup")
+def api_ingest_cleanup():
+    """Remove duplicate URLs and invalid/demo postings from the stored pool."""
+    return JSONResponse({"ok": True, **cleanup_ingested_jobs()})
 
 
 # ---------------------------------------------------------------------------

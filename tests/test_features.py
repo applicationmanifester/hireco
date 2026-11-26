@@ -31,7 +31,7 @@ def _seed_sample_jobs():
             "skills": "Python, FastAPI, PostgreSQL",
             "description": "Build scalable backend APIs in Python and FastAPI.",
             "posted_date": today_iso,
-            "url": "https://example.com/jobs/1",
+            "url": "https://acmetech.io/careers/1",
         },
         {
             "uid": "feat-test-2",
@@ -46,7 +46,7 @@ def _seed_sample_jobs():
             "skills": "React, TypeScript, CSS",
             "description": "Build UI components in React.",
             "posted_date": "2020-01-01",
-            "url": "https://example.com/jobs/2",
+            "url": "https://betacorp.io/careers/2",
         },
         {
             "uid": "feat-test-3",
@@ -61,7 +61,7 @@ def _seed_sample_jobs():
             "skills": "Python, Kubernetes, FastAPI",
             "description": "Lead platform architecture.",
             "posted_date": today_iso,
-            "url": "https://example.com/jobs/3",
+            "url": "https://gammasystems.io/careers/3",
         },
     ]
     with _JOB_CACHE_LOCK:
