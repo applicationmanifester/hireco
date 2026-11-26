@@ -8,7 +8,7 @@
   <div class="container">
 
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-8">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
       <div>
         <h1 class="section-title flex items-center gap-3">
           <i class="fa-solid fa-clipboard-check" style="color: var(--color-primary);" aria-hidden="true"></i>
@@ -16,9 +16,25 @@
         </h1>
         <p class="section-subtitle">Drag a card between columns — or use its status menu — to follow every application.</p>
       </div>
-      <a href="/resume-matches" class="btn btn-primary shrink-0">
-        <i class="fa-solid fa-wand-magic-sparkles mr-2" aria-hidden="true"></i> Match My Resume
-      </a>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <button type="button" id="open-add-tracked" class="btn btn-secondary">
+          <i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i> Add Application
+        </button>
+        <a href="/api/tracked/export" class="btn btn-secondary" title="Download CSV of all tracked applications">
+          <i class="fa-solid fa-file-csv mr-1.5" aria-hidden="true"></i> Export CSV
+        </a>
+        <a href="/resume-matches" class="btn btn-primary">
+          <i class="fa-solid fa-wand-magic-sparkles mr-1.5" aria-hidden="true"></i> Match My Resume
+        </a>
+      </div>
+    </div>
+
+    <!-- Search bar -->
+    <div class="mb-6">
+      <div class="relative max-w-md">
+        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden="true"></i>
+        <input type="search" id="tracker-search" class="form-input pl-10 w-full" placeholder="Filter by role, company, location, or note..." aria-label="Filter tracked applications" />
+      </div>
     </div>
 
     {% set status_meta = {
@@ -81,13 +97,16 @@
               <span><i class="fa-regular fa-clock" aria-hidden="true"></i> {{ (job.created_at | replace('T', ' '))[:10] }}</span>
               {% if job.source %}<span>· via {{ job.source }}</span>{% endif %}
             </div>
-            {% if job.note %}<p class="co mt-2 italic">&ldquo;{{ job.note }}&rdquo;</p>{% endif %}
+            <p class="co mt-2 italic card-note-text {% if not job.note %}hidden{% endif %}" data-raw-note="{{ job.note or '' }}">{% if job.note %}&ldquo;{{ job.note }}&rdquo;{% endif %}</p>
             <div class="card-actions">
               <select class="status-select form-select" data-id="{{ job.id }}" aria-label="Status for {{ job.title }}">
                 {% for opt in statuses %}
                 <option value="{{ opt }}" {{ 'selected' if job.status == opt }}>{{ status_meta[opt]['label'] }}</option>
                 {% endfor %}
               </select>
+              <button class="btn btn-ghost btn-sm btn-icon edit-note-btn" data-id="{{ job.id }}" aria-label="Edit note for {{ job.title }}" title="Add or edit note">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
               <button class="btn btn-ghost btn-sm btn-icon remove-btn" data-id="{{ job.id }}" aria-label="Remove {{ job.title }}" title="Remove from tracker">
                 <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
               </button>
@@ -112,6 +131,55 @@
       </div>
     </div>
     {% endif %}
+
+    <!-- Add Application Modal -->
+    <div id="add-tracked-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="add-tracked-title">
+      <div class="card card-elevated w-full max-w-lg p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 id="add-tracked-title" class="text-lg font-bold" style="color: var(--color-text-primary);">Add Application</h2>
+          <button type="button" id="close-add-tracked" class="btn btn-ghost btn-sm btn-icon" aria-label="Close modal">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
+        <form id="add-tracked-form" class="space-y-4">
+          <div>
+            <label class="form-label" for="add-title">Job Title <span class="required">*</span></label>
+            <input type="text" id="add-title" name="title" required class="form-input w-full" placeholder="e.g. Senior Backend Engineer" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="form-label" for="add-company">Company</label>
+              <input type="text" id="add-company" name="company" class="form-input w-full" placeholder="e.g. Stripe" />
+            </div>
+            <div>
+              <label class="form-label" for="add-location">Location</label>
+              <input type="text" id="add-location" name="location" class="form-input w-full" placeholder="e.g. Remote / Bangalore" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="form-label" for="add-status">Status</label>
+              <select id="add-status" name="status" class="form-select w-full">
+                {% for opt in statuses %}
+                <option value="{{ opt }}">{{ status_meta[opt]['label'] }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="form-label" for="add-url">Job URL</label>
+              <input type="url" id="add-url" name="url" class="form-input w-full" placeholder="https://..." />
+            </div>
+          </div>
+          <div>
+            <label class="form-label" for="add-note">Notes</label>
+            <textarea id="add-note" name="note" rows="2" class="form-input w-full" placeholder="Recruiter contact, referral, interview date..."></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus mr-1.5" aria-hidden="true"></i> Save Application</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
   </div>
 </section>

@@ -466,8 +466,22 @@ def alerts_page(request: Request):
 @router.post("/api/track-job")
 async def api_track_job(request: Request):
     body = await request.json()
-    uid = body.get("uid", "")
+    uid = body.get("uid") or body.get("job_id") or ""
     job = JOB_CACHE.get(uid) if uid else None
+    if job is None and uid:
+        for j in POSTED_JOBS:
+            if j.get("uid") == uid:
+                job = j
+                break
+    if job is None and uid:
+        try:
+            conn = db._connect()
+            row = conn.execute("SELECT * FROM ingested_jobs WHERE id = ?", (uid,)).fetchone()
+            conn.close()
+            if row and _build_job_dict:
+                job = _build_job_dict(dict(row))
+        except Exception:
+            pass
     if job is None and isinstance(body.get("job"), dict):
         job = body["job"]
     if job is None:
@@ -481,13 +495,58 @@ def api_tracked(status: Optional[str] = Query(None)):
     return JSONResponse({"tracked": db.list_tracked(status or "")})
 
 
+@router.get("/api/tracked/export")
+def api_export_tracked(status: Optional[str] = Query(None)):
+    """Export tracked job applications as CSV."""
+    import csv, io
+    from fastapi.responses import Response
+    rows = db.list_tracked(status or "")
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["ID", "Title", "Company", "Location", "Status", "Source", "URL", "Note", "Created At", "Updated At"])
+    for r in rows:
+        writer.writerow([
+            r.get("id", ""), r.get("title", ""), r.get("company", ""),
+            r.get("location", ""), r.get("status", ""), r.get("source", ""),
+            r.get("url", ""), r.get("note", ""), r.get("created_at", ""), r.get("updated_at", "")
+        ])
+    return Response(
+        content=buf.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=hireco_applications.csv"},
+    )
+
+
 @router.post("/api/tracked/{track_id}")
 async def api_update_tracked(track_id: str, request: Request):
     body = await request.json()
-    entry = db.update_tracked(track_id, status=body.get("status", ""), note=body.get("note"))
+    status_val = body.get("status")
+    note_val = body.get("note")
+    entry = db.update_tracked(track_id, status=status_val if status_val != "" else None, note=note_val)
     if not entry:
         return JSONResponse({"success": False, "message": "Tracking entry not found"}, status_code=404)
     return JSONResponse({"success": True, "tracking": entry})
+
+
+@router.post("/api/update-tracker-status")
+async def api_update_tracker_status_compat(request: Request):
+    """Backward-compatible alias for updating tracked application status or note."""
+    body = await request.json()
+    track_id = body.get("id") or body.get("track_id") or ""
+    if not track_id:
+        return JSONResponse({"success": False, "message": "Missing id"}, status_code=400)
+    entry = db.update_tracked(track_id, status=body.get("status"), note=body.get("note"))
+    if not entry:
+        return JSONResponse({"success": False, "message": "Tracking entry not found"}, status_code=404)
+    return JSONResponse({"success": True, "tracking": entry})
+
+
+@router.post("/api/remove-from-tracker")
+async def api_remove_from_tracker_compat(request: Request):
+    """Backward-compatible alias for removing a tracked application."""
+    body = await request.json()
+    track_id = body.get("id") or body.get("track_id") or ""
+    return JSONResponse({"success": db.untrack_job(track_id) if track_id else False})
 
 
 @router.delete("/api/tracked/{track_id}")

@@ -197,7 +197,7 @@
 
     <!-- Structured Filter Bar -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 mb-6 shadow-xs transition-colors duration-200" id="filter-bar" role="search" aria-label="Job filters">
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 items-end">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-3 items-end">
         <div class="filter-group col-span-1">
           <label for="filter-category" class="filter-label">Category</label>
           <div class="filter-select-wrapper">
@@ -275,6 +275,31 @@
               {% for src in sources %}
               <option value="{{ src }}" {% if selected_source == src %}selected{% endif %}>{{ source_labels.get(src, src.title()) }}</option>
               {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group col-span-1">
+          <label for="filter-min-salary" class="filter-label">Min Salary</label>
+          <div class="filter-select-wrapper">
+            <select id="filter-min-salary" name="min_salary" class="form-select text-xs py-2 rounded-xl" aria-label="Minimum salary">
+              <option value="">Any Pay</option>
+              <option value="5">5+ LPA</option>
+              <option value="10">10+ LPA</option>
+              <option value="20">20+ LPA</option>
+              <option value="30">30+ LPA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="filter-group col-span-1">
+          <label for="filter-posted-within" class="filter-label">Posted</label>
+          <div class="filter-select-wrapper">
+            <select id="filter-posted-within" name="posted_within" class="form-select text-xs py-2 rounded-xl" aria-label="Posted within">
+              <option value="">Any Time</option>
+              <option value="1">Last 24 hours</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
             </select>
           </div>
         </div>
@@ -382,8 +407,12 @@
           {% if selected_seniority %} · {{ seniority_labels.get(selected_seniority, selected_seniority) }}{% endif %}
         </p>
       </div>
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
         <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="results-count">{{ jobs|length }} of {{ total_jobs|default(jobs|length) }} jobs</span>
+        <button type="button" id="save-search-alert-btn" class="btn btn-secondary btn-sm rounded-xl text-xs" title="Save current search as a job alert">
+          <i class="fa-solid fa-bell text-amber-500 mr-1" aria-hidden="true"></i>
+          <span>Save Alert</span>
+        </button>
         <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm rounded-xl text-xs" title="Download current search results as CSV">
           <i class="fa-solid fa-file-arrow-down text-blue-600 mr-1" aria-hidden="true"></i>
           <span>Export CSV</span>
@@ -637,6 +666,8 @@
       job_type: '{{ selected_job_type or "" }}',
       seniority: '{{ selected_seniority or "" }}',
       source: '{{ selected_source or "" }}',
+      min_salary: '',
+      posted_within: '',
       sort: '{{ selected_sort or "relevance" }}',
       page: {{ page or 1 }}
     };
@@ -654,7 +685,10 @@
     const filterJobType = document.getElementById('filter-job-type');
     const filterSeniority = document.getElementById('filter-seniority');
     const filterSource = document.getElementById('filter-source');
+    const filterMinSalary = document.getElementById('filter-min-salary');
+    const filterPostedWithin = document.getElementById('filter-posted-within');
     const filterSort = document.getElementById('filter-sort');
+    const saveSearchAlertBtn = document.getElementById('save-search-alert-btn');
     const applyFiltersBtn = document.getElementById('apply-filters-btn');
     const clearFiltersBtn = document.getElementById('clear-filters');
     const filterChips = document.getElementById('filter-chips');
@@ -887,6 +921,8 @@
       if (currentFilters.job_type) p.set('job_type', currentFilters.job_type);
       if (currentFilters.seniority) p.set('seniority', currentFilters.seniority);
       if (currentFilters.source) p.set('source', currentFilters.source);
+      if (currentFilters.min_salary) p.set('min_salary', currentFilters.min_salary);
+      if (currentFilters.posted_within) p.set('posted_within', currentFilters.posted_within);
       if (currentFilters.sort && currentFilters.sort !== 'relevance') p.set('sort', currentFilters.sort);
       if (currentFilters.page && currentFilters.page > 1) p.set('page', currentFilters.page);
       return p.toString();
@@ -1153,15 +1189,53 @@
       currentFilters.page = 1;
       fetchJobsLive();
     });
+    filterMinSalary?.addEventListener('change', () => {
+      currentFilters.min_salary = filterMinSalary.value;
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
+    filterPostedWithin?.addEventListener('change', () => {
+      currentFilters.posted_within = filterPostedWithin.value;
+      currentFilters.page = 1;
+      fetchJobsLive();
+    });
     filterSort?.addEventListener('change', () => {
       currentFilters.sort = filterSort.value;
       fetchJobsLive();
     });
 
+    saveSearchAlertBtn?.addEventListener('click', async () => {
+      const nameParts = [currentFilters.q, currentFilters.category, currentFilters.location].filter(Boolean);
+      const alertName = nameParts.length ? nameParts.join(' · ') : 'All Live Jobs';
+      try {
+        const res = await fetch('/api/alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: alertName,
+            query: currentFilters.q || '',
+            location: currentFilters.location || '',
+            category: currentFilters.category || '',
+            job_type: currentFilters.job_type || '',
+            work_mode: currentFilters.work_mode || '',
+            frequency: 'daily',
+          }),
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Alert Saved', `"${alertName}" added to Job Alerts`, 'success');
+        } else {
+          showToast('Error', data.message || 'Could not save alert', 'error');
+        }
+      } catch (_) {
+        showToast('Error', 'Could not save alert', 'error');
+      }
+    });
+
     // Clear Filters
     clearFiltersBtn?.addEventListener('click', (e) => {
       e.preventDefault();
-      currentFilters = { q: '', location: '', category: '', work_mode: '', job_type: '', seniority: '', source: '', sort: 'relevance', page: 1 };
+      currentFilters = { q: '', location: '', category: '', work_mode: '', job_type: '', seniority: '', source: '', min_salary: '', posted_within: '', sort: 'relevance', page: 1 };
       if (heroQuery) heroQuery.value = '';
       if (heroLocation) heroLocation.value = '';
       if (filterCategory) filterCategory.value = '';
@@ -1169,6 +1243,8 @@
       if (filterJobType) filterJobType.value = '';
       if (filterSeniority) filterSeniority.value = '';
       if (filterSource) filterSource.value = '';
+      if (filterMinSalary) filterMinSalary.value = '';
+      if (filterPostedWithin) filterPostedWithin.value = '';
       if (filterSort) filterSort.value = 'relevance';
       if (filterChips) filterChips.innerHTML = '';
       document.querySelectorAll('.category-pill').forEach(p => p.classList.remove('active'));

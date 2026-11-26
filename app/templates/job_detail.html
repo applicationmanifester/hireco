@@ -116,14 +116,48 @@
         <!-- Skills / Tags -->
         {% if job.skills %}
         <div class="card-body border-t" style="border-color: var(--color-border);">
-          <h3 class="text-lg font-semibold mb-3" style="color: var(--color-text-primary);">Required Skills</h3>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-lg font-semibold" style="color: var(--color-text-primary);">Required Skills</h3>
+            <span id="detail-skill-fit" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"></span>
+          </div>
+          <div class="flex flex-wrap gap-2" id="detail-skills-list" data-skills="{{ job.skills }}">
             {% for skill in job.skills.split(',') %}
-            <span class="badge badge-neutral">{{ skill.strip() }}</span>
+            <span class="badge badge-neutral detail-skill-chip" data-skill="{{ skill.strip().lower() }}">{{ skill.strip() }}</span>
             {% endfor %}
           </div>
         </div>
         {% endif %}
+
+        <!-- AI Cover Letter Generator -->
+        <div class="card-body border-t" style="border-color: var(--color-border);">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-lg font-semibold flex items-center gap-2" style="color: var(--color-text-primary);">
+                <i class="fa-solid fa-wand-magic-sparkles text-blue-500" aria-hidden="true"></i>
+                Instant Cover Letter
+              </h3>
+              <p class="text-xs" style="color: var(--color-text-tertiary);">Tailored to {{ job.title }} at {{ job.company }}</p>
+            </div>
+            <button type="button" id="toggle-cover-letter" class="btn btn-secondary btn-sm">
+              <i class="fa-solid fa-file-pen mr-1.5" aria-hidden="true"></i> Draft Cover Letter
+            </button>
+          </div>
+          <div id="cover-letter-panel" class="hidden space-y-3 mt-4 p-4 rounded-xl border" style="border-color: var(--color-border); background: var(--color-background-secondary);">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="cl-name" class="form-input text-sm" placeholder="Your name (optional)" />
+              <input type="text" id="cl-experience" class="form-input text-sm" placeholder="Experience (e.g. 4 years in Python & AWS)" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="generate-cl-btn" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-sparkles mr-1.5" aria-hidden="true"></i> Generate
+              </button>
+              <button type="button" id="copy-cl-btn" class="btn btn-secondary btn-sm hidden">
+                <i class="fa-regular fa-copy mr-1.5" aria-hidden="true"></i> Copy
+              </button>
+            </div>
+            <textarea id="cl-output" rows="9" class="form-input w-full text-sm font-mono hidden" readonly></textarea>
+          </div>
+        </div>
 
         <!-- Footer Meta -->
         <div class="card-footer">
@@ -135,13 +169,37 @@
         </div>
       </article>
 
-      <!-- Related Jobs (placeholder) -->
+      <!-- Related Jobs -->
       <section class="section" aria-labelledby="related-heading">
         <div class="flex items-center justify-between mb-6">
           <h2 id="related-heading" class="section-title">Similar Opportunities</h2>
           <a href="/?category={{ job.category }}" class="btn btn-ghost btn-sm">View All</a>
         </div>
-        <p class="text-center" style="color: var(--color-text-tertiary); padding: var(--space-8);">Related jobs feature coming soon.</p>
+        {% if related_jobs %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {% for rj in related_jobs %}
+          <article class="card p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 mb-2 text-xs">
+                <span class="badge badge-{{ rj.work_mode|lower|default('onsite') }}">{{ work_mode_labels.get(rj.work_mode, rj.work_mode) }}</span>
+                {% if rj.salary %}<span class="font-semibold text-emerald-600">{{ rj.salary }}</span>{% endif %}
+              </div>
+              <h3 class="font-bold text-base mb-1" style="color: var(--color-text-primary);">
+                <a href="/job/{{ rj.uid }}" class="hover:underline">{{ rj.title }}</a>
+              </h3>
+              <p class="text-sm font-medium" style="color: var(--color-text-secondary);">{{ rj.company }}</p>
+              {% if rj.location %}<p class="text-xs mt-1" style="color: var(--color-text-tertiary);"><i class="fa-solid fa-location-dot mr-1" aria-hidden="true"></i>{{ rj.location }}</p>{% endif %}
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t" style="border-color: var(--color-border);">
+              <a href="/job/{{ rj.uid }}" class="text-xs font-semibold" style="color: var(--color-primary);">View Details &rarr;</a>
+              <a href="{{ rj.url }}" target="_blank" rel="noopener" class="text-xs" style="color: var(--color-text-tertiary);">Apply <i class="fa-solid fa-arrow-up-right-from-square ml-0.5" aria-hidden="true"></i></a>
+            </div>
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-center" style="color: var(--color-text-tertiary); padding: var(--space-8);">No similar roles found right now. <a href="/?category={{ job.category }}" class="underline">Browse {{ cat_labels.get(job.category, job.category) }} jobs</a>.</p>
+        {% endif %}
       </section>
     </div>
   </div>
@@ -195,7 +253,7 @@
           const res = await fetch('/api/track-job', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ job_id: jobId })
+            body: JSON.stringify({ uid: jobId, job_id: jobId })
           });
           const data = await res.json();
           if (data.success) {
@@ -225,6 +283,68 @@
           Hireco.showToast('Copied', 'Link copied to clipboard', 'success');
         }
       }
+    });
+
+    // Skill fit highlight from saved Smart Skill Matcher skills
+    const savedSkills = (localStorage.getItem('hireco_user_skills') || '')
+      .toLowerCase().split(/[\s,]+/).map(s => s.trim()).filter(s => s.length > 1);
+    const chips = document.querySelectorAll('.detail-skill-chip');
+    if (savedSkills.length && chips.length) {
+      let matched = 0;
+      chips.forEach(chip => {
+        const sk = chip.dataset.skill || '';
+        if (savedSkills.some(u => sk.includes(u) || u.includes(sk))) {
+          matched++;
+          chip.classList.remove('badge-neutral');
+          chip.classList.add('badge-success');
+        }
+      });
+      const badge = document.getElementById('detail-skill-fit');
+      if (badge) {
+        const pct = Math.round((matched / chips.length) * 100);
+        badge.textContent = `${matched}/${chips.length} skills match (${pct}%)`;
+        badge.classList.remove('hidden');
+      }
+    }
+
+    // Cover Letter Generator
+    const clToggle = document.getElementById('toggle-cover-letter');
+    const clPanel = document.getElementById('cover-letter-panel');
+    const clGenBtn = document.getElementById('generate-cl-btn');
+    const clCopyBtn = document.getElementById('copy-cl-btn');
+    const clOut = document.getElementById('cl-output');
+    clToggle?.addEventListener('click', () => clPanel?.classList.toggle('hidden'));
+    clGenBtn?.addEventListener('click', async () => {
+      clGenBtn.disabled = true;
+      try {
+        const res = await fetch('/api/generate-cover-letter', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            job_title: {{ job.title | tojson }},
+            company: {{ job.company | tojson }},
+            skills: localStorage.getItem('hireco_user_skills') || {{ (job.skills or '') | tojson }},
+            location: {{ (job.location or '') | tojson }},
+            candidate_name: document.getElementById('cl-name')?.value || 'Candidate',
+            experience: document.getElementById('cl-experience')?.value || 'hands-on industry experience',
+          }),
+        });
+        const data = await res.json();
+        if (data.success && clOut) {
+          clOut.value = data.cover_letter || '';
+          clOut.classList.remove('hidden');
+          clCopyBtn?.classList.remove('hidden');
+        }
+      } catch (_) {
+        Hireco.showToast('Error', 'Could not generate cover letter', 'error');
+      } finally {
+        clGenBtn.disabled = false;
+      }
+    });
+    clCopyBtn?.addEventListener('click', async () => {
+      if (!clOut?.value) return;
+      await navigator.clipboard.writeText(clOut.value);
+      Hireco.showToast('Copied', 'Cover letter copied to clipboard', 'success');
     });
   })();
 </script>

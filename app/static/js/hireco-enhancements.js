@@ -121,17 +121,20 @@
   /* ---------------- Kanban tracker ---------------- */
   let kanbanStatuses = [];
 
-  function updateTrackerStatus(id, status) {
-    return fetch('/api/update-tracker-status', {
+  function updateTrackerStatus(id, status, note) {
+    const payload = {};
+    if (status !== undefined && status !== null) payload.status = status;
+    if (note !== undefined && note !== null) payload.note = note;
+    return fetch(`/api/tracked/${encodeURIComponent(id)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify(payload),
     }).then(r => r.json());
   }
 
   function refreshCounts() {
     $$('.kanban-column').forEach(col => {
-      const n = $$('.kanban-card', col).length;
+      const n = $$('.kanban-card:not(.hidden)', col).length;
       const c = $('.count', col);
       if (c) c.textContent = n;
     });
@@ -139,9 +142,67 @@
 
   function initKanban() {
     const board = $('#kanban-board');
+    const searchInput = $('#tracker-search');
+    const addModal = $('#add-tracked-modal');
+    const openAddBtn = $('#open-add-tracked');
+    const closeAddBtn = $('#close-add-tracked');
+    const addForm = $('#add-tracked-form');
+
+    if (openAddBtn && addModal) {
+      openAddBtn.addEventListener('click', () => addModal.classList.remove('hidden'));
+      closeAddBtn?.addEventListener('click', () => addModal.classList.add('hidden'));
+      addModal.addEventListener('click', e => {
+        if (e.target === addModal) addModal.classList.add('hidden');
+      });
+    }
+
+    if (addForm) {
+      addForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const fd = new FormData(addForm);
+        const payload = {
+          title: (fd.get('title') || '').toString().trim(),
+          company: (fd.get('company') || '').toString().trim(),
+          location: (fd.get('location') || '').toString().trim(),
+          url: (fd.get('url') || '').toString().trim() || '#',
+          status: (fd.get('status') || 'applied').toString(),
+          note: (fd.get('note') || '').toString().trim(),
+          source: 'manual',
+        };
+        if (!payload.title) return toast('Required', 'Please enter a job title', 'warning');
+        try {
+          const res = await fetch('/api/track-job', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (data.success) {
+            toast('Added', 'Application added to tracker', 'success');
+            window.location.reload();
+          } else {
+            toast('Error', data.message || 'Could not add application', 'error');
+          }
+        } catch (_) {
+          toast('Error', 'Could not add application', 'error');
+        }
+      });
+    }
+
     if (!board) return;
     kanbanStatuses = $$('.kanban-column').map(c => c.dataset.status);
     refreshCounts();
+
+    if (searchInput) {
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        $$('.kanban-card', board).forEach(card => {
+          const text = (card.textContent || '').toLowerCase();
+          card.classList.toggle('hidden', Boolean(q && !text.includes(q)));
+        });
+        refreshCounts();
+      });
+    }
 
     let dragging = null;
     $$('.kanban-card', board).forEach(card => {
@@ -197,13 +258,36 @@
     });
 
     board.addEventListener('click', async e => {
+      const noteBtn = e.target.closest('.edit-note-btn');
+      if (noteBtn) {
+        const card = noteBtn.closest('.kanban-card');
+        const id = noteBtn.dataset.id;
+        const noteEl = $('.card-note-text', card);
+        const current = noteEl ? noteEl.dataset.rawNote || '' : '';
+        const next = prompt('Add or edit application note (e.g., interview date, recruiter name):', current);
+        if (next === null) return;
+        try {
+          const data = await updateTrackerStatus(id, null, next.trim());
+          if (data.success !== false) {
+            if (noteEl) {
+              noteEl.dataset.rawNote = next.trim();
+              noteEl.textContent = next.trim() ? `“${next.trim()}”` : '';
+              noteEl.classList.toggle('hidden', !next.trim());
+            }
+            toast('Saved', 'Application note updated', 'success');
+          } else {
+            toast('Error', data.message || 'Could not save note', 'error');
+          }
+        } catch (_) { toast('Error', 'Could not save note', 'error'); }
+        return;
+      }
+
       const btn = e.target.closest('.remove-btn');
       if (!btn) return;
       if (!confirm('Remove this application from your tracker?')) return;
       try {
-        const res = await fetch('/api/remove-from-tracker', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: btn.dataset.id }),
+        const res = await fetch(`/api/tracked/${encodeURIComponent(btn.dataset.id)}`, {
+          method: 'DELETE',
         });
         const data = await res.json();
         if (data.success) {

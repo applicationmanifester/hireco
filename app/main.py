@@ -73,6 +73,13 @@ try:
 except Exception:
     resume_ml_router = None
 
+# New persistent resume router with full CRUD, builder, templates, sharing
+try:
+    from app.resume_router import router as resume_router
+except Exception as _e:
+    resume_router = None
+    logging.getLogger(__name__).warning(f"Resume router not loaded: {_e}")
+
 # Initialize 2FA, Messaging, and Admin tables on module load
 try:
     init_totp_tables()
@@ -662,6 +669,10 @@ if gdpr_router:
 if resume_ml_router:
     app.include_router(resume_ml_router)
 
+# New persistent resume router with CRUD, builder, templates, sharing
+if resume_router:
+    app.include_router(resume_router)
+
 # Mount Extended Routes (Profile, Resume, Employer, Network, Notifications, Analytics)
 from app.routes_extended import router as extended_router
 app.include_router(extended_router)
@@ -854,7 +865,9 @@ def get_filtered_jobs(
     sort: str = "relevance",
     refresh: bool = False,
     limit: int = 1000000,
-    track: Optional[str] = None
+    track: Optional[str] = None,
+    min_salary: Optional[float] = None,
+    posted_within: Optional[int] = None,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     """Instant database-first search with SQLite stored jobs and live fallback."""
     seen_sigs: set = set()
@@ -953,6 +966,22 @@ def get_filtered_jobs(
         elif t_clean == 'tech':
             jobs_list = [j for j in jobs_list if j.get('track') != 'non-tech' and j.get('category') not in non_tech_cats]
 
+    # 3.6 Minimum salary (LPA) & Freshness (days) filtering
+    if min_salary is not None and min_salary > 0:
+        jobs_list = [
+            j for j in jobs_list
+            if parse_salary_number(j.get("salary", "")) >= float(min_salary)
+        ]
+
+    if posted_within is not None and posted_within > 0:
+        from app.ranking import _days_since_posted
+        filtered_recent = []
+        for j in jobs_list:
+            days = _days_since_posted(j.get("posted_date", ""))
+            if days is not None and days <= float(posted_within):
+                filtered_recent.append(j)
+        jobs_list = filtered_recent
+
     # 4. Sorting & Ranking
     jobs_list = _apply_sort(jobs_list, sort, query or "")
     jobs_list = sorted(jobs_list, key=lambda j: 0 if j.get("promoted") else 1)
@@ -970,6 +999,8 @@ def home(
     category:  Optional[str] = Query(None),
     source:    Optional[str] = Query(None),
     seniority: Optional[str] = Query(None),
+    min_salary: Optional[float] = Query(None),
+    posted_within: Optional[int] = Query(None),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -982,7 +1013,8 @@ def home(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
         seniority=seniority,
-        sort=sort, refresh=refresh, limit=1000000
+        sort=sort, refresh=refresh, limit=1000000,
+        min_salary=min_salary, posted_within=posted_within,
     )
 
     page = max(1, page)
@@ -1083,6 +1115,8 @@ def api_jobs(
     seniority: Optional[str] = Query(None),
     track:     Optional[str] = Query(None),
     domain:    Optional[str] = Query(None),
+    min_salary: Optional[float] = Query(None),
+    posted_within: Optional[int] = Query(None),
     sort:      str           = Query("relevance"),
     refresh:   bool          = Query(False),
     limit:     int           = Query(50),
@@ -1098,7 +1132,8 @@ def api_jobs(
         query=query, location=location, job_type=job_type,
         work_mode=work_mode, category=category, source=source,
         seniority=seniority,
-        sort=sort, refresh=refresh, limit=1000000, track=resolved_track
+        sort=sort, refresh=refresh, limit=1000000, track=resolved_track,
+        min_salary=min_salary, posted_within=posted_within,
     )
 
     page = max(1, page)
@@ -1289,7 +1324,7 @@ def api_search(
 
 @app.get("/job/{job_uid}", response_class=HTMLResponse)
 def job_detail(request: Request, job_uid: str):
-    """Job detail page."""
+    """Job detail page with related jobs and full metadata."""
     job = JOB_CACHE.get(job_uid)
     if not job:
         # Try to find in POSTED_JOBS
@@ -1309,12 +1344,47 @@ def job_detail(request: Request, job_uid: str):
             pass
     if not job:
         return templates.TemplateResponse(request, "404.html", {"request": request}, status_code=404)
-    
+
+    # Find up to 6 similar opportunities by category + skill overlap
+    related_jobs: List[Dict[str, Any]] = []
+    try:
+        candidates = list(JOB_CACHE.values()) + list(POSTED_JOBS)
+        if len(candidates) < 12:
+            for raw in search_stored(category=job.get("category") or "", limit=30):
+                candidates.append(_build_job_dict(raw))
+        target_skills = {s.strip().lower() for s in str(job.get("skills") or "").split(",") if s.strip()}
+        target_cat = (job.get("category") or "").lower()
+        target_mode = (job.get("work_mode") or "").lower()
+        seen_uids = {job.get("uid")}
+        scored_related = []
+        for cand in candidates:
+            cuid = cand.get("uid")
+            if not cuid or cuid in seen_uids or not cand.get("title"):
+                continue
+            seen_uids.add(cuid)
+            cand_skills = {s.strip().lower() for s in str(cand.get("skills") or "").split(",") if s.strip()}
+            overlap = len(target_skills & cand_skills) if target_skills and cand_skills else 0
+            score = overlap * 3
+            if target_cat and (cand.get("category") or "").lower() == target_cat:
+                score += 4
+            if target_mode and (cand.get("work_mode") or "").lower() == target_mode:
+                score += 1
+            if score > 0:
+                scored_related.append((score, cand))
+        scored_related.sort(key=lambda item: item[0], reverse=True)
+        related_jobs = [c for _, c in scored_related[:6]]
+    except Exception as exc:
+        logger.debug("Related jobs lookup skipped: %s", exc)
+
     return templates.TemplateResponse(request, "job_detail.html", {
         "request": request,
         "job": job,
+        "related_jobs": related_jobs,
         "job_type_labels": JOB_TYPE_LABELS,
         "work_mode_labels": WORK_MODE_LABELS,
+        "cat_labels": CAT_LABELS,
+        "cat_icons": CAT_ICONS,
+        "source_labels": SOURCE_LABELS,
     })
 
 
