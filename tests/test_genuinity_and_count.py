@@ -131,3 +131,81 @@ def test_get_filtered_jobs_excludes_demo_and_bad_urls():
         for s in sample:
             if s in POSTED_JOBS:
                 POSTED_JOBS.remove(s)
+
+
+def test_validity_rejects_stale_d_b_y_dates_and_expired_jobs():
+    from datetime import timedelta
+    from app.algorithms.job_validity import check_job_validity
+
+    old_date = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%d %b %Y")
+    stale_job = {
+        "id": "stale-1",
+        "title": "Senior Backend Engineer",
+        "company": "Stripe",
+        "location": "Remote",
+        "description": "Build scalable distributed payment APIs and services using Python and Go.",
+        "url": "https://stripe.com/jobs/999",
+        "posted_date": old_date,
+    }
+    res = check_job_validity(stale_job)
+    assert not res.is_applicable
+    assert any("days old" in issue for issue in res.blocking_issues)
+
+    past_exp = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+    expired_job = {**stale_job, "id": "exp-1", "posted_date": datetime.now(timezone.utc).strftime("%d %b %Y"), "expires_at": past_exp}
+    res_exp = check_job_validity(expired_job)
+    assert not res_exp.is_applicable
+    assert any("expired" in issue.lower() for issue in res_exp.blocking_issues)
+
+
+def test_expire_stale_jobs_deactivates_old_and_expired(tmp_path, monkeypatch):
+    from datetime import timedelta
+    db_file = str(tmp_path / "test_expire.db")
+    monkeypatch.setattr(ingest, "_db", None)
+    monkeypatch.setattr(ingest, "_db_path", lambda: db_file)
+    monkeypatch.setattr(ingest, "_last_schema_path", None)
+
+    ingest.upsert_jobs([
+        {
+            "id": "fresh-1",
+            "title": "Fresh Engineer",
+            "company": "Acme",
+            "location": "Remote",
+            "description": "Build great systems.",
+            "url": "https://acme.io/jobs/fresh-1",
+            "source": "ats",
+        },
+        {
+            "id": "old-1",
+            "title": "Old Engineer",
+            "company": "Acme",
+            "location": "Remote",
+            "description": "Old role.",
+            "url": "https://acme.io/jobs/old-1",
+            "source": "ats",
+        },
+        {
+            "id": "exp-1",
+            "title": "Expired Engineer",
+            "company": "Acme",
+            "location": "Remote",
+            "description": "Expired role.",
+            "url": "https://acme.io/jobs/exp-1",
+            "source": "ats",
+            "expires_at": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat(timespec="seconds"),
+        },
+    ])
+    assert ingest.stored_count() == 3
+
+    # Backdate old-1 last_seen to 30 days ago
+    old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds")
+    conn = sqlite3.connect(db_file)
+    conn.execute("UPDATE ingested_jobs SET last_seen = ? WHERE id = 'old-1'", (old_ts,))
+    conn.commit()
+    conn.close()
+
+    stats = ingest.expire_stale_jobs(ttl_days=21)
+    assert stats["expired"] == 2
+    assert ingest.stored_count() == 1
+    results = ingest.search_stored()
+    assert [r["id"] for r in results] == ["fresh-1"]

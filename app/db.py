@@ -562,6 +562,24 @@ CREATE INDEX IF NOT EXISTS idx_removal_status ON employer_removal_requests(statu
 
 # Posted jobs
 
+def _is_active_posted_job(row: Dict[str, Any]) -> bool:
+    """Return True if a posted job is active and not past expires_at."""
+    status = str(row.get("status") or "active").strip().lower()
+    if status in ("closed", "archived", "draft", "paused", "inactive", "filled", "cancelled", "expired"):
+        return False
+    expires_at = str(row.get("expires_at") or "").strip()
+    if expires_at:
+        try:
+            dt = datetime.fromisoformat(expires_at.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            if dt < datetime.now(timezone.utc):
+                return False
+        except Exception:
+            pass
+    return True
+
+
 def load_posted_jobs() -> List[Dict[str, Any]]:
     # 1. Try fetching from Supabase if configured
     if _supabase_client:
@@ -571,6 +589,7 @@ def load_posted_jobs() -> List[Dict[str, Any]]:
                 return [
                     {k: (bool(v) if k in ("verified", "promoted") else v) for k, v in row.items()}
                     for row in res.data
+                    if _is_active_posted_job(row)
                 ]
         except Exception as e:
             logger.warning("Supabase load_posted_jobs error (fallback to SQLite): %s", e)
@@ -580,7 +599,11 @@ def load_posted_jobs() -> List[Dict[str, Any]]:
         conn = _connect()
         try:
             rows = conn.execute("SELECT * FROM posted_jobs ORDER BY promoted DESC, created_at DESC").fetchall()
-            return [{k: (bool(v) if k in ("verified", "promoted") else v) for k, v in dict(r).items()} for r in rows]
+            return [
+                {k: (bool(v) if k in ("verified", "promoted") else v) for k, v in dict(r).items()}
+                for r in rows
+                if _is_active_posted_job(dict(r))
+            ]
         finally:
             conn.close()
 

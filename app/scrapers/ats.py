@@ -54,8 +54,18 @@ GREENHOUSE_SLUGS = [
     "zapier", "zendesk", "zocdoc", "zynga", "monzo", "deliveroo", "klarna",
     "checkout", "deepl", "strava", "alltrails", "whoop", "peloton",
     "roku", "opendoor", "compass", "redfin", "zillow", "clari", "drift",
-    "dialpad", "aircall", "supermetrics"
+    "dialpad", "aircall", "supermetrics",
+    # Indian tech companies on Greenhouse
+    "razorpay", "swiggy", "zomato", "phonepe", "cred", "meesho", "zepto", "postman",
+    # More global tech companies
+    "atlassian", "confluence", "trello", "zoom", "dropbox", "box", "egnyte",
+    "hubspot", "marketo", "pardot", "salesforce", "servicenow", "workday",
+    "sap", "oracle", "adobe", "autodesk", "cadence", "synopsys",
+    "nvidia", "amd", "intel", "qualcomm", "broadcom", "texas-instruments",
+    "siemens", "bosch", "sap-concur", "shopify-plus", "bigcommerce",
 ]
+GREENHOUSE_SLUGS = list(dict.fromkeys(GREENHOUSE_SLUGS))
+
 LEVER_SLUGS = [
     "affirm", "atlassian", "binance", "cred", "kinsta", "kraken", "loom",
     "meesho", "outreach", "paytm", "replit", "spotify",
@@ -63,8 +73,17 @@ LEVER_SLUGS = [
     "auth0", "clearbit", "coupa", "fullstory", "invision", "liferay",
     "marqeta", "medallia", "mux", "quora", "scribd", "twitch",
     "udacity", "wealthsimple", "wpengine", "zeplin", "zoox", "postscript",
-    "podium", "handshake", "carta", "dremio", "sourcegraph"
+    "podium", "handshake", "carta", "dremio", "sourcegraph",
+    # Indian companies on Lever
+    "razorpay", "phonepe", "swiggy", "zomato", "zepto",
+    "flipkart", "myntra", "policybazaar",
+    # More global companies on Lever
+    "airbnb", "uber", "lyft", "netflix", "pinterest",
+    "squarespace", "webflow", "framer", "linear", "notion",
+    "stripe", "square", "adyen", "paypal", "venmo",
 ]
+LEVER_SLUGS = list(dict.fromkeys(LEVER_SLUGS))
+
 ASHBY_SLUGS = [
     "baseten", "braintrust", "browserbase", "cartesia", "character", "cohere",
     "cursor", "deepgram", "elevenlabs", "firecrawl", "hyperbolic", "inngest",
@@ -76,8 +95,11 @@ ASHBY_SLUGS = [
     "agentops", "airplane", "anysphere", "axiom", "calcom", "convex",
     "crawlee", "daily", "fal", "langfuse", "mem0", "mistral", "n8n",
     "pydantic", "together", "tldraw", "triggerdev", "unkey", "v0",
-    "groq", "scale", "llamaindex", "magic", "cursor-ai"
+    "groq", "scale", "llamaindex", "magic", "cursor-ai",
+    # More AI & high-growth tech employers on Ashby
+    "anthropic", "huggingface", "render", "fly", "digitalocean", "lambda", "vercel",
 ]
+ASHBY_SLUGS = list(dict.fromkeys(ASHBY_SLUGS))
 
 _BOARD_TIMEOUT = 10
 _MAX_PER_COMPANY = int(os.environ.get("MAX_PER_COMPANY", "1000000"))  # no effective cap

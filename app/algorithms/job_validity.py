@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 logger = logging.getLogger(__name__)
@@ -76,8 +77,8 @@ SUSPICIOUS_PATTERNS = [
 # Minimum description length for a credible posting
 MIN_DESCRIPTION_LENGTH = 50
 
-# Maximum job age (days) before considered stale without recent activity
-MAX_JOB_AGE_DAYS = 90
+# Maximum job age (days) before considered stale/expired without recent activity
+MAX_JOB_AGE_DAYS = 60
 
 
 def _tokens(text: str) -> List[str]:
@@ -87,11 +88,20 @@ def _tokens(text: str) -> List[str]:
 def _parse_date(posted: str) -> Optional[datetime]:
     if not posted:
         return None
+    s = str(posted).strip()
     try:
-        dt = datetime.fromisoformat(str(posted).replace("Z", "+00:00"))
-        if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+    except Exception:
+        pass
+    for fmt in ("%d %b %Y", "%d %B %Y", "%Y-%m-%d", "%b %d, %Y", "%B %d, %Y"):
+        try:
+            return datetime.strptime(s, fmt).replace(tzinfo=timezone.utc)
+        except ValueError:
+            continue
+    try:
+        dt = parsedate_to_datetime(s)
+        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
     except Exception:
         return None
 
@@ -328,7 +338,7 @@ class JobValidityChecker:
             return 0.0, None, None
         age_days = (datetime.now(timezone.utc) - last_activity).days
         if age_days > self.max_job_age_days:
-            return 0.6, "stale_job", f"Job is {age_days} days old with no recent activity"
+            return 1.0, "stale_job", f"Job is {age_days} days old (exceeds {self.max_job_age_days}d limit)"
         if age_days > self.max_job_age_days // 2:
             return 0.2, "aging_job", f"Job is {age_days} days old"
         return 0.0, None, None

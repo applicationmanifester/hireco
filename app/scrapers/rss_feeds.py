@@ -27,6 +27,20 @@ RSS_FEEDS = [
     {"name": "Wipro Careers", "url": "https://careers.wipro.com/rss", "company": "Wipro"},
     {"name": "HCL Careers", "url": "https://careers.hcltech.com/rss", "company": "HCL"},
     {"name": "Tech Mahindra Careers", "url": "https://careers.techmahindra.com/rss", "company": "Tech Mahindra"},
+    {"name": "HCLTech Careers Alt", "url": "https://www.hcltech.com/careers/rss", "company": "HCLTech"},
+    {"name": "Larsen Toubro Careers", "url": "https://www.larsentoubro.com/careers/rss", "company": "L&T"},
+    {"name": "Mahindra Careers", "url": "https://careers.mahindra.com/rss", "company": "Mahindra"},
+    {"name": "Tata Motors Careers", "url": "https://www.tatamotors.com/careers/rss", "company": "Tata Motors"},
+    {"name": "Bajaj Auto Careers", "url": "https://www.bajajauto.com/careers/rss", "company": "Bajaj Auto"},
+    {"name": "Hero MotoCorp Careers", "url": "https://www.heromotocorp.com/careers/rss", "company": "Hero MotoCorp"},
+    {"name": "Maruti Suzuki Careers", "url": "https://www.marutisuzuki.com/careers/rss", "company": "Maruti Suzuki"},
+    {"name": "TVS Motor Careers", "url": "https://www.tvsmotor.com/careers/rss", "company": "TVS Motor"},
+    {"name": "Ashok Leyland Careers", "url": "https://www.ashokleyland.com/careers/rss", "company": "Ashok Leyland"},
+    {"name": "Cummins India Careers", "url": "https://www.cumminsindia.com/careers/rss", "company": "Cummins India"},
+    {"name": "Bosch India Careers", "url": "https://www.bosch.in/careers/rss", "company": "Bosch India"},
+    {"name": "Siemens India Careers", "url": "https://new.siemens.com/in/en/company/careers/rss", "company": "Siemens India"},
+    {"name": "SAP India Careers", "url": "https://careers.sap.com/rss", "company": "SAP India"},
+    {"name": "Oracle India Careers", "url": "https://www.oracle.com/in/careers/rss", "company": "Oracle India"},
     # ATS-provided RSS feeds
     {"name": "Greenhouse RSS", "url": "https://boards-api.greenhouse.io/v1/boards/feeds/rss", "company": "Greenhouse"},
     {"name": "Lever RSS", "url": "https://api.lever.co/v0/feed/rss", "company": "Lever"},
@@ -90,15 +104,14 @@ class RSSFeedScraper(BaseScraper):
                                 "skills": skills_str,
                                 "url": link,
                                 "source": self.source_name,
-                                "posted_date": entry.get("published", entry.get("updated", "")),
+                                "posted_date": entry.get("published", entry.get("updated","")),
                             })
                         except Exception as e:
                             logger.warning(f"RSS entry parse error: {e}")
                             continue
                 except Exception as e:
-                    logger.error(f"RSS feed {feed_info['name']} error: {e}")
+                    logger.error(f"RSS feed fetch error for {feed_info['name']}: {e}")
                     continue
         except Exception as e:
-            logger.error(f"RSS scraper error: {e}")
-        
-        return jobs
+            logger.error(f"RSS scrape error: {e}")
+        return jobs[:limit]

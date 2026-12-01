@@ -12,8 +12,8 @@ import os
 import sqlite3
 import threading
 import time
-from datetime import datetime, timezone
-from typing import Any, Dict, Iterable, List, Optional
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 try:
     from app import db as _db
@@ -42,14 +42,30 @@ logger = logging.getLogger(__name__)
 
 INGEST_INTERVAL = int(os.environ.get("INGEST_INTERVAL", "300"))
 MAX_STORED_JOBS = int(os.environ.get("MAX_STORED_JOBS", "150000"))
+JOB_TTL_DAYS = int(os.environ.get("JOB_TTL_DAYS", "21"))
 FRAUD_RISK_THRESHOLD = float(os.environ.get("FRAUD_RISK_THRESHOLD", "0.6"))
 VALIDITY_THRESHOLD = float(os.environ.get("VALIDITY_THRESHOLD", "40.0"))
 
-# Seed keywords for multi-query deep sweeps to maximize yield from query-capped job boards
+# Full-dump / ATS sources only need to be fetched once per cycle with query=""
+_FULL_DUMP_SOURCES = [
+    "ats", "companies", "remoteok", "remotive", "arbeitnow", "himalayas",
+    "jobicy", "weworkremotely", "hackernews", "pythonorg", "landingjobs",
+    "workingnomads", "skipthedrive", "jobspresso", "rss",
+]
+# Query-driven / paginated search boards benefit from multi-keyword fan-out
+_QUERY_DRIVEN_SOURCES = [
+    "indeed", "linkedin", "naukri", "glassdoor", "cutshort",
+    "internshala", "foundit", "freshersworld", "shine", "ncs", "eurojobs",
+]
+
+# Seed keywords for multi-query sweeps across query-capped job boards
 SEED_KEYWORDS = [
     "software engineer", "frontend", "backend", "fullstack",
     "devops cloud", "data science ai", "product manager", "designer ux",
-    "sales marketing", "security analyst"
+    "sales marketing", "security analyst",
+    "python developer", "java developer", "react developer", "node.js",
+    "machine learning", "data engineer", "qa automation", "mobile android ios",
+    "finance analyst", "hr recruiter", "business analyst", "operations manager",
 ]
 
 _SCHEMA = """
@@ -67,17 +83,20 @@ CREATE TABLE IF NOT EXISTS ingested_jobs (
     work_mode   TEXT DEFAULT '',
     salary      TEXT DEFAULT '',
     posted_date TEXT DEFAULT '',
+    expires_at  TEXT DEFAULT '',
+    is_active   INTEGER DEFAULT 1,
     first_seen  TEXT NOT NULL,
     last_seen   TEXT NOT NULL,
     times_seen  INTEGER DEFAULT 1
 );
 CREATE INDEX IF NOT EXISTS idx_ingested_source ON ingested_jobs(source);
 CREATE INDEX IF NOT EXISTS idx_ingested_seen   ON ingested_jobs(last_seen);
+CREATE INDEX IF NOT EXISTS idx_ingested_active ON ingested_jobs(is_active);
 """
 
 _FIELDS = ("id", "title", "company", "location", "description", "skills",
            "url", "source", "category", "job_type", "work_mode", "salary",
-           "posted_date")
+           "posted_date", "expires_at")
 
 _init_lock = threading.Lock()
 _write_lock = threading.Lock()
@@ -103,7 +122,38 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         return
     with _init_lock:
         if _last_schema_path != current_path:
-            conn.executescript(_SCHEMA)
+            # Create base table first, then migrate missing columns on existing DBs
+            conn.execute("""
+                CREATE TABLE IF NOT EXISTS ingested_jobs (
+                    id          TEXT PRIMARY KEY,
+                    title       TEXT NOT NULL,
+                    company     TEXT DEFAULT '',
+                    location    TEXT DEFAULT '',
+                    description TEXT DEFAULT '',
+                    skills      TEXT DEFAULT '',
+                    url         TEXT DEFAULT '',
+                    source      TEXT DEFAULT '',
+                    category    TEXT DEFAULT '',
+                    job_type    TEXT DEFAULT '',
+                    work_mode   TEXT DEFAULT '',
+                    salary      TEXT DEFAULT '',
+                    posted_date TEXT DEFAULT '',
+                    expires_at  TEXT DEFAULT '',
+                    is_active   INTEGER DEFAULT 1,
+                    first_seen  TEXT NOT NULL,
+                    last_seen   TEXT NOT NULL,
+                    times_seen  INTEGER DEFAULT 1
+                )
+            """)
+            cols = {r[1] for r in conn.execute("PRAGMA table_info(ingested_jobs)").fetchall()}
+            if "expires_at" not in cols:
+                conn.execute("ALTER TABLE ingested_jobs ADD COLUMN expires_at TEXT DEFAULT ''")
+            if "is_active" not in cols:
+                conn.execute("ALTER TABLE ingested_jobs ADD COLUMN is_active INTEGER DEFAULT 1")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ingested_source ON ingested_jobs(source)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ingested_seen   ON ingested_jobs(last_seen)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_ingested_active ON ingested_jobs(is_active)")
+            conn.commit()
             _last_schema_path = current_path
 
 
@@ -208,19 +258,19 @@ def upsert_jobs(jobs: Iterable[Dict[str, Any]]) -> int:
                 if not _is_valid_job_url(url):
                     continue
                 cur = conn.execute(
-                    "SELECT id, company, salary, skills, description FROM ingested_jobs WHERE id = ?",
+                    "SELECT id, company, salary, skills, description, expires_at FROM ingested_jobs WHERE id = ?",
                     (job["id"],),
                 ).fetchone()
                 if cur is None and url:
                     cur = conn.execute(
-                        "SELECT id, company, salary, skills, description FROM ingested_jobs WHERE url = ? LIMIT 1",
+                        "SELECT id, company, salary, skills, description, expires_at FROM ingested_jobs WHERE url = ? LIMIT 1",
                         (url,),
                     ).fetchone()
                 if cur:
-                    # Refresh last_seen and backfill any previously empty metadata fields
-                    updates = ["last_seen = ?", "times_seen = times_seen + 1"]
+                    # Refresh last_seen, reactivate, and backfill any previously empty metadata fields
+                    updates = ["last_seen = ?", "times_seen = times_seen + 1", "is_active = 1"]
                     params: List[Any] = [now]
-                    for col in ("company", "salary", "skills", "description"):
+                    for col in ("company", "salary", "skills", "description", "expires_at"):
                         new_val = str(job.get(col, "") or "").strip()
                         if new_val and not (cur[col] or "").strip():
                             updates.append(f"{col} = ?")
@@ -232,8 +282,8 @@ def upsert_jobs(jobs: Iterable[Dict[str, Any]]) -> int:
                     )
                     continue
                 conn.execute(
-                    "INSERT INTO ingested_jobs ({fields}, first_seen, last_seen) "
-                    "VALUES ({ph}, ?, ?)".format(
+                    "INSERT INTO ingested_jobs ({fields}, is_active, first_seen, last_seen) "
+                    "VALUES ({ph}, 1, ?, ?)".format(
                         fields=", ".join(_FIELDS), ph=", ".join("?" * len(_FIELDS))),
                     tuple(str(job.get(f, "") or "") for f in _FIELDS) + (now, now))
                 added += 1
@@ -278,8 +328,48 @@ def _enforce_job_retention(max_jobs: int) -> int:
         conn.close()
 
 
+def expire_stale_jobs(ttl_days: int = JOB_TTL_DAYS) -> Dict[str, int]:
+    """Deactivate jobs past expires_at or unseen for > ttl_days, and purge very old inactive rows."""
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat(timespec="seconds")
+    stale_cutoff = (now_dt - timedelta(days=max(1, int(ttl_days)))).isoformat(timespec="seconds")
+    purge_cutoff = (now_dt - timedelta(days=max(2, int(ttl_days) * 2))).isoformat(timespec="seconds")
+    expired_count = 0
+    purged_count = 0
+    conn = _connect()
+    try:
+        _ensure_schema(conn)
+        with _write_lock, conn:
+            cur_exp = conn.execute(
+                """
+                UPDATE ingested_jobs
+                SET is_active = 0
+                WHERE is_active = 1
+                  AND (
+                      (expires_at IS NOT NULL AND expires_at != '' AND expires_at < ?)
+                      OR last_seen < ?
+                  )
+                """,
+                (now_iso, stale_cutoff),
+            )
+            expired_count = cur_exp.rowcount or 0
+            cur_purge = conn.execute(
+                "DELETE FROM ingested_jobs WHERE is_active = 0 AND last_seen < ?",
+                (purge_cutoff,),
+            )
+            purged_count = cur_purge.rowcount or 0
+        if expired_count or purged_count:
+            logger.info("Expiration sweep: deactivated %d stale/expired jobs, purged %d old rows",
+                        expired_count, purged_count)
+    except Exception:
+        logger.exception("expire_stale_jobs failed")
+    finally:
+        conn.close()
+    return {"expired": expired_count, "purged": purged_count}
+
+
 def cleanup_ingested_jobs() -> Dict[str, int]:
-    """Remove demo, invalid-URL, and duplicate-URL rows from ingested_jobs."""
+    """Remove demo, invalid-URL, duplicate-URL, and stale/expired rows from ingested_jobs."""
     conn = _connect()
     removed_invalid = 0
     removed_dups = 0
@@ -309,7 +399,13 @@ def cleanup_ingested_jobs() -> Dict[str, int]:
         logger.exception("cleanup_ingested_jobs failed")
     finally:
         conn.close()
-    return {"removed_invalid": removed_invalid, "removed_duplicates": removed_dups, "stored_total": stored_count()}
+    exp_stats = expire_stale_jobs()
+    return {
+        "removed_invalid": removed_invalid,
+        "removed_duplicates": removed_dups,
+        **exp_stats,
+        "stored_total": stored_count(),
+    }
 
 
 def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
@@ -318,21 +414,23 @@ def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
     if get_engine is None:
         return {"ok": False, "error": "engine unavailable"}
 
+    engine = get_engine()
     all_jobs: List[Dict[str, Any]] = []
-    queries = [query] if query else ([""] + (SEED_KEYWORDS if deep_scan else SEED_KEYWORDS[:3]))
     sources_summary: Dict[str, int] = {}
     sources_failed: List[str] = []
     total_fetched = 0
 
-    for q in queries:
+    def _run_fetch(q: str, srcs: Optional[List[str]] = None) -> None:
+        nonlocal total_fetched
         try:
-            result = get_engine().fetch(
+            result = engine.fetch(
                 query=q,
                 limit=1000000,
                 per_page=1000000,
+                sources=srcs,
                 use_cache=False,
                 auto_categorize=True,
-                return_all=True
+                return_all=True,
             )
             all_jobs.extend(result.jobs)
             total_fetched += result.total
@@ -342,7 +440,17 @@ def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
                 if sf not in sources_failed:
                     sources_failed.append(sf)
         except Exception as exc:
-            logger.warning("Ingest query %r failed: %s", q, exc)
+            logger.warning("Ingest query %r (sources=%s) failed: %s", q, srcs, exc)
+
+    if query:
+        _run_fetch(query)
+    else:
+        # 1. Fetch full-dump / ATS boards once without redundant keyword loops
+        _run_fetch("", _FULL_DUMP_SOURCES)
+        # 2. Fan out seed keywords across query-driven search boards
+        kw_list = [""] + (SEED_KEYWORDS if deep_scan else SEED_KEYWORDS[:6])
+        for q in kw_list:
+            _run_fetch(q, _QUERY_DRIVEN_SOURCES)
 
     jobs_list = all_jobs
 
@@ -364,6 +472,8 @@ def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
     )
 
     added = upsert_jobs(genuine_jobs)
+    # Only run expiration sweep when live fetch actually succeeded (avoid wiping DB if offline)
+    exp_stats = expire_stale_jobs() if len(genuine_jobs) > 0 else {"expired": 0, "purged": 0}
     pruned = _enforce_job_retention(MAX_STORED_JOBS)
     report = {
         "ok": True,
@@ -374,6 +484,8 @@ def ingest_once(deep_scan: bool = False, query: str = "") -> Dict[str, Any]:
         "genuinity_rejected": genuinity_stats,
         "genuine_kept": len(genuine_jobs),
         "new_stored": added,
+        "expired": exp_stats["expired"],
+        "purged": exp_stats["purged"],
         "pruned": pruned,
         "stored_total": stored_count(),
         "sources": sources_summary,
@@ -394,7 +506,7 @@ def stored_count() -> int:
     conn = _connect()
     try:
         _ensure_schema(conn)
-        return conn.execute("SELECT COUNT(*) FROM ingested_jobs").fetchone()[0]
+        return conn.execute("SELECT COUNT(*) FROM ingested_jobs WHERE is_active = 1").fetchone()[0]
     except Exception:
         return 0
     finally:
@@ -467,7 +579,7 @@ def search_stored(query: str = "", location: str = "", job_type: str = "",
     conn = _connect()
     try:
         _ensure_schema(conn)
-        where: List[str] = []
+        where: List[str] = ["is_active = 1"]
         params: List[Any] = []
         if query.strip():
             # OR across tokens (same semantics as the live filter), each token
@@ -508,10 +620,10 @@ def ingest_status() -> Dict[str, Any]:
     try:
         _ensure_schema(conn)
         row = conn.execute(
-            "SELECT COUNT(*) AS n, MAX(last_seen) AS last FROM ingested_jobs"
+            "SELECT COUNT(*) AS n, MAX(last_seen) AS last FROM ingested_jobs WHERE is_active = 1"
         ).fetchone()
         by_source = dict(conn.execute(
-            "SELECT source, COUNT(*) FROM ingested_jobs GROUP BY source"
+            "SELECT source, COUNT(*) FROM ingested_jobs WHERE is_active = 1 GROUP BY source"
         ).fetchall())
         return {"stored": row["n"], "last_ingest": row["last"],
                 "interval_s": INGEST_INTERVAL, "by_source": by_source}
@@ -529,7 +641,7 @@ def export_to_static_json(output_path: str = "public/data/jobs.json") -> int:
     try:
         _ensure_schema(conn)
         rows = conn.execute(
-            "SELECT * FROM ingested_jobs ORDER BY last_seen DESC"
+            "SELECT * FROM ingested_jobs WHERE is_active = 1 ORDER BY last_seen DESC"
         ).fetchall()
         jobs = []
         for r in rows:

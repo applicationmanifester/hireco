@@ -54,7 +54,7 @@ from app.messaging.ws_manager import ws_manager
 from app.messaging.redis_pubsub import redis_pubsub
 from app.models import JobSearchParams
 from app.utils.salary import parse_salary, parse_salary_number, format_salary
-import app.db as db
+from app.dependencies import init_db, get_db
 import app.alerts as alerts_module
 # --- Core Extension Feature Routers ---
 from app.oauth import router as oauth_router

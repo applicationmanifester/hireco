@@ -229,7 +229,7 @@ class ArbeitnowScraper(_BoardBase):
         def fetch():
             jobs = []
             seen_pages = set()
-            for page_num in range(1, 26):  # API returns ~100 jobs per page, up to 2500 jobs
+            for page_num in range(1, 51):  # API returns ~100 jobs per page, up to 5000 jobs
                 resp = self.session.get(
                     f"https://www.arbeitnow.com/api/job-board-api?page={page_num}",
                     timeout=20)
@@ -444,7 +444,7 @@ class HimalayasScraper(_BoardBase):
             jobs = []
             cursor = None
             pages_fetched = 0
-            max_pages = 10
+            max_pages = 30
             while pages_fetched < max_pages and len(jobs) < cap:
                 params = {"limit": 100}
                 if cursor:
@@ -628,7 +628,7 @@ class EuroJobsScraper(_BoardBase):
             search_q = query.strip() if query.strip() else "python"
             jobs = []
             page = 1
-            max_pages = 3  # fetch up to 3 pages for more coverage
+            max_pages = 10  # fetch up to 10 pages for more coverage
             while len(jobs) < cap and page <= max_pages:
                 url = f"https://eurojobs.com/jobs?q={_quote_plus(search_q)}&page={page}"
                 resp = self.session.get(url, timeout=20)
