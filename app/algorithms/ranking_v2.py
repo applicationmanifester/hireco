@@ -686,3 +686,100 @@ def _compute_user_affinity(job: dict, user_profile: dict) -> float:
         score += 0.3
     
     return min(1.0, score)
+
+# --------------------------------------------------------------------------- #
+# Public ranking API expected by tests                                        #
+# --------------------------------------------------------------------------- #
+
+def normalize_salary(salary_str: str) -> int:
+    """Normalize a salary string to an annual integer value.
+
+    Supports:
+      * Indian LPA format: "12 LPA" -> 1200000, "5.5 LPA" -> 550000
+      * USD format: "$120,000" -> 120000
+      * Plain integer: "85000" -> 85000
+    """
+    if not salary_str:
+        return 0
+
+    s = salary_str.strip().replace(",", "")
+
+    # LPA (Lakhs Per Annum) — Indian format
+    m = re.search(r'([\d.]+)\s*LPA', s, re.IGNORECASE)
+    if m:
+        lakhs = float(m.group(1))
+        return int(lakhs * 100_000)
+
+    # USD with $ prefix
+    m = re.search(r'\$?\s*([\d.]+)', s)
+    if m:
+        return int(float(m.group(1)))
+
+    return 0
+
+
+def compute_relevance_score(job: dict, query: str) -> float:
+    """Compute a relevance score between a job and a search query.
+
+    Returns a float in [0.0, 1.0].  Higher means more relevant.
+    """
+    if not query:
+        return 0.0
+
+    q = query.lower().strip()
+    q_tokens = set(q.split())
+
+    title = str(job.get("title", "")).lower()
+    description = str(job.get("description", "")).lower()
+    skills_raw = job.get("skills", [])
+    if isinstance(skills_raw, str):
+        skills = [s.strip().lower() for s in re.split(r'[,;|/\\n]+', skills_raw) if s.strip()]
+    elif isinstance(skills_raw, (list, tuple, set)):
+        skills = [str(s).strip().lower() for s in skills_raw]
+    else:
+        skills = []
+
+    # Token overlap in title + description + skills
+    text = f"{title} {description} {' '.join(skills)}"
+    text_tokens = set(text.split())
+
+    if not q_tokens:
+        return 0.0
+
+    overlap = len(q_tokens & text_tokens)
+    base_score = overlap / len(q_tokens)
+
+    # Boost if query appears in title
+    title_boost = 0.3 if q in title else 0.0
+
+    # Boost for skill matches
+    skill_matches = sum(1 for tok in q_tokens if any(tok in s for s in skills))
+    skill_boost = 0.2 * min(skill_matches, 2) / 2
+
+    score = min(1.0, base_score + title_boost + skill_boost)
+    return round(score, 4)
+
+
+def compute_composite_score(job: dict, query: str) -> dict:
+    """Compute a composite score dict for a job.
+
+    Returns:
+        {"relevance": float, "composite": float}
+    """
+    relevance = compute_relevance_score(job, query)
+
+    # Simple composite: relevance weighted with recency and salary presence
+    recency_raw = job.get("posted_days_ago", 30)
+    try:
+        recency = max(0.0, math.exp(-float(recency_raw) / 14.0))
+    except (TypeError, ValueError):
+        recency = 0.5
+
+    salary_present = 1.0 if job.get("salary_raw") or job.get("salary") else 0.5
+
+    composite = min(1.0, 0.6 * relevance + 0.2 * recency + 0.2 * salary_present)
+
+    return {
+        "relevance": round(relevance, 4),
+        "composite": round(composite, 4),
+    }

@@ -12,8 +12,9 @@ Centralized, environment-driven configuration for all advanced features:
 """
 from __future__ import annotations
 
+import secrets
 from typing import List, Optional, Any
-from pydantic import Field, field_validator, ConfigDict
+from pydantic import Field, field_validator, model_validator, ConfigDict
 from pydantic_settings import BaseSettings
 
 
@@ -30,7 +31,7 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             return v.lower() in ("true", "1", "yes", "t", "debug", "dev")
         return bool(v)
-    SECRET_KEY: str = Field("test-secret-key-for-testing-only-do-not-use-in-production", env="SECRET_KEY")
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(32), env="SECRET_KEY")
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     REFRESH_TOKEN_EXPIRE_DAYS: int = Field(7, env="REFRESH_TOKEN_EXPIRE_DAYS")
@@ -125,6 +126,12 @@ class Settings(BaseSettings):
     FEATURE_DISTRIBUTED_SCRAPING: bool = Field(False, env="FEATURE_DISTRIBUTED_SCRAPING")
     FEATURE_WEBAUTHN: bool = Field(False, env="FEATURE_WEBAUTHN")
     FEATURE_EMAIL_ALERTS: bool = Field(False, env="FEATURE_EMAIL_ALERTS")
+
+    @model_validator(mode="after")
+    def require_persistent_production_secret(self) -> "Settings":
+        if self.APP_ENV.lower() in {"production", "prod"} and "SECRET_KEY" not in self.model_fields_set:
+            raise ValueError("SECRET_KEY must be configured in production")
+        return self
 
 
 # Singleton instance

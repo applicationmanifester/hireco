@@ -14,7 +14,10 @@ from typing import Any, Dict, List, Optional
 from celery import Celery, Task
 from celery.utils.log import get_task_logger
 
+import asyncio
+
 from app.config import settings
+from app.circuit_breaker import BREAKERS_BY_SOURCE, CircuitBreakerError
 from app.scrapers.aggregator import SCRAPERS, run_all
 from app.search import ensure_search_index, index_jobs
 
@@ -82,9 +85,11 @@ def scrape_source(
     if not cls:
         return {"source": source, "jobs": [], "error": "scraper not registered", "count": 0}
 
-    try:
+    breaker = BREAKERS_BY_SOURCE.get(source)
+
+    def _scrape_sync():
         scraper = cls()
-        jobs = scraper.search(
+        return scraper.search(
             query=query,
             location=location,
             job_type=job_type,
@@ -92,12 +97,28 @@ def scrape_source(
             category=category,
             limit=limit,
         )
+
+    try:
+        if breaker is not None:
+            # Run the sync scraper inside the async circuit breaker context
+            jobs = asyncio.run(breaker.call(_scrape_sync))
+        else:
+            jobs = _scrape_sync()
+
         logger.info(f"[scrape_source] {source} returned {len(jobs)} jobs")
         return {
             "source": source,
             "jobs": jobs,
             "count": len(jobs),
             "error": None,
+        }
+    except CircuitBreakerError as exc:
+        logger.warning(f"[scrape_source] {source} circuit OPEN — skipping scrape: {exc}")
+        return {
+            "source": source,
+            "jobs": [],
+            "count": 0,
+            "error": f"circuit breaker open: {exc}",
         }
     except Exception as exc:
         logger.exception(f"[scrape_source] {source} failed: {exc}")

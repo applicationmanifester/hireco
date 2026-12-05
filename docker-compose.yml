@@ -9,19 +9,41 @@ services:
     environment:
       - HIRECO_DB_PATH=/app/data/hireco.db
       - INGEST_INTERVAL=300
-      - DATABASE_URL=sqlite:////app/data/hireco.db
+      - DATABASE_URL=postgresql+psycopg2://hireco:hireco_password@postgres:5432/hireco
+      - DATABASE_URL_SYNC=postgresql+psycopg2://hireco:hireco_password@postgres:5432/hireco
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
       - CELERY_RESULT_BACKEND=redis://redis:6379/2
       - MEILISEARCH_URL=http://meilisearch:7700
       - MEILISEARCH_API_KEY=masterKey
       - FEATURE_WEBSOCKET_MESSAGING=true
+      - SENTRY_DSN=${SENTRY_DSN:-}
+      - SENTRY_ENVIRONMENT=production
     volumes:
       - hireco_data:/app/data
     depends_on:
       - redis
       - meilisearch
+      - postgres
     restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    container_name: hireco-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=hireco
+      - POSTGRES_USER=hireco
+      - POSTGRES_PASSWORD=hireco_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hireco -d hireco"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   redis:
     image: redis:7-alpine
@@ -52,7 +74,8 @@ services:
     container_name: hireco-celery
     command: celery -A app.scrapers.tasks.celery_app worker --loglevel=info --concurrency=4
     environment:
-      - DATABASE_URL=sqlite:////app/data/hireco.db
+      - DATABASE_URL=postgresql+psycopg2://hireco:hireco_password@postgres:5432/hireco
+      - DATABASE_URL_SYNC=postgresql+psycopg2://hireco:hireco_password@postgres:5432/hireco
       - REDIS_URL=redis://redis:6379/0
       - CELERY_BROKER_URL=redis://redis:6379/1
       - CELERY_RESULT_BACKEND=redis://redis:6379/2
@@ -64,10 +87,42 @@ services:
     depends_on:
       - redis
       - meilisearch
+      - postgres
       - hireco
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: hireco-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: hireco-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
     restart: unless-stopped
 
 volumes:
   hireco_data:
   redis_data:
   meilisearch_data:
+  postgres_data:
+  prometheus_data:
+  grafana_data:

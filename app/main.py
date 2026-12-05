@@ -99,6 +99,32 @@ setup_logging(
 )
 logger = get_logger(__name__)
 
+# ── Sentry error tracking ──
+# Initialize after environment loading and logger setup so optional telemetry
+# cannot prevent the application from importing when configuration is missing.
+try:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+    from sentry_sdk.integrations.redis import RedisIntegration
+
+    sentry_sdk.init(
+        dsn=os.environ.get("SENTRY_DSN") or None,
+        environment=os.environ.get("SENTRY_ENVIRONMENT", "development"),
+        traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "0.1")),
+        integrations=[
+            FastApiIntegration(transaction_style="endpoint"),
+            SqlalchemyIntegration(),
+            RedisIntegration(),
+        ],
+        send_default_pii=False,
+    )
+    logger.info("Sentry error tracking initialized")
+except ImportError:
+    logger.debug("sentry-sdk not installed; error tracking disabled")
+except Exception as exc:  # pragma: no cover - defensive
+    logger.warning("Sentry initialization failed: %s", exc)
+
 # --- Log rotation: keep daily logs, 7-day retention ---
 import logging.handlers
 import os as _os
@@ -684,6 +710,21 @@ app.include_router(extended_router)
 from app.scrapers import employer_api_router
 app.include_router(employer_api_router)
 
+# ── New modular API routers ──
+from app.api.jobs import router as jobs_router
+from app.api.admin import router as admin_router
+from app.api.ingest import router as ingest_router
+from app.api.companies import router as companies_router
+from app.api.search import router as search_router
+
+app.include_router(jobs_router)
+app.include_router(admin_router)
+app.include_router(ingest_router)
+app.include_router(companies_router)
+app.include_router(search_router)
+
+logger.info("Modular API routers registered")
+
 
 # ── Service Worker scope header ──
 @app.middleware("http")
@@ -692,6 +733,25 @@ async def sw_scope_header(request, call_next):
     if request.url.path.endswith("sw.js"):
         response.headers["Service-Worker-Allowed"] = "/"
     return response
+
+# ── Prometheus metrics ──
+try:
+    from app.metrics import setup_metrics
+    setup_metrics(app)
+    logger.info("Prometheus metrics enabled at /metrics")
+except ImportError:
+    logger.debug("prometheus_client not installed; metrics disabled")
+except Exception as exc:  # pragma: no cover - defensive
+    logger.warning("Prometheus metrics setup failed: %s", exc)
+
+# ── Cache warm-up on startup ──
+@app.on_event("startup")
+async def _warm_cache():
+    try:
+        from app.cache import warm_cache
+        await warm_cache()
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("Cache warm-up failed: %s", exc)
 
 # ── Security headers middleware ──
 @app.middleware("http")

@@ -97,6 +97,14 @@ def _parse_relative_days(text):
 
 
 def _job_age_days(job):
+    # Direct numeric days field (used by tests and some scrapers)
+    days_raw = job.get("posted_days_ago")
+    if days_raw is not None:
+        try:
+            return max(0.0, float(days_raw))
+        except (TypeError, ValueError):
+            pass
+
     for field_name in _DATE_FIELDS:
         raw = job.get(field_name)
         if not raw:
@@ -148,6 +156,9 @@ def _job_salary(job):
     raw = job.get("salary")
     if raw:
         return _parse_salary_value(raw)
+    raw_raw = job.get("salary_raw")
+    if raw_raw:
+        return _parse_salary_value(raw_raw)
     return None
 
 
@@ -205,12 +216,16 @@ def _quality_score(job):
 _MODE_CHAINS = {
     "relevance": ("relevance", "recency", "quality"),
     "recent": ("recency", "relevance", "quality"),
+    "recency": ("recency", "relevance", "quality"),
     "newest": ("recency", "relevance", "quality"),
     "salary": ("salary", "recency", "quality"),
 }
 
 
-def sort_jobs(jobs, mode="smart", query=""):
+def sort_jobs(jobs, mode="smart", query="", sort_by=None):
+    # Backward-compatible alias: sort_by overrides mode
+    if sort_by is not None:
+        mode = sort_by
     jobs_list = list(jobs or [])
     salary_map = _salary_scores(jobs_list) if jobs_list else {}
     ranked = []

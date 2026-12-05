@@ -315,3 +315,43 @@ def infer_candidate_role(skills: List[str]) -> str:
         return "Backend Engineer"
 
     return "Software Engineer"
+
+
+def parse_resume_file(contents: bytes, filename: str) -> dict:
+    """Parse resume bytes into raw text, skills, and inferred role.
+
+    Args:
+        contents: Raw file bytes (PDF, DOCX, TXT).
+        filename: Original filename used to determine file type.
+
+    Returns:
+        Dict with keys: raw_text, skills, inferred_role.
+    """
+    import tempfile
+    import os
+    from pathlib import Path as _Path
+
+    ext = _Path(filename).suffix.lower()
+    if ext not in (".pdf", ".docx", ".doc", ".txt", ".md", ".rtf"):
+        raise ValueError(f"Unsupported file type: {ext}")
+
+    # Write bytes to a temp file so extract_text can read it
+    suffix = ext if ext else ".txt"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(contents)
+        tmp_path = tmp.name
+
+    try:
+        raw_text = extract_text(tmp_path)
+        skills = extract_skills(raw_text) if raw_text else []
+        inferred_role = infer_candidate_role(skills) if skills else "Software Engineer"
+        return {
+            "raw_text": raw_text,
+            "skills": skills,
+            "inferred_role": inferred_role,
+        }
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except Exception:
+            pass

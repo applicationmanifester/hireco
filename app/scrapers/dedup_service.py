@@ -126,3 +126,29 @@ def deduplicate_jobs(jobs: List[Dict[str, Any]], threshold: float = 0.85) -> Lis
     """Convenience function for deduplication."""
     dedup = JobDeduplicator(similarity_threshold=threshold)
     return dedup.deduplicate(jobs)
+
+
+def normalize_job_key(title: str, company: str, location: str) -> str:
+    """Build a normalized deduplication key from title, company, and location.
+
+    Lowercases all parts, collapses whitespace, and joins them with '|' so that
+    the same job posted under slightly different capitalisation or spacing maps
+    to a single stable key.
+    """
+    parts = []
+    for value in (title, company, location):
+        if value is None:
+            value = ""
+        norm = " ".join(str(value).strip().lower().split())
+        parts.append(norm)
+    return "|".join(parts)
+
+
+def is_duplicate(key: str, seen: set) -> bool:
+    """Return True if *key* has already been seen, False otherwise.
+
+    Does not mutate *seen* — callers are responsible for adding keys after
+    confirming they are new. Matching is case-insensitive.
+    """
+    norm_key = " ".join(str(key).strip().lower().split())
+    return norm_key in seen
