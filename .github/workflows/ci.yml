@@ -71,6 +71,9 @@ jobs:
     needs: lint-and-test
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -78,16 +81,19 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Log in to Docker Hub
+      - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push hireco image
+      - name: Build and push Hireco image
         uses: docker/build-push-action@v5
         with:
           context: .
           file: Dockerfile.web
           push: true
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/hireco:latest
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/hireco:latest
+            ghcr.io/${{ github.repository_owner }}/hireco:${{ github.sha }}
