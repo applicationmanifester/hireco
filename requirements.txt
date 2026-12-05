@@ -18,7 +18,7 @@ aiosqlite>=0.19.0
 redis>=5.0.1
 
 # --- Search & Vector ---
-meilisearch-python>=0.18.0
+meilisearch>=0.43.0
 pgvector>=0.3.2
 sentence-transformers>=2.7.0
 numpy>=1.26.0
