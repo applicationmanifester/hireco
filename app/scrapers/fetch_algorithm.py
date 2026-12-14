@@ -29,6 +29,7 @@ from typing import Optional
 from typing import Tuple
 from urllib.parse import urlparse
 
+from ..category_filters import category_matches
 from .aggregator import SCRAPERS as LIVE_SCRAPER_CLASSES
 from .ethical_crawler import get_ethical_crawler, close_ethical_crawler
 from .schema_jobs import extract_all_schema_jobs
@@ -345,7 +346,7 @@ def passes_filters(job: Dict[str, Any], tokens: List[str],
         return False
     if work_mode and str(job.get('work_mode', '')).lower() != work_mode.lower():
         return False
-    if category and str(job.get('category', '')).lower() != category.lower():
+    if category and not category_matches(job.get('category', ''), category, job.get('title', '')):
         return False
     return True
 

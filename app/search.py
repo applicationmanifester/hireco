@@ -27,6 +27,7 @@ except Exception:
 
 from app.config import settings
 from app.ingest import search_stored
+from app.category_filters import categories_for_filter
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +225,12 @@ def search_jobs(
         if location:
             filters.append(f"location = \"{location}\"")
         if category:
-            filters.append(f"category = \"{category}\" OR broad_category = \"{category}\"")
+            escaped = [value.replace("\\", "\\\\").replace('"', '\\"')
+                       for value in categories_for_filter(category)]
+            category_filters = [f'category = "{value}"' for value in escaped]
+            category_value = str(category).replace("\\", "\\\\").replace('"', '\\"')
+            category_filters.append(f'broad_category = "{category_value}"')
+            filters.append("(" + " OR ".join(category_filters) + ")")
         if seniority:
             filters.append(f"seniority = \"{seniority}\"")
         if job_type:

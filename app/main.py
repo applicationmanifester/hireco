@@ -44,6 +44,11 @@ from app.scrapers.aggregator import (JOB_TYPES, WORK_MODES, CATEGORIES,
                                      SENIORITY_LEVELS, SENIORITY_LABELS,
                                      SOURCE_LABELS as AGGREGATOR_SOURCE_LABELS)
 from app.scrapers.roles import all_seniority_levels, infer_seniority, seniority_label
+from app.category_filters import (
+    CATEGORY_FILTER_GROUPS,
+    all_category_filter_values,
+    category_matches,
+)
 from app.ranking import rank_jobs, query_matches
 from app.ingest import (
     search_stored, ingest_status, ingest_once, start_ingest_loop,
@@ -484,7 +489,7 @@ def _job_passes_filters(job: dict, location: str, job_type: str,
         return False
     if work_mode and job.get("work_mode") != work_mode:
         return False
-    if category and job.get("category") != category:
+    if category and not category_matches(job.get("category"), category, job.get("title", "")):
         return False
     return True
 
@@ -970,6 +975,7 @@ templates.env.globals.update({
     "job_types": JOB_TYPES,
     "work_modes": WORK_MODES,
     "categories": CATEGORIES,
+    "category_filter_groups": CATEGORY_FILTER_GROUPS,
     # Built-in helpers used by index.html pagination
     "max": max,
     "min": min,
@@ -1251,6 +1257,7 @@ def home(
         "seniority_levels": all_seniority_levels(),
         "seniority_labels": SENIORITY_LABELS,
         "categories": CATEGORIES,
+        "category_filter_groups": CATEGORY_FILTER_GROUPS,
         "sources": list(SCRAPERS.keys()) + ["employer"],
         "locations": LOCATIONS_SUGGESTIONS,
         "job_type_labels": JOB_TYPE_LABELS,
@@ -1456,6 +1463,7 @@ def api_sources():
         "seniority_levels": all_seniority_levels(),
         "seniority_labels": SENIORITY_LABELS,
         "categories": CATEGORIES,
+        "category_filter_groups": CATEGORY_FILTER_GROUPS,
         "locations": LOCATIONS_SUGGESTIONS,
     })
 
@@ -1596,7 +1604,7 @@ def company_page(request: Request, company_name: str):
 @app.get("/categories/{category}", response_class=HTMLResponse)
 def category_page(request: Request, category: str):
     """Category browse page."""
-    if category not in CATEGORIES:
+    if category not in CATEGORIES and category not in all_category_filter_values():
         return templates.TemplateResponse(request, "404.html", {"request": request}, status_code=404)
     
     # Redirect to home with category filter

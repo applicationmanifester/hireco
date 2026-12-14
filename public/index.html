@@ -7448,22 +7448,52 @@
         if (filterCat) {
           filterCat.innerHTML = `
             <option value="">All Categories</option>
-            <option value="engineering">Engineering &amp; Development</option>
-            <option value="ai-ml">AI, ML &amp; Data Science</option>
-            <option value="cloud-devops">Cloud, DevOps &amp; SRE</option>
-            <option value="product">Product Management</option>
-            <option value="design">Design &amp; Creative</option>
-            <option value="sales-gtm">Sales &amp; GTM</option>
-            <option value="marketing-growth">Marketing &amp; Growth</option>
-            <option value="hr-talent">People &amp; HR</option>
-            <option value="finance-accounting">Finance &amp; Accounting</option>
-            <option value="operations-bizops">Operations &amp; BizOps</option>
-            <option value="cybersecurity">Cybersecurity &amp; InfoSec</option>
-            <option value="customer-success">Customer Success &amp; Support</option>
-            <option value="legal-compliance">Legal &amp; Compliance</option>
-            <option value="web3-crypto">Web3 &amp; Crypto</option>
-            <option value="devrel-sales">Developer Relations</option>
-            <option value="research-science">Research &amp; Science</option>
+            <optgroup label="Engineering &amp; Technology">
+              <option value="engineering">Engineering (all)</option>
+              <option value="software-development">Software Development</option>
+              <option value="frontend">Frontend</option>
+              <option value="fullstack">Full Stack</option>
+              <option value="mobile">Mobile Development</option>
+              <option value="devops-cloud">Cloud &amp; DevOps</option>
+              <option value="qa-testing">QA &amp; Testing</option>
+              <option value="cybersecurity">Cybersecurity</option>
+              <option value="web3-crypto">Web3 &amp; Crypto</option>
+            </optgroup>
+            <optgroup label="Data &amp; Research">
+              <option value="data">Data &amp; AI (all)</option>
+              <option value="data-science">Data Science</option>
+              <option value="data-analytics">Data Analytics</option>
+              <option value="machine-learning">Machine Learning</option>
+              <option value="research-science">Research &amp; Science</option>
+            </optgroup>
+            <optgroup label="Product &amp; Design">
+              <option value="product">Product (all)</option>
+              <option value="product-management">Product Management</option>
+              <option value="design">Design &amp; Creative</option>
+            </optgroup>
+            <optgroup label="Customer &amp; Growth">
+              <option value="sales">Sales (all)</option>
+              <option value="sales-bd">Sales &amp; Business Development</option>
+              <option value="devrel-sales">Developer Relations</option>
+              <option value="marketing">Marketing (all)</option>
+              <option value="customer-success">Customer Success</option>
+              <option value="customer support">Customer Support (all)</option>
+              <option value="customer-support">Customer Support</option>
+            </optgroup>
+            <optgroup label="Business &amp; Operations">
+              <option value="hr">Human Resources (all)</option>
+              <option value="hr-recruitment">HR &amp; Recruiting</option>
+              <option value="finance">Finance (all)</option>
+              <option value="finance-accounting">Finance &amp; Accounting</option>
+              <option value="operations">Operations &amp; BizOps</option>
+              <option value="consulting">Consulting</option>
+              <option value="legal">Legal &amp; Compliance</option>
+              <option value="healthcare">Healthcare</option>
+              <option value="education">Education</option>
+              <option value="logistics">Logistics &amp; Supply Chain</option>
+              <option value="manufacturing">Manufacturing</option>
+              <option value="other">Other Roles</option>
+            </optgroup>
           `;
         }
       }

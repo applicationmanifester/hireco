@@ -554,29 +554,31 @@
         let matchesCat = (jCat === cat);
         if (!matchesCat) {
           if (cat === 'engineering') {
-            matchesCat = ['backend', 'frontend', 'fullstack', 'cloud-devops', 'embedded-systems', 'mobile', 'qa-testing'].includes(jCat);
-          } else if (cat === 'data' || cat === 'data-ai' || cat === 'data & ai') {
-            matchesCat = ['ai-ml', 'data-engineering'].includes(jCat);
-          } else if (cat === 'sales' || cat === 'gtm') {
-            matchesCat = (jCat === 'sales-gtm' || jCat === 'devrel-sales');
-          } else if (cat === 'marketing' || cat === 'growth') {
-            matchesCat = (jCat === 'marketing-growth');
+            matchesCat = ['software-development', 'backend', 'frontend', 'fullstack', 'cloud-devops', 'devops-cloud', 'embedded-systems', 'mobile', 'qa-testing', 'cybersecurity', 'web3-crypto'].includes(jCat);
+          } else if (['data', 'data-ai', 'data & ai', 'ai-ml'].includes(cat)) {
+            matchesCat = ['data', 'ai-ml', 'data-engineering', 'data-science', 'data-analytics', 'machine-learning'].includes(jCat);
+          } else if (['sales', 'gtm', 'sales-gtm'].includes(cat)) {
+            matchesCat = ['sales', 'sales-gtm', 'sales-bd', 'devrel-sales'].includes(jCat);
+          } else if (['marketing', 'growth', 'marketing-growth'].includes(cat)) {
+            matchesCat = ['marketing', 'marketing-growth'].includes(jCat);
           } else if (cat === 'hr' || cat === 'people' || cat === 'recruiting') {
-            matchesCat = (jCat === 'hr-talent');
+            matchesCat = (jCat === 'hr-talent' || jCat === 'hr-recruitment');
           } else if (cat === 'finance' || cat === 'accounting') {
             matchesCat = (jCat === 'finance-accounting');
           } else if (cat === 'operations' || cat === 'bizops') {
             matchesCat = (jCat === 'operations-bizops');
-          } else if (cat === 'customer-success' || cat === 'support') {
-            matchesCat = (jCat === 'customer-success');
+          } else if (['customer support', 'support', 'customer service'].includes(cat)) {
+            matchesCat = ['customer-support', 'customer support'].includes(jCat);
           } else if (cat === 'legal' || cat === 'compliance') {
-            matchesCat = (jCat === 'legal-compliance');
+            matchesCat = (jCat === 'legal-compliance' || jCat === 'legal');
           } else if (cat === 'security' || cat === 'infosec') {
             matchesCat = (jCat === 'cybersecurity');
-          } else if (cat === 'cloud' || cat === 'devops' || cat === 'sre') {
-            matchesCat = (jCat === 'cloud-devops');
+          } else if (['cloud', 'devops', 'sre', 'cloud-devops'].includes(cat)) {
+            matchesCat = (jCat === 'cloud-devops' || jCat === 'devops-cloud');
           } else if (cat === 'product' || cat === 'product-tech' || cat === 'pm') {
-            matchesCat = (jCat === 'product' || jCat === 'product-tech' || (job.title && job.title.toLowerCase().includes('product manager')));
+            matchesCat = (jCat === 'product' || jCat === 'product-management' || jCat === 'product-tech' || (job.title && job.title.toLowerCase().includes('product manager')));
+          } else if (cat === 'design') {
+            matchesCat = (jCat === 'design-ux');
           }
         }
         if (!matchesCat) continue;

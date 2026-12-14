@@ -3,6 +3,7 @@ import random
 import uuid
 from datetime import datetime, timedelta
 
+from ..category_filters import category_matches
 from ..ranking import query_matches
 
 TITLES_BY_CAT = {
@@ -264,7 +265,7 @@ def _matches_filter(job: dict, query: str, location: str, job_type: str,
         return False
     if work_mode and job["work_mode"] != work_mode:
         return False
-    if category and job["category"] != category:
+    if category and not category_matches(job["category"], category, job.get("title", "")):
         return False
     return True
 

@@ -39,6 +39,7 @@ import sqlite3
 import threading
 from datetime import datetime, timezone
 from typing import Any, Dict, Iterable, List, Optional
+from app.category_filters import categories_for_filter
 
 __all__ = ["Database", "get_database", "DEFAULT_DB_PATH"]
 
@@ -355,8 +356,12 @@ class Database:
             where.append("(title LIKE ? ESCAPE '\\' OR company LIKE ?"
                          " ESCAPE '\\' OR description LIKE ? ESCAPE '\\')")
             params += [like, like, like]
-        for col, val in (("category", category), ("job_type", job_type),
-                         ("work_mode", work_mode), ("source", source)):
+        if category:
+            category_values = categories_for_filter(category)
+            placeholders = ",".join("?" for _ in category_values)
+            where.append("category IN (" + placeholders + ")")
+            params.extend(category_values)
+        for col, val in (("job_type", job_type), ("work_mode", work_mode), ("source", source)):
             if val:
                 where.append(col + " = ?")
                 params.append(str(val))
