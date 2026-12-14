@@ -15,6 +15,7 @@ from .ncs import NCSScraper
 from .rss_feeds import RSSFeedScraper
 from .shine import ShineScraper
 from .glassdoor import GlassdoorScraper
+from .currency_markets import CurrencyMarketScraper
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import logging
 
@@ -39,6 +40,7 @@ SCRAPERS = {
     "rss": RSSFeedScraper,
     "shine": ShineScraper,
     "glassdoor": GlassdoorScraper,
+    "currency_markets": CurrencyMarketScraper,
 }
 
 # ---------------------------------------------------------------------------
@@ -131,7 +133,15 @@ LOCATIONS_SUGGESTIONS = [
     "Vancouver", "Montreal", "Berlin", "Munich", "Frankfurt",
     "Dublin", "Lisbon", "Barcelona", "Madrid", "Warsaw",
     "Prague", "Vienna", "Helsinki", "Oslo", "Copenhagen",
+    # Additional high-value currency markets
+    "Switzerland", "United Arab Emirates", "Japan", "New Zealand",
+    "Hong Kong", "Kuwait", "Bahrain", "Oman", "Jordan", "Qatar",
+    "Saudi Arabia", "France", "Ireland", "Netherlands", "Sweden",
+    "Norway", "Denmark", "Eurozone", "Geneva", "Zurich", "Dubai",
+    "Tokyo", "Auckland", "Hong Kong", "Kuwait City", "Manama",
+    "Muscat", "Amman", "Doha", "Riyadh", "Jeddah", "Copenhagen",
 ]
+LOCATIONS_SUGGESTIONS = list(dict.fromkeys(LOCATIONS_SUGGESTIONS))
 
 SOURCE_LABELS = {
     "indeed": "Indeed",
@@ -161,6 +171,7 @@ SOURCE_LABELS = {
     "rss": "RSS Feeds",
     "shine": "Shine.com",
     "glassdoor": "Glassdoor",
+    "currency_markets": "International Currency Market ATS Feeds",
     "demo": "Demo",
 }
 

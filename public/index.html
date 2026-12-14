@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hireco – Modern Tech Job Search & Aggregator</title>
   <meta name="description"
-    content="Search 19,520+ live verified jobs across top company career sites, ATS platforms, and job boards with instant search, skill fit scoring, and AI cover letters." />
+    content="Search worldwide verified jobs across top company career sites, ATS platforms, and job boards with instant search, skill fit scoring, and AI cover letters." />
 
   <!-- Tailwind Play CDN configured for class-based dark mode -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -345,11 +345,11 @@
         <!-- Hero Stats -->
         <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">19,520</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">31,226</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">2,625</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">4,982</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
           </div>
           <div class="hero-stat-card">
@@ -357,7 +357,7 @@
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">15</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">32</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
           </div>
         </div>
@@ -447,13 +447,31 @@
           <button type="button" class="location-pill active" data-loc="" aria-label="All Locations">All</button>
           <button type="button" class="location-pill" data-loc="remote">🌍 Remote</button>
           <button type="button" class="location-pill" data-loc="india">🇮🇳 India</button>
-          <button type="button" class="location-pill" data-loc="united states">🇺🇸 USA</button>
-          <button type="button" class="location-pill" data-loc="united kingdom">🇬🇧 UK</button>
-          <button type="button" class="location-pill" data-loc="germany">🇩🇪 Germany</button>
-          <button type="button" class="location-pill" data-loc="canada">🇨🇦 Canada</button>
-          <button type="button" class="location-pill" data-loc="singapore">🇸🇬 Singapore</button>
+          <button type="button" class="location-pill" data-loc="united states" title="United States · US dollar">🇺🇸 USA · USD</button>
+          <button type="button" class="location-pill" data-loc="united kingdom" title="United Kingdom · pound sterling">🇬🇧 UK · GBP</button>
+          <button type="button" class="location-pill" data-loc="germany" title="Germany · euro">🇩🇪 Germany · EUR</button>
+          <button type="button" class="location-pill" data-loc="canada" title="Canada · Canadian dollar">🇨🇦 Canada · CAD</button>
+          <button type="button" class="location-pill" data-loc="singapore" title="Singapore · Singapore dollar">🇸🇬 Singapore · SGD</button>
           <button type="button" class="location-pill" data-loc="europe">🇪🇺 Europe</button>
-          <button type="button" class="location-pill" data-loc="australia">🇦🇺 Australia</button>
+          <button type="button" class="location-pill" data-loc="eurozone" title="Eurozone · euro">🇪🇺 Eurozone · EUR</button>
+          <button type="button" class="location-pill" data-loc="australia" title="Australia · Australian dollar">🇦🇺 Australia · AUD</button>
+          <button type="button" class="location-pill" data-loc="switzerland" title="Switzerland · Swiss franc">🇨🇭 Switzerland · CHF</button>
+          <button type="button" class="location-pill" data-loc="uae" title="United Arab Emirates · dirham">🇦🇪 UAE · AED</button>
+          <button type="button" class="location-pill" data-loc="japan" title="Japan · yen">🇯🇵 Japan · JPY</button>
+          <button type="button" class="location-pill" data-loc="new zealand" title="New Zealand · New Zealand dollar">🇳🇿 NZ · NZD</button>
+          <button type="button" class="location-pill" data-loc="hong kong" title="Hong Kong · Hong Kong dollar">🇭🇰 Hong Kong · HKD</button>
+          <button type="button" class="location-pill" data-loc="kuwait" title="Kuwait · Kuwaiti dinar">🇰🇼 Kuwait · KWD</button>
+          <button type="button" class="location-pill" data-loc="bahrain" title="Bahrain · Bahraini dinar">🇧🇭 Bahrain · BHD</button>
+          <button type="button" class="location-pill" data-loc="oman" title="Oman · Omani rial">🇴🇲 Oman · OMR</button>
+          <button type="button" class="location-pill" data-loc="jordan" title="Jordan · Jordanian dinar">🇯🇴 Jordan · JOD</button>
+          <button type="button" class="location-pill" data-loc="qatar" title="Qatar · Qatari riyal">🇶🇦 Qatar · QAR</button>
+          <button type="button" class="location-pill" data-loc="saudi arabia" title="Saudi Arabia · Saudi riyal">🇸🇦 Saudi · SAR</button>
+          <button type="button" class="location-pill" data-loc="france" title="France · euro">🇫🇷 France · EUR</button>
+          <button type="button" class="location-pill" data-loc="ireland" title="Ireland · euro">🇮🇪 Ireland · EUR</button>
+          <button type="button" class="location-pill" data-loc="netherlands" title="Netherlands · euro">🇳🇱 Netherlands · EUR</button>
+          <button type="button" class="location-pill" data-loc="sweden" title="Sweden · Swedish krona">🇸🇪 Sweden · SEK</button>
+          <button type="button" class="location-pill" data-loc="norway" title="Norway · Norwegian krone">🇳🇴 Norway · NOK</button>
+          <button type="button" class="location-pill" data-loc="denmark" title="Denmark · Danish krone">🇩🇰 Denmark · DKK</button>
         </div>
       </div>
     </section>
@@ -669,6 +687,8 @@
 
                   <option value="ats">Greenhouse/Lever ATS</option>
 
+                  <option value="currency_markets">International Currency Market ATS Feeds</option>
+
                   <option value="employer">Direct Posting</option>
 
                 </select>
@@ -740,7 +760,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
           <div>
             <h2 id="results-heading" class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              <span id="results-heading-text">19,520 Jobs Available</span>
+              <span id="results-heading-text">31,226 Jobs Available</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="results-subtitle">
               Showing results for "all roles"
@@ -750,7 +770,7 @@
           </div>
           <div class="flex items-center gap-3">
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="results-count">Showing 1–50 of
-              19,520 verified opportunities</span>
+              31,226 verified opportunities</span>
             <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm rounded-xl text-xs"
               title="Download current search results as CSV">
               <i class="fa-solid fa-file-arrow-down text-blue-600 mr-1" aria-hidden="true"></i>
@@ -6807,6 +6827,13 @@
       return String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
+    function formatSourceLabel(source) {
+      const labels = {
+        currency_markets: 'International Currency Market ATS Feeds'
+      };
+      return labels[source] || source || 'Verified Source';
+    }
+
     // Theme integration handled globally by hirecoTheme in auth-sync.js
 
     // Mobile Menu Toggle
@@ -7353,14 +7380,9 @@
           heroQuery.placeholder = 'Job title, skills, or company name (e.g. Software Engineer, Product Manager, Growth Lead)...';
         }
 
-        const statTotalJobs = document.getElementById('stat-total-jobs');
-        if (statTotalJobs) {
-          statTotalJobs.textContent = '26,768';
-        }
-
         const statTotalPill = document.getElementById('hero-status-pill-text');
         if (statTotalPill) {
-          statTotalPill.textContent = '26,000+ Active Roles Across 19+ Platforms • Sub-50ms Search';
+          statTotalPill.textContent = 'Roles Across 19+ Job Feeds • Sub-50ms Search';
         }
 
         const categoryContainer = document.getElementById('category-pills-bar');
@@ -7498,15 +7520,30 @@
           try {
             const cacheKey = '_cached_all_jobs';
             if (!window[cacheKey]) {
-              const dataFile = '/data/jobs.json?v=20261117_v5';
+              const dataFile = '/data/jobs.json?v=20261214_currency_markets_v1';
               const staticRes = await fetch(dataFile);
               const staticData = await staticRes.json();
               const baseJobs = staticData.jobs || staticData || [];
+              let marketJobs = [];
+              try {
+                const marketRes = await fetch('/data/jobs_currency_markets.json?v=20261214_v1');
+                if (marketRes.ok) {
+                  const marketData = await marketRes.json();
+                  marketJobs = marketData.jobs || [];
+                }
+              } catch (_) { }
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
               } catch (_) { }
-              window[cacheKey] = [...directPosts, ...baseJobs];
+              const seenJobKeys = new Set();
+              window[cacheKey] = [...directPosts, ...baseJobs, ...marketJobs].filter(job => {
+                const url = String(job.url || '').trim().toLowerCase().replace(/\/+$/, '');
+                const key = url && url !== '#' ? `url:${url}` : `job:${job.uid || job.id || ''}:${String(job.company || '').toLowerCase()}:${String(job.title || '').toLowerCase()}`;
+                if (seenJobKeys.has(key)) return false;
+                seenJobKeys.add(key);
+                return true;
+              });
             } else {
               let directPosts = [];
               try {
@@ -7520,6 +7557,7 @@
                 }
               }
             }
+            window._cachedStaticJobs = window[cacheKey];
             const userObj = JSON.parse(localStorage.getItem('hireco_user') || 'null');
             const candidateSkills = (userSkills || (userObj ? userObj.skills : '') || '').trim();
 
@@ -7612,7 +7650,7 @@
 
         if (isHttp) {
           return `<a href="${rawUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm flex-1 rounded-xl py-2 justify-center text-xs font-semibold shadow-xs">
-          <span>Apply on ${job.source || 'Site'}</span>
+          <span>Apply on ${escapeAttr(formatSourceLabel(job.source || 'Site'))}</span>
           <i class="fa-solid fa-arrow-up-right-from-square text-[10px] ml-1"></i>
         </a>`;
         }
@@ -7637,7 +7675,7 @@
         if (window.HirecoTelemetry && (currentFilters.q || currentFilters.location)) {
           window.HirecoTelemetry.trackSearch(currentFilters.q, currentFilters.location, total);
         }
-        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 18100);
+        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 31226);
         const page = data.page || currentFilters.page || 1;
         const pageSize = 50;
 
@@ -7695,7 +7733,7 @@
 
         if (statTotal) statTotal.textContent = totalJobs.toLocaleString();
         if (statComp) {
-          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.company).filter(Boolean)).size : 2471;
+          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => String(j.company || '').trim().toLowerCase()).filter(Boolean)).size : 4982;
           statComp.textContent = comps.toLocaleString();
         }
         if (statFeeds) {
@@ -7703,7 +7741,7 @@
           statFeeds.textContent = feeds.toString();
         }
         if (statCats) {
-          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
+          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 32;
           statCats.textContent = cats.toString();
         }
 
@@ -7877,7 +7915,7 @@
                     </button>
                   </div>
                   <span class="badge-tag bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[10px] font-semibold">
-                    <i class="fa-solid fa-database text-[9px] mr-1"></i>${escapeAttr(job.source || 'Direct')}
+                    <i class="fa-solid fa-database text-[9px] mr-1"></i>${escapeAttr(formatSourceLabel(job.source || 'Direct'))}
                   </span>
                 </div>
                 <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug truncate mt-0.5">
@@ -8285,7 +8323,7 @@
             ${qvLogoHtml}
           </div>
           <div class="flex-1 min-w-0">
-            <span class="text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-bold">${job.source || 'Verified Source'}</span>
+            <span class="text-[10px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-bold">${escapeAttr(formatSourceLabel(job.source || 'Verified Source'))}</span>
             <h2 class="text-lg font-bold text-slate-900 dark:text-white leading-snug mt-0.5">${job.title}</h2>
             <p class="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-0.5">${job.company}</p>
           </div>
@@ -8315,7 +8353,7 @@
           </div>
           <div>
             <span class="text-slate-400 dark:text-slate-500 block font-medium">Original Board</span>
-            <span class="text-slate-800 dark:text-slate-200 capitalize">${job.source || 'Direct'}</span>
+            <span class="text-slate-800 dark:text-slate-200 capitalize">${escapeAttr(formatSourceLabel(job.source || 'Direct'))}</span>
           </div>
         </div>
 

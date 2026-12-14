@@ -237,7 +237,27 @@ class ATSScraper(_BoardBase):
             location = item.get("location", "") or ""
             sec_locations = item.get("secondaryLocations") or []
             if isinstance(sec_locations, list) and sec_locations:
-                location = location + (", " + ", ".join(sec_locations) if location else ", ".join(sec_locations))
+                secondary_names = []
+                for secondary in sec_locations:
+                    if isinstance(secondary, dict):
+                        address = secondary.get("address") or {}
+                        if not isinstance(address, dict):
+                            address = {}
+                        postal = address.get("postalAddress") or {}
+                        if not isinstance(postal, dict):
+                            postal = {}
+                        label = (
+                            secondary.get("location")
+                            or postal.get("addressLocality")
+                            or postal.get("addressRegion")
+                            or postal.get("addressCountry")
+                        )
+                    else:
+                        label = secondary
+                    if label:
+                        secondary_names.append(str(label))
+                if secondary_names:
+                    location = location + (", " if location else "") + ", ".join(secondary_names)
             department = item.get("department", "") or ""
             team = item.get("team", "") or ""
             is_remote = bool(item.get("isRemote"))

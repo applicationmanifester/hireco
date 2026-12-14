@@ -388,15 +388,84 @@ _CITY_SYNONYMS = (
 )
 
 
-def _location_matches(query: str, job_location: str) -> bool:
-    """Loose location matching: tokens, remote, India."""
+_LOCATION_MARKET_TERMS = {
+    "india": ("india", *_INDIA_CITY_TOKENS),
+    "remote": (),
+    "work from home": (),
+    "wfh": (),
+    "anywhere": (),
+    "united states": (
+        "united states", "united states of america", "usa", "u.s.", "us only",
+        "remote - us", "san francisco", "new york", "austin", "seattle",
+        "chicago", "boston", "los angeles", "california", "texas", "washington",
+    ),
+    "usa": (
+        "united states", "united states of america", "usa", "u.s.", "us only",
+        "remote - us", "san francisco", "new york", "austin", "seattle",
+        "chicago", "boston", "los angeles", "california", "texas", "washington",
+    ),
+    "us": (
+        "united states", "united states of america", "usa", "u.s.", "us only",
+        "remote - us", "san francisco", "new york", "austin", "seattle",
+        "chicago", "boston", "los angeles", "california", "texas", "washington",
+    ),
+    "united kingdom": ("united kingdom", "uk", "britain", "england", "scotland", "wales", "london", "manchester", "edinburgh", "glasgow"),
+    "uk": ("united kingdom", "uk", "britain", "england", "scotland", "wales", "london", "manchester", "edinburgh", "glasgow"),
+    "germany": ("germany", "berlin", "munich", "frankfurt", "hamburg", "cologne", "stuttgart"),
+    "canada": ("canada", "toronto", "vancouver", "montreal", "ottawa", "calgary", "waterloo"),
+    "australia": ("australia", "sydney", "melbourne", "brisbane", "perth", "canberra"),
+    "singapore": ("singapore",),
+    "europe": (
+        "europe", "united kingdom", "uk", "germany", "france", "netherlands", "ireland", "spain", "italy",
+        "portugal", "poland", "sweden", "denmark", "norway", "switzerland", "austria",
+        "belgium", "finland", "greece", "czech", "prague", "berlin", "munich", "paris",
+        "london", "dublin", "amsterdam", "lisbon", "madrid", "rome", "stockholm", "oslo",
+        "zurich", "zürich", "geneva", "copenhagen", "warsaw", "vienna", "helsinki",
+    ),
+    "eurozone": (
+        "eurozone", "euro zone", "germany", "france", "netherlands", "ireland", "spain",
+        "italy", "portugal", "austria", "belgium", "finland", "greece", "estonia", "latvia",
+        "lithuania", "luxembourg", "malta", "cyprus", "slovakia", "slovenia", "croatia",
+        "berlin", "munich", "frankfurt", "paris", "lyon", "marseille", "amsterdam",
+        "rotterdam", "dublin", "cork", "madrid", "barcelona", "rome", "milan", "lisbon",
+        "vienna", "brussels", "helsinki", "athens", "tallinn", "riga", "vilnius",
+    ),
+    "switzerland": ("switzerland", "zurich", "zürich", "geneva", "basel", "bern", "lausanne"),
+    "united arab emirates": ("united arab emirates", "uae", "dubai", "abu dhabi", "sharjah"),
+    "uae": ("united arab emirates", "uae", "dubai", "abu dhabi", "sharjah"),
+    "japan": ("japan", "tokyo", "osaka", "kyoto", "nagoya", "fukuoka"),
+    "new zealand": ("new zealand", "auckland", "wellington", "christchurch"),
+    "hong kong": ("hong kong",),
+    "kuwait": ("kuwait", "kuwait city"),
+    "bahrain": ("bahrain", "manama"),
+    "oman": ("oman", "muscat"),
+    "jordan": ("jordan", "amman"),
+    "qatar": ("qatar", "doha"),
+    "saudi arabia": ("saudi arabia", "riyadh", "jeddah", "dammam", "khobar"),
+    "france": ("france", "paris", "lyon", "marseille", "toulouse", "bordeaux", "nantes"),
+    "ireland": ("ireland", "dublin", "cork", "galway"),
+    "netherlands": ("netherlands", "amsterdam", "rotterdam", "eindhoven", "utrecht", "the hague"),
+    "sweden": ("sweden", "stockholm", "gothenburg", "malmö", "malmo"),
+    "norway": ("norway", "oslo", "bergen", "trondheim"),
+    "denmark": ("denmark", "copenhagen", "aarhus"),
+}
+
+
+def _location_matches(query: str, job_location: str, work_mode: str = "") -> bool:
+    """Match country, region, and city variants used by job sources."""
     if not query:
         return True
     q = query.strip().lower()
     loc = (job_location or "").lower()
-    if q == "india" or q in ("remote", "work from home", "wfh", "anywhere"):
-        return True
     if q in loc:
+        return True
+    if q in ("remote", "work from home", "wfh", "anywhere"):
+        return (
+            "remote" in (work_mode or "").lower()
+            or any(term in loc for term in ("remote", "work from home", "wfh", "anywhere", "worldwide"))
+        )
+    market_terms = _LOCATION_MARKET_TERMS.get(q)
+    if market_terms and any(term in loc for term in market_terms):
         return True
     for a, b in _CITY_SYNONYMS:
         if (a in q or b in q) and (a in loc or b in loc):
@@ -952,8 +1021,11 @@ def get_filtered_jobs(
 
     # 1. Search SQLite stored database jobs (instant, sub-5ms)
     try:
+        # Country and region shortcuts use city aliases too, so let the matcher
+        # below evaluate them instead of narrowing SQL to the literal label.
+        stored_location = "" if (location or "").strip().lower() in _LOCATION_MARKET_TERMS else (location or "")
         stored = search_stored(
-            query=query or "", location=location or "",
+            query=query or "", location=stored_location,
             job_type=job_type or "", work_mode=work_mode or "",
             category=category or "", source=source or "",
             limit=limit
@@ -961,6 +1033,8 @@ def get_filtered_jobs(
         for raw in stored:
             job = _build_job_dict(raw)
             if not job["title"]:
+                continue
+            if location and not _location_matches(location, job.get("location") or "", job.get("work_mode") or ""):
                 continue
             # Infer seniority if not already present
             if not job.get("seniority"):

@@ -499,6 +499,49 @@
   }
 
   // Unified Filter, Search, Rank and Facet Dispatcher
+  const LOCATION_MARKET_TERMS = {
+    india: ['india', 'bengaluru', 'bangalore', 'mumbai', 'delhi', 'gurgaon', 'gurugram', 'noida', 'hyderabad', 'pune', 'chennai', 'kolkata', 'ahmedabad', 'jaipur', 'kochi', 'trivandrum', 'coimbatore', 'mysore', 'mangalore', 'vijayawada', 'visakhapatnam', 'nagpur', 'indore', 'bhopal', 'lucknow', 'kanpur', 'surat', 'vadodara', 'rajkot', 'jodhpur', 'kota'],
+    'united states': ['united states', 'united states of america', 'usa', 'u.s.', 'us only', 'remote - us', 'san francisco', 'new york', 'austin', 'seattle', 'chicago', 'boston', 'los angeles', 'california', 'texas', 'washington'],
+    usa: ['united states', 'united states of america', 'usa', 'u.s.', 'us only', 'remote - us', 'san francisco', 'new york', 'austin', 'seattle', 'chicago', 'boston', 'los angeles', 'california', 'texas', 'washington'],
+    us: ['united states', 'united states of america', 'usa', 'u.s.', 'us only', 'remote - us', 'san francisco', 'new york', 'austin', 'seattle', 'chicago', 'boston', 'los angeles', 'california', 'texas', 'washington'],
+    'united kingdom': ['united kingdom', 'uk', 'britain', 'england', 'scotland', 'wales', 'london', 'manchester', 'edinburgh', 'glasgow'],
+    uk: ['united kingdom', 'uk', 'britain', 'england', 'scotland', 'wales', 'london', 'manchester', 'edinburgh', 'glasgow'],
+    germany: ['germany', 'berlin', 'munich', 'frankfurt', 'hamburg', 'cologne', 'stuttgart'],
+    canada: ['canada', 'toronto', 'vancouver', 'montreal', 'ottawa', 'calgary', 'waterloo'],
+    australia: ['australia', 'sydney', 'melbourne', 'brisbane', 'perth', 'canberra'],
+    singapore: ['singapore'],
+    europe: ['europe', 'united kingdom', 'uk', 'germany', 'france', 'netherlands', 'ireland', 'spain', 'italy', 'portugal', 'poland', 'sweden', 'denmark', 'norway', 'switzerland', 'austria', 'belgium', 'finland', 'greece', 'czech', 'prague', 'berlin', 'munich', 'paris', 'london', 'dublin', 'amsterdam', 'lisbon', 'madrid', 'rome', 'stockholm', 'oslo', 'zurich', 'zürich', 'geneva', 'copenhagen', 'warsaw', 'vienna', 'helsinki'],
+    eurozone: ['eurozone', 'euro zone', 'germany', 'france', 'netherlands', 'ireland', 'spain', 'italy', 'portugal', 'austria', 'belgium', 'finland', 'greece', 'estonia', 'latvia', 'lithuania', 'luxembourg', 'malta', 'cyprus', 'slovakia', 'slovenia', 'croatia', 'berlin', 'munich', 'frankfurt', 'paris', 'lyon', 'marseille', 'amsterdam', 'rotterdam', 'dublin', 'cork', 'madrid', 'barcelona', 'rome', 'milan', 'lisbon', 'vienna', 'brussels', 'helsinki', 'athens', 'tallinn', 'riga', 'vilnius'],
+    switzerland: ['switzerland', 'zurich', 'zürich', 'geneva', 'basel', 'bern', 'lausanne'],
+    'united arab emirates': ['united arab emirates', 'uae', 'dubai', 'abu dhabi', 'sharjah'],
+    uae: ['united arab emirates', 'uae', 'dubai', 'abu dhabi', 'sharjah'],
+    japan: ['japan', 'tokyo', 'osaka', 'kyoto', 'nagoya', 'fukuoka'],
+    'new zealand': ['new zealand', 'auckland', 'wellington', 'christchurch'],
+    'hong kong': ['hong kong'],
+    kuwait: ['kuwait', 'kuwait city'],
+    bahrain: ['bahrain', 'manama'],
+    oman: ['oman', 'muscat'],
+    jordan: ['jordan', 'amman'],
+    qatar: ['qatar', 'doha'],
+    'saudi arabia': ['saudi arabia', 'riyadh', 'jeddah', 'dammam', 'khobar'],
+    france: ['france', 'paris', 'lyon', 'marseille', 'toulouse', 'bordeaux', 'nantes'],
+    ireland: ['ireland', 'dublin', 'cork', 'galway'],
+    netherlands: ['netherlands', 'amsterdam', 'rotterdam', 'eindhoven', 'utrecht', 'the hague'],
+    sweden: ['sweden', 'stockholm', 'gothenburg', 'malmö', 'malmo'],
+    norway: ['norway', 'oslo', 'bergen', 'trondheim'],
+    denmark: ['denmark', 'copenhagen', 'aarhus']
+  };
+
+  function matchesLocationFilter(location, jobLocation, jobWorkMode) {
+    if (jobLocation.includes(location)) return true;
+    if (location === 'remote' || location === 'work from home' || location === 'wfh' || location === 'anywhere') {
+      return jobWorkMode.includes('remote') || ['remote', 'work from home', 'wfh', 'anywhere', 'worldwide'].some(term => jobLocation.includes(term));
+    }
+    const marketTerms = LOCATION_MARKET_TERMS[location];
+    if (marketTerms && marketTerms.some(term => jobLocation.includes(term))) return true;
+    return false;
+  }
+
   function filterAndRank(allJobs, options = {}) {
     if (!Array.isArray(allJobs) || allJobs.length === 0) {
       return {
@@ -598,26 +641,7 @@
       if (loc) {
         const jLoc = (job.location || '').toLowerCase();
         const jMode = (job.work_mode || '').toLowerCase();
-        let matchesLoc = jLoc.includes(loc);
-
-        if (!matchesLoc) {
-          if (loc === 'remote') {
-            matchesLoc = jMode === 'remote' || jLoc.includes('anywhere') || jLoc.includes('worldwide');
-          } else if (loc === 'india' || loc === 'in') {
-            matchesLoc = jLoc.includes('bangalore') || jLoc.includes('bengaluru') || jLoc.includes('hyderabad') || jLoc.includes('mumbai') || jLoc.includes('pune') || jLoc.includes('delhi') || jLoc.includes('noida') || jLoc.includes('gurgaon') || jLoc.includes('gurugram') || jLoc.includes('chennai');
-          } else if (loc === 'united states' || loc === 'usa' || loc === 'us') {
-            matchesLoc = jLoc.includes('united states') || jLoc.includes('usa') || jLoc.includes(' us') || jLoc.endsWith('us') || jLoc.includes('san francisco') || jLoc.includes('new york') || jLoc.includes('austin') || jLoc.includes('seattle') || jLoc.includes('chicago') || jLoc.includes('california') || jLoc.includes('texas');
-          } else if (loc === 'united kingdom' || loc === 'uk') {
-            matchesLoc = jLoc.includes('united kingdom') || jLoc.includes('london') || jLoc.includes('manchester') || jLoc.includes('england');
-          } else if (loc === 'germany') {
-            matchesLoc = jLoc.includes('berlin') || jLoc.includes('munich') || jLoc.includes('frankfurt') || jLoc.includes('hamburg') || jLoc.includes('germany');
-          } else if (loc === 'canada') {
-            matchesLoc = jLoc.includes('toronto') || jLoc.includes('vancouver') || jLoc.includes('montreal') || jLoc.includes('ottawa') || jLoc.includes('canada');
-          } else if (loc === 'europe') {
-            matchesLoc = jLoc.includes('europe') || jLoc.includes('germany') || jLoc.includes('uk') || jLoc.includes('united kingdom') || jLoc.includes('france') || jLoc.includes('spain') || jLoc.includes('netherlands') || jLoc.includes('poland') || jLoc.includes('portugal') || jLoc.includes('berlin') || jLoc.includes('london') || jLoc.includes('lisbon');
-          }
-        }
-        if (!matchesLoc) continue;
+        if (!matchesLocationFilter(loc, jLoc, jMode)) continue;
       }
 
       // Quick Filter: Salary Disclosed
@@ -744,7 +768,8 @@
     matchedJobs.forEach(j => {
       if (j.category) categoriesMap[j.category] = (categoriesMap[j.category] || 0) + 1;
       if (j.source) sourcesMap[j.source] = (sourcesMap[j.source] || 0) + 1;
-      if (j.company) companiesSet.add(j.company);
+      const companyKey = String(j.company || '').trim().toLowerCase();
+      if (companyKey) companiesSet.add(companyKey);
     });
 
     // 5. Pagination

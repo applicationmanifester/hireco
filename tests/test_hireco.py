@@ -56,7 +56,7 @@ def canned_job(**overrides):
 
 
 # ---------------------------------------------------------------------------
-# Location matcher (main's India-aware helper)
+# Location matcher (country, market, and city aliases)
 # ---------------------------------------------------------------------------
 
 def test_location_matches():
@@ -67,7 +67,13 @@ def test_location_matches():
     assert fn("Bangalore", "Bengaluru, India") is True
     assert fn("Bangalore", "Mumbai, India") is False
     assert fn("Remote", "Remote (Global)") is True
-    assert fn("United States", "San Francisco, CA") is False  # not an Indian city/country match
+    assert fn("United States", "San Francisco, CA") is True
+    assert fn("Switzerland", "Zürich, Switzerland") is True
+    assert fn("UAE", "Dubai") is True
+    assert fn("Eurozone", "Paris, France") is True
+    assert fn("Eurozone", "London, UK") is False
+    assert fn("Remote", "New York", "onsite") is False
+    assert fn("Remote", "Worldwide", "remote") is True
 
 
 # ---------------------------------------------------------------------------
