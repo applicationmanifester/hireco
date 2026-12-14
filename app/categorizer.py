@@ -30,6 +30,10 @@ CATEGORIES: List[str] = sorted(
 )
 
 _WORD_RE = re.compile(r'[a-z0-9]+')
+_SPECIALTY_TITLE_CATEGORIES = (
+    ('web3-crypto', re.compile(r'\b(?:blockchain|web3|crypto(?:currency)?|bitcoin|ethereum|solidity|defi|smart contract|digital assets?)\b', re.I)),
+    ('devrel-sales', re.compile(r'\b(?:developer advocate|developer relations|devrel|developer evangelist|developer community (?:manager|lead)|developer experience advocate)\b', re.I)),
+)
 
 
 def _stem_words(text: str) -> List[str]:
@@ -113,16 +117,23 @@ def categorize_jobs(jobs: List[Dict[str, Any]], context: Optional[Dict[str, Any]
         tags = ' '.join(job.get('tags', [])) if isinstance(job.get('tags'), list) else str(job.get('tags', '') or '')
         description = job.get('description', '') or ''
 
+        specialty_category = next(
+            (category for category, pattern in _SPECIALTY_TITLE_CATEGORIES if pattern.search(title)),
+            None,
+        )
         scores: Dict[str, float] = {}
-        for cat in CATEGORIES:
-            title_score = _title_match(title, _TITLE_SUBSTRINGS.get(cat, []))
-            keyword_score = _keyword_match(
-                title + ' ' + skills + ' ' + description,
-                _KEYWORD_LISTS.get(cat, []),
-            )
-            combined = 0.6 * title_score + 0.4 * keyword_score
-            if combined > 0:
-                scores[cat] = combined
+        if specialty_category:
+            scores[specialty_category] = 1.0
+        else:
+            for cat in CATEGORIES:
+                title_score = _title_match(title, _TITLE_SUBSTRINGS.get(cat, []))
+                keyword_score = _keyword_match(
+                    title + ' ' + skills + ' ' + description,
+                    _KEYWORD_LISTS.get(cat, []),
+                )
+                combined = 0.6 * title_score + 0.4 * keyword_score
+                if combined > 0:
+                    scores[cat] = combined
 
         # Apply hierarchy boosts: child category scores boost parent.
         # We use BROAD_TO_GRANULAR reversed: granular -> broad.

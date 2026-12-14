@@ -122,6 +122,8 @@ class BaseScraper(ABC):
         "hybrid": ["hybrid"],
     }
     CATEGORY_KEYWORDS = {
+        "web3-crypto": ["blockchain", "web3", "cryptocurrency", "crypto", "bitcoin", "ethereum", "solidity", "defi", "smart contract", "digital asset"],
+        "devrel-sales": ["developer advocate", "developer relations", "devrel", "developer evangelist", "developer community", "developer experience advocate"],
         "engineering": ["engineer", "developer", "software", "backend", "frontend", "full stack", "devops", "sre", "sde", "qa engineer", "programmer"],
         "design": ["designer", "ui designer", "ux designer", "product design", "graphic", "illustrator", "motion graphics", "design lead"],
         "data": ["data scientist", "data analyst", "data engineer", "machine learning", "ml engineer", "ai engineer", "business intelligence", "analytics", "deep learning"],

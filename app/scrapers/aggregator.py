@@ -51,7 +51,8 @@ CATEGORIES = [
     "engineering", "design", "data", "marketing", "sales",
     "hr", "operations", "customer support",
     "product", "finance", "healthcare", "legal", "education",
-    "logistics", "manufacturing", "consulting", "other",
+    "logistics", "manufacturing", "consulting", "web3-crypto",
+    "devrel-sales", "other",
 ]
 
 # Granular sub-categories used by the categorizer (app/categorizer.py).
@@ -76,6 +77,8 @@ CATEGORY_SUBCATEGORIES = {
     "logistics": ["logistics"],
     "manufacturing": ["manufacturing"],
     "consulting": ["consulting"],
+    "web3-crypto": ["web3-crypto"],
+    "devrel-sales": ["devrel-sales"],
     "other": ["other"],
 }
 

@@ -357,7 +357,7 @@
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">32</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">34</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
           </div>
         </div>
@@ -7421,6 +7421,12 @@
             <button type="button" class="category-pill" data-cat="operations-bizops">
               <i class="fa-solid fa-gears text-xs text-blue-500"></i> <span>Operations</span>
             </button>
+            <button type="button" class="category-pill" data-cat="web3-crypto">
+              <i class="fa-brands fa-ethereum text-xs text-indigo-400"></i> <span>Web3 &amp; Crypto</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="devrel-sales">
+              <i class="fa-solid fa-bullhorn text-xs text-slate-500"></i> <span>Developer Relations</span>
+            </button>
             <button type="button" class="category-pill" data-mode="remote">
               <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
             </button>
@@ -7445,6 +7451,8 @@
             <option value="cybersecurity">Cybersecurity &amp; InfoSec</option>
             <option value="customer-success">Customer Success &amp; Support</option>
             <option value="legal-compliance">Legal &amp; Compliance</option>
+            <option value="web3-crypto">Web3 &amp; Crypto</option>
+            <option value="devrel-sales">Developer Relations</option>
           `;
         }
       }
@@ -7520,7 +7528,7 @@
           try {
             const cacheKey = '_cached_all_jobs';
             if (!window[cacheKey]) {
-              const dataFile = '/data/jobs.json?v=20261214_currency_markets_v1';
+              const dataFile = '/data/jobs.json?v=20261214_categories_v1';
               const staticRes = await fetch(dataFile);
               const staticData = await staticRes.json();
               const baseJobs = staticData.jobs || staticData || [];
@@ -7532,12 +7540,27 @@
                   marketJobs = marketData.jobs || [];
                 }
               } catch (_) { }
+              const categoryOverrides = new Map();
+              try {
+                const categoryRes = await fetch('/data/jobs_category_overrides.json?v=20261214_v1');
+                if (categoryRes.ok) {
+                  const categoryData = await categoryRes.json();
+                  for (const override of (categoryData.overrides || [])) {
+                    const key = String(override.url || '').trim().toLowerCase().replace(/\/+$/, '');
+                    if (key && override.category) categoryOverrides.set(key, override.category);
+                  }
+                }
+              } catch (_) { }
               let directPosts = [];
               try {
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
               } catch (_) { }
               const seenJobKeys = new Set();
-              window[cacheKey] = [...directPosts, ...baseJobs, ...marketJobs].filter(job => {
+              window[cacheKey] = [...directPosts, ...baseJobs, ...marketJobs].map(job => {
+                const url = String(job.url || '').trim().toLowerCase().replace(/\/+$/, '');
+                const category = categoryOverrides.get(url);
+                return category ? { ...job, category } : job;
+              }).filter(job => {
                 const url = String(job.url || '').trim().toLowerCase().replace(/\/+$/, '');
                 const key = url && url !== '#' ? `url:${url}` : `job:${job.uid || job.id || ''}:${String(job.company || '').toLowerCase()}:${String(job.title || '').toLowerCase()}`;
                 if (seenJobKeys.has(key)) return false;
@@ -7741,7 +7764,7 @@
           statFeeds.textContent = feeds.toString();
         }
         if (statCats) {
-          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 32;
+          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
           statCats.textContent = cats.toString();
         }
 
