@@ -288,7 +288,7 @@
         <div
           class="inline-flex items-center gap-2.5 px-3.5 py-1 rounded-full bg-blue-500/10 border border-blue-400/20 text-blue-300 text-xs font-semibold mb-6 shadow-xs backdrop-blur-md">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="hero-status-pill-text">18,022+ Active Roles Across 19+ Platforms • Sub-50ms Search</span>
+          <span id="hero-status-pill-text">34,806+ Active Roles Across 21+ Job Feeds • Sub-50ms Search</span>
         </div>
 
         <!-- Title -->
@@ -345,19 +345,19 @@
         <!-- Hero Stats -->
         <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-6 mt-10" aria-label="Platform statistics">
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">31,226</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-total-jobs">34,806</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Active Roles</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">4,982</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-companies">4,993</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Companies</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">19</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-job-feeds">21</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Job Feeds</span>
           </div>
           <div class="hero-stat-card">
-            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">34</span>
+            <span class="text-xl sm:text-2xl font-extrabold text-white" id="stat-categories">36</span>
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mt-0.5">Categories</span>
           </div>
         </div>
@@ -370,7 +370,7 @@
     <section
       class="bg-white dark:bg-slate-900 border-b border-slate-200/80 dark:border-slate-800 sticky top-14 z-30 shadow-xs transition-colors duration-200">
       <div class="container py-3">
-        <div id="category-pills-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+        <div id="category-pills-bar" class="flex flex-wrap items-center gap-2 py-1">
           <button type="button" class="category-pill active" data-cat="" aria-label="All Jobs">
             <i class="fa-solid fa-sparkles text-xs"></i>
             <span>All Jobs</span>
@@ -689,6 +689,10 @@
 
                   <option value="currency_markets">International Currency Market ATS Feeds</option>
 
+                  <option value="ashby_verified">Ashby Company Boards</option>
+
+                  <option value="greenhouse_verified">Greenhouse Company Boards</option>
+
                   <option value="employer">Direct Posting</option>
 
                 </select>
@@ -760,7 +764,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
           <div>
             <h2 id="results-heading" class="text-xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              <span id="results-heading-text">31,226 Jobs Available</span>
+              <span id="results-heading-text">34,806 Jobs Available</span>
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="results-subtitle">
               Showing results for "all roles"
@@ -770,7 +774,7 @@
           </div>
           <div class="flex items-center gap-3">
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400" id="results-count">Showing 1–50 of
-              31,226 verified opportunities</span>
+              34,806 verified opportunities</span>
             <button type="button" id="export-csv-btn" class="btn btn-secondary btn-sm rounded-xl text-xs"
               title="Download current search results as CSV">
               <i class="fa-solid fa-file-arrow-down text-blue-600 mr-1" aria-hidden="true"></i>
@@ -7382,7 +7386,7 @@
 
         const statTotalPill = document.getElementById('hero-status-pill-text');
         if (statTotalPill) {
-          statTotalPill.textContent = 'Roles Across 19+ Job Feeds • Sub-50ms Search';
+          statTotalPill.textContent = 'Roles Across 21+ Job Feeds • Sub-50ms Search';
         }
 
         const categoryContainer = document.getElementById('category-pills-bar');
@@ -7396,6 +7400,18 @@
             </button>
             <button type="button" class="category-pill" data-cat="ai-ml">
               <i class="fa-solid fa-brain text-xs text-purple-500"></i> <span>AI &amp; ML</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="web3-crypto">
+              <i class="fa-brands fa-ethereum text-xs text-indigo-400"></i> <span>Web3 &amp; Crypto</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="devrel-sales">
+              <i class="fa-solid fa-bullhorn text-xs text-slate-500"></i> <span>Developer Relations</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="customer-success">
+              <i class="fa-solid fa-headset text-xs text-emerald-500"></i> <span>Customer Success</span>
+            </button>
+            <button type="button" class="category-pill" data-cat="research-science">
+              <i class="fa-solid fa-flask text-xs text-teal-500"></i> <span>Research &amp; Science</span>
             </button>
             <button type="button" class="category-pill" data-cat="product">
               <i class="fa-solid fa-compass text-xs text-rose-500"></i> <span>Product</span>
@@ -7420,12 +7436,6 @@
             </button>
             <button type="button" class="category-pill" data-cat="operations-bizops">
               <i class="fa-solid fa-gears text-xs text-blue-500"></i> <span>Operations</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="web3-crypto">
-              <i class="fa-brands fa-ethereum text-xs text-indigo-400"></i> <span>Web3 &amp; Crypto</span>
-            </button>
-            <button type="button" class="category-pill" data-cat="devrel-sales">
-              <i class="fa-solid fa-bullhorn text-xs text-slate-500"></i> <span>Developer Relations</span>
             </button>
             <button type="button" class="category-pill" data-mode="remote">
               <i class="fa-solid fa-house-laptop text-xs text-emerald-400"></i> <span>Remote Only</span>
@@ -7453,6 +7463,7 @@
             <option value="legal-compliance">Legal &amp; Compliance</option>
             <option value="web3-crypto">Web3 &amp; Crypto</option>
             <option value="devrel-sales">Developer Relations</option>
+            <option value="research-science">Research &amp; Science</option>
           `;
         }
       }
@@ -7528,7 +7539,7 @@
           try {
             const cacheKey = '_cached_all_jobs';
             if (!window[cacheKey]) {
-              const dataFile = '/data/jobs.json?v=20261214_categories_v1';
+              const dataFile = '/data/jobs.json?v=20261214_ats_expansion_v2';
               const staticRes = await fetch(dataFile);
               const staticData = await staticRes.json();
               const baseJobs = staticData.jobs || staticData || [];
@@ -7540,9 +7551,17 @@
                   marketJobs = marketData.jobs || [];
                 }
               } catch (_) { }
+              let verifiedAtsJobs = [];
+              try {
+                const verifiedAtsRes = await fetch('/data/jobs_verified_ats.json?v=20261214_v2');
+                if (verifiedAtsRes.ok) {
+                  const verifiedAtsData = await verifiedAtsRes.json();
+                  verifiedAtsJobs = verifiedAtsData.jobs || [];
+                }
+              } catch (_) { }
               const categoryOverrides = new Map();
               try {
-                const categoryRes = await fetch('/data/jobs_category_overrides.json?v=20261214_v1');
+                const categoryRes = await fetch('/data/jobs_category_overrides.json?v=20261214_v2');
                 if (categoryRes.ok) {
                   const categoryData = await categoryRes.json();
                   for (const override of (categoryData.overrides || [])) {
@@ -7556,7 +7575,7 @@
                 directPosts = JSON.parse(localStorage.getItem('hireco_direct_posts') || '[]');
               } catch (_) { }
               const seenJobKeys = new Set();
-              window[cacheKey] = [...directPosts, ...baseJobs, ...marketJobs].map(job => {
+              window[cacheKey] = [...directPosts, ...baseJobs, ...marketJobs, ...verifiedAtsJobs].map(job => {
                 const url = String(job.url || '').trim().toLowerCase().replace(/\/+$/, '');
                 const category = categoryOverrides.get(url);
                 return category ? { ...job, category } : job;
@@ -7698,7 +7717,7 @@
         if (window.HirecoTelemetry && (currentFilters.q || currentFilters.location)) {
           window.HirecoTelemetry.trackSearch(currentFilters.q, currentFilters.location, total);
         }
-        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 31226);
+        const totalJobs = window._cachedStaticJobs ? window._cachedStaticJobs.length : (data.total_jobs || 34806);
         const page = data.page || currentFilters.page || 1;
         const pageSize = 50;
 
@@ -7756,15 +7775,15 @@
 
         if (statTotal) statTotal.textContent = totalJobs.toLocaleString();
         if (statComp) {
-          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => String(j.company || '').trim().toLowerCase()).filter(Boolean)).size : 4982;
+          const comps = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => String(j.company || '').trim().toLowerCase()).filter(Boolean)).size : 4993;
           statComp.textContent = comps.toLocaleString();
         }
         if (statFeeds) {
-          const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 19;
+          const feeds = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.source).filter(Boolean)).size : 21;
           statFeeds.textContent = feeds.toString();
         }
         if (statCats) {
-          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 34;
+          const cats = window._cachedStaticJobs ? new Set(window._cachedStaticJobs.map(j => j.category).filter(Boolean)).size : 36;
           statCats.textContent = cats.toString();
         }
 

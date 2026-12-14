@@ -33,6 +33,8 @@ _WORD_RE = re.compile(r'[a-z0-9]+')
 _SPECIALTY_TITLE_CATEGORIES = (
     ('web3-crypto', re.compile(r'\b(?:blockchain|web3|crypto(?:currency)?|bitcoin|ethereum|solidity|defi|smart contract|digital assets?)\b', re.I)),
     ('devrel-sales', re.compile(r'\b(?:developer advocate|developer relations|devrel|developer evangelist|developer community (?:manager|lead)|developer experience advocate)\b', re.I)),
+    ('customer-success', re.compile(r'\b(?:customer success|client success)\b', re.I)),
+    ('research-science', re.compile(r'\b(?:researcher|research scientist|research associate|research engineer|research analyst|research fellow)\b', re.I)),
 )
 
 

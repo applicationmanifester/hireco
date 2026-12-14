@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE_FILES = (
     ROOT / "public" / "data" / "jobs.json",
     ROOT / "public" / "data" / "jobs_currency_markets.json",
+    ROOT / "public" / "data" / "jobs_verified_ats.json",
 )
 OUTPUT_FILE = ROOT / "public" / "data" / "jobs_category_overrides.json"
 
@@ -33,6 +34,18 @@ CATEGORY_PATTERNS = (
         re.compile(
             r"\b(?:developer advocate|developer relations|devrel|developer evangelist|"
             r"developer community (?:manager|lead)|developer experience advocate)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "customer-success",
+        re.compile(r"\b(?:customer success|client success)\b", re.IGNORECASE),
+    ),
+    (
+        "research-science",
+        re.compile(
+            r"\b(?:researcher|research scientist|research associate|research engineer|"
+            r"research analyst|research fellow)\b",
             re.IGNORECASE,
         ),
     ),

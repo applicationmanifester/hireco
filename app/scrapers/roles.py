@@ -92,6 +92,8 @@ ROLE_FAMILIES: Dict[str, List[str]] = {
     "consulting": ["consulting"],
     "web3-crypto": ["web3-crypto"],
     "devrel-sales": ["devrel-sales"],
+    "customer-success": ["customer-success"],
+    "research-science": ["research-science"],
     "other": ["other"],
 }
 
@@ -124,6 +126,8 @@ BROAD_TO_GRANULAR: Dict[str, List[str]] = {
     "consulting": ["consulting"],
     "web3-crypto": ["web3-crypto"],
     "devrel-sales": ["devrel-sales"],
+    "customer-success": ["customer-success"],
+    "research-science": ["research-science"],
     "other": ["other"],
 }
 
