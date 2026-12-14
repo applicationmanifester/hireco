@@ -191,7 +191,7 @@
     <div class="tabs" role="tablist" aria-label="Post type filters" id="feed-tabs">
       <button role="tab" aria-selected="{{ active_tab == 'all' }}" class="tab {{ 'active' if active_tab == 'all' else '' }}" data-tab="all">
         <i class="fa-solid fa-list" aria-hidden="true"></i> All Posts
-        <span class="tab-count">{{ jobs | length }}</span>
+        <span class="tab-count">{{ filtered_count }}</span>
       </button>
       <button role="tab" aria-selected="{{ active_tab == 'verified' }}" class="tab {{ 'active' if active_tab == 'verified' else '' }}" data-tab="verified">
         <i class="fa-solid fa-shield-check" aria-hidden="true"></i> Verified Only

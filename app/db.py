@@ -581,31 +581,38 @@ def _is_active_posted_job(row: Dict[str, Any]) -> bool:
 
 
 def load_posted_jobs() -> List[Dict[str, Any]]:
-    # 1. Try fetching from Supabase if configured
+    # Merge cloud and local rows; local data has the newest employer metadata.
+    jobs_by_uid: Dict[str, Dict[str, Any]] = {}
     if _supabase_client:
         try:
             res = _supabase_client.table("posted_jobs").select("*").order("created_at", desc=True).execute()
             if res.data:
-                return [
-                    {k: (bool(v) if k in ("verified", "promoted") else v) for k, v in row.items()}
-                    for row in res.data
-                    if _is_active_posted_job(row)
-                ]
+                for row in res.data:
+                    if _is_active_posted_job(row) and row.get("uid"):
+                        jobs_by_uid[row["uid"]] = {
+                            k: (bool(v) if k in ("verified", "promoted") else v)
+                            for k, v in row.items()
+                        }
         except Exception as e:
             logger.warning("Supabase load_posted_jobs error (fallback to SQLite): %s", e)
 
-    # 2. Fallback to local SQLite
+    # Local rows override cloud copies and keep postings available if sync fails.
     with _LOCK:
         conn = _connect()
         try:
             rows = conn.execute("SELECT * FROM posted_jobs ORDER BY promoted DESC, created_at DESC").fetchall()
-            return [
-                {k: (bool(v) if k in ("verified", "promoted") else v) for k, v in dict(r).items()}
-                for r in rows
-                if _is_active_posted_job(dict(r))
-            ]
+            for row in rows:
+                item = dict(row)
+                if _is_active_posted_job(item) and item.get("uid"):
+                    jobs_by_uid[item["uid"]] = {
+                        k: (bool(v) if k in ("verified", "promoted") else v)
+                        for k, v in item.items()
+                    }
         finally:
             conn.close()
+    return sorted(jobs_by_uid.values(),
+                  key=lambda item: (bool(item.get("promoted")), item.get("created_at") or ""),
+                  reverse=True)
 
 
 def add_posted_job(job: Dict[str, Any]) -> Dict[str, Any]:
@@ -628,6 +635,12 @@ def add_posted_job(job: Dict[str, Any]) -> Dict[str, Any]:
                 "skills": job.get("skills", ""),
                 "website": job.get("website", ""),
                 "contact_email": job.get("contact_email", ""),
+                "employer_id": job.get("employer_id", 0),
+                "status": job.get("status", "active"),
+                "expires_at": job.get("expires_at", ""),
+                "company_size": job.get("company_size", ""),
+                "company_industry": job.get("company_industry", ""),
+                "company_logo": job.get("company_logo", ""),
                 "verified": bool(job.get("verified", False)),
                 "promoted": bool(job.get("promoted", False)),
                 # Enhanced fields
@@ -644,12 +657,12 @@ def add_posted_job(job: Dict[str, Any]) -> Dict[str, Any]:
                 "visa_sponsorship": job.get("visa_sponsorship", ""),
                 "screening_questions": job.get("screening_questions", ""),
                 # Legal/compliance fields for Hireco-compliant aggregation
-                "source_type": job.get("source_type", "scraped"),
+                "source_type": job.get("source_type", "employer_direct"),
                 "source_url": job.get("source_url", ""),
                 "consent_verified": bool(job.get("consent_verified", False)),
                 "robots_txt_ok": bool(job.get("robots_txt_ok", False)),
-                "snippet_only": bool(job.get("snippet_only", True)),
-                "deep_link_only": bool(job.get("deep_link_only", True)),
+                "snippet_only": bool(job.get("snippet_only", False)),
+                "deep_link_only": bool(job.get("deep_link_only", False)),
                 "schema_json_ld": job.get("schema_json_ld", ""),
             }
             _supabase_client.table("posted_jobs").upsert(payload, on_conflict="uid").execute()
@@ -661,11 +674,40 @@ def add_posted_job(job: Dict[str, Any]) -> Dict[str, Any]:
     with _LOCK:
         conn = _connect()
         try:
-            # Only specify required columns; let SQLite use DEFAULT values for all other columns
-            conn.execute("""INSERT OR REPLACE INTO posted_jobs
-               (uid, title, company, location, created_at)
-               VALUES (?,?,?,?,?)""",
-                (job.get("uid"), job.get("title", ""), job.get("company", ""), job.get("location", ""), _utcnow()))
+            # Keep the SQLite record complete so employer listings survive reloads.
+            columns = (
+                "uid", "title", "company", "location", "job_type", "work_mode", "category",
+                "salary", "description", "url", "source", "posted_date", "skills",
+                "company_size", "company_industry", "company_logo", "verified", "promoted",
+                "website", "contact_email", "employer_id", "status", "expires_at", "views",
+                "applies", "created_at", "updated_at", "seniority_level", "experience_min",
+                "experience_max", "benefits", "application_deadline", "contact_person",
+                "application_instructions", "equal_opportunity_statement", "remote_policy",
+                "relocation_assistance", "visa_sponsorship", "screening_questions", "source_type",
+                "source_url", "consent_verified", "robots_txt_ok", "snippet_only", "deep_link_only",
+                "schema_json_ld",
+            )
+            defaults = {
+                "job_type": "full-time", "work_mode": "onsite", "category": "other",
+                "url": "#", "source": "employer", "status": "active",
+                "seniority_level": "mid", "experience_min": 0, "experience_max": 10,
+                "source_type": "employer_direct", "snippet_only": 0, "deep_link_only": 0,
+            }
+            values = []
+            for column in columns:
+                value = job.get(column, defaults.get(column, ""))
+                if column == "uid":
+                    value = value or str(uuid.uuid4())
+                elif column == "created_at":
+                    value = job.get(column) or _utcnow()
+                elif column in {"verified", "promoted", "consent_verified", "robots_txt_ok", "snippet_only", "deep_link_only"}:
+                    value = int(bool(value))
+                values.append(value)
+            placeholders = ",".join("?" for _ in columns)
+            conn.execute(
+                f"INSERT OR REPLACE INTO posted_jobs ({','.join(columns)}) VALUES ({placeholders})",
+                values,
+            )
             conn.commit()
             return job
         finally:

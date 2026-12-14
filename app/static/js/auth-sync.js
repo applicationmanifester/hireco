@@ -302,6 +302,7 @@
      ============================================================ */
   function getActiveUser() {
     try {
+      if (!localStorage.getItem('hireco_access_token')) return null;
       const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
       if (!user) return null;
       if (user.is_guest === true || user.provider === 'guest') return null;
@@ -325,6 +326,7 @@
   function logoutGlobal() {
     try {
       localStorage.removeItem('hireco_user');
+      localStorage.removeItem('hireco_access_token');
       if (typeof firebase !== 'undefined' && firebase.auth) {
         firebase.auth().signOut().catch(function () {});
       }

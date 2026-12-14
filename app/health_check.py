@@ -102,9 +102,10 @@ class HealthChecker:
         except Exception as e:
             return HealthCheck(
                 name="redis",
-                status="unhealthy",
+                # Redis is optional: rate limiting falls back to an in-process store.
+                status="degraded",
                 latency_ms=(time.perf_counter() - start) * 1000,
-                message=f"Redis error: {str(e)}"
+                message=f"Redis unavailable; using local fallback: {str(e)}"
             )
     
     def check_disk_space(self) -> HealthCheck:

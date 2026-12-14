@@ -117,44 +117,20 @@ def prune_stale_telemetry(retention_days: int = 14) -> int:
 # ---------------------------------------------------------------------------
 
 def require_admin_user(
-    x_user_id: Optional[int] = Header(None, alias="X-User-Id"),
     x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key"),
-    authorization: Optional[str] = Header(None),
+    x_admin_token: Optional[str] = Header(None, alias="X-Admin-Token"),
 ) -> Dict[str, Any]:
     """
-    Validates that the requesting client possesses admin privileges.
-    Allows user ID 1 (default admin: Bhargav) or any user with role == 'admin'.
-    Denies all unauthenticated or non-admin callers with HTTP 403 Forbidden.
+    Validate the configured admin key. A caller-controlled user ID is not proof
+    of identity, and there is no implicit administrator account.
     """
-    admin_key_env = os.environ.get("HIRECO_ADMIN_KEY", "hireco_admin_secret_2026")
-    if x_admin_key and x_admin_key == admin_key_env:
+    admin_key_env = os.environ.get("HIRECO_ADMIN_KEY") or os.environ.get("HIRECO_ADMIN_TOKEN", "")
+    provided_key = x_admin_key or x_admin_token
+    if admin_key_env and provided_key and provided_key == admin_key_env:
         return {"id": 1, "role": "admin", "email": "admin@hireco.dev", "full_name": "System Admin"}
-
-    with _db_conn() as conn:
-        if x_user_id:
-            user = conn.execute("SELECT * FROM users WHERE id = ?", (x_user_id,)).fetchone()
-            if user:
-                if user["id"] == 1 or user["role"] == "admin":
-                    return dict(user)
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Access denied: Admin privileges required.",
-                )
-            if int(x_user_id) == 1:
-                return {
-                    "id": 1,
-                    "email": "admin@hireco.dev",
-                    "full_name": "Bhargav Gandhodhi Krishna",
-                    "role": "admin",
-                }
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied: User not found or not an administrator.",
-            )
-
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
-        detail="Access denied: Administrator authentication required.",
+        detail="Access denied: configure an admin key and send it with X-Admin-Key or X-Admin-Token.",
     )
 
 

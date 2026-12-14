@@ -8,10 +8,8 @@ from __future__ import annotations
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import HTMLResponse
-
-from app.dependencies import get_db
+from fastapi import APIRouter, Query
+from fastapi.responses import RedirectResponse
 
 logger = logging.getLogger("hireco.api.companies")
 
@@ -22,11 +20,11 @@ router = APIRouter(prefix="/api/companies", tags=["companies"])
 # HTML Routes
 # ---------------------------------------------------------------------------
 
-@router.get("/{company_name}", response_class=HTMLResponse, include_in_schema=False)
-async def company_page(request, company_name: str):
-    """Render company page with its jobs."""
-    from app.middleware import templates
-    return templates.TemplateResponse("company.html", {"request": request, "company_name": company_name})
+@router.get("/{company_name}", include_in_schema=False)
+async def company_page(company_name: str):
+    """Route legacy company URLs to the app's canonical company page."""
+    from urllib.parse import quote
+    return RedirectResponse(f"/company/{quote(company_name, safe='')}", status_code=307)
 
 
 # ---------------------------------------------------------------------------
@@ -36,12 +34,17 @@ async def company_page(request, company_name: str):
 @router.get("", response_model=list[dict], summary="List all companies")
 async def list_companies(
     limit: int = Query(50, ge=1, le=200),
-    db=Depends(get_db),
 ):
     """List companies with job counts."""
-    from app.db import get_companies_with_counts
-
-    return get_companies_with_counts(db=db, limit=limit)
+    import app.main as main
+    jobs, _ = main.get_filtered_jobs(limit=1_000_000)
+    grouped = {}
+    for job in jobs:
+        name = (job.get("company") or "").strip()
+        if name:
+            grouped[name] = grouped.get(name, 0) + 1
+    return [{"name": name, "jobs": count, "count": count}
+            for name, count in sorted(grouped.items(), key=lambda item: (-item[1], item[0].casefold()))[:limit]]
 
 
 @router.get("/{company_name}/jobs", response_model=dict, summary="Get jobs for a company")
@@ -49,17 +52,13 @@ async def get_company_jobs(
     company_name: str,
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
-    db=Depends(get_db),
 ):
     """Get paginated jobs posted by a specific company."""
-    from app.db import get_jobs_by_company
-
-    jobs, total = get_jobs_by_company(
-        db=db,
-        company_name=company_name,
-        page=page,
-        page_size=page_size,
-    )
+    import app.main as main
+    all_jobs, _ = main.get_filtered_jobs(limit=1_000_000)
+    jobs = [job for job in all_jobs if (job.get("company") or "").casefold() == company_name.casefold()]
+    total = len(jobs)
+    jobs = jobs[(page - 1) * page_size:page * page_size]
     return {
         "company": company_name,
         "jobs": jobs,
@@ -73,9 +72,15 @@ async def get_company_jobs(
 @router.get("/{company_name}/members", response_model=list[dict], summary="Get company members")
 async def get_company_members(
     company_name: str,
-    db=Depends(get_db),
 ):
     """Get team members listed for a company."""
-    from app.db import get_company_members as db_get_members
-
-    return db_get_members(db=db, company_name=company_name)
+    import app.db as db
+    conn = db._connect()
+    try:
+        row = conn.execute(
+            "SELECT id FROM companies WHERE LOWER(name) = LOWER(?) OR LOWER(slug) = LOWER(?) LIMIT 1",
+            (company_name, company_name),
+        ).fetchone()
+    finally:
+        conn.close()
+    return db.get_company_members(row["id"]) if row else []

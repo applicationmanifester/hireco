@@ -103,13 +103,22 @@
 
   // ===== AUTH STATE MANAGEMENT =====
   async function checkAuthState() {
+    const token = localStorage.getItem('hireco_access_token');
+    if (!token) {
+      updateUserUI(null);
+      return null;
+    }
     try {
-      const res = await fetch('/api/auth/me');
+      const res = await fetch('/api/auth/me', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
       if (res.ok) {
-        const data = await res.json();
-        updateUserUI(data.user);
-        return data.user;
+        const user = await res.json();
+        updateUserUI(user);
+        return user;
       }
+      localStorage.removeItem('hireco_access_token');
+      localStorage.removeItem('hireco_user');
     } catch (err) {
       console.log('Auth check failed:', err);
     }
@@ -133,8 +142,8 @@
 
     if (user) {
       // Signed in
-      if (userName) userName.textContent = user.name || user.email?.split('@')[0] || 'User';
-      if (userAvatar) userAvatar.textContent = Hireco.getInitials(user.name || user.email || 'U');
+      if (userName) userName.textContent = user.full_name || user.name || user.email?.split('@')[0] || 'User';
+      if (userAvatar) userAvatar.textContent = Hireco.getInitials(user.full_name || user.name || user.email || 'U');
       
       [btnSignin, btnSignup, mobileSignin, mobileSignup].forEach(el => el && (el.style.display = 'none'));
       [btnProfile, btnSettings, btnSignout, dividerSignout].forEach(el => el && (el.style.display = ''));
@@ -156,41 +165,40 @@
 
   // Sign out handler
   const btnSignout = document.getElementById('btn-signout');
-  btnSignout?.addEventListener('click', async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-      updateUserUI(null);
-      Hireco.showToast('Signed Out', 'You have been signed out', 'success');
-      // Reload if on protected page
-      if (window.location.pathname !== '/' && window.location.pathname !== '/feed' && window.location.pathname !== '/companies') {
-        setTimeout(() => window.location.reload(), 1000);
-      }
-    } catch (err) {
-      Hireco.showToast('Error', 'Failed to sign out', 'error');
+  btnSignout?.addEventListener('click', () => {
+    localStorage.removeItem('hireco_access_token');
+    localStorage.removeItem('hireco_user');
+    updateUserUI(null);
+    Hireco.showToast('Signed Out', 'You have been signed out', 'success');
+    if (window.location.pathname !== '/' && window.location.pathname !== '/feed' && window.location.pathname !== '/companies') {
+      setTimeout(() => window.location.reload(), 1000);
     }
   });
 
   // ===== GLOBAL EVENT LISTENERS =====
   // Handle save/unsave buttons globally
   document.addEventListener('click', async (e) => {
+    if (e.defaultPrevented) return;
     const saveBtn = e.target.closest('.save-job-btn');
     if (saveBtn) {
+      e.preventDefault();
+      e.stopPropagation();
       const jobId = saveBtn.dataset.jobId;
       const isSaved = saveBtn.querySelector('i')?.classList.contains('fa-solid');
       
       try {
-        const res = await fetch('/api/save-job', {
+        const res = await fetch(isSaved ? '/api/unsave-job' : '/api/save-job', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ job_id: jobId, save: !isSaved })
+          body: JSON.stringify({ job_id: jobId })
         });
         const data = await res.json();
         
         if (data.success) {
           const icon = saveBtn.querySelector('i');
           const text = saveBtn.querySelector('span');
-          icon.classList.toggle('fa-solid', !isSaved);
-          icon.classList.toggle('fa-regular', isSaved);
+          icon?.classList.toggle('fa-solid', !isSaved);
+          icon?.classList.toggle('fa-regular', isSaved);
           saveBtn.classList.toggle('on', !isSaved);
           if (text) text.textContent = !isSaved ? 'Saved' : 'Save';
           saveBtn.setAttribute('aria-label', (!isSaved ? 'Unsave' : 'Save') + ' job');
@@ -199,6 +207,8 @@
         } else if (data.error === 'unauthorized') {
           Hireco.showToast('Sign In Required', 'Please sign in to save jobs', 'warning');
           setTimeout(() => window.location.href = '/login', 1500);
+        } else {
+          Hireco.showToast('Error', data.message || 'Could not update saved jobs', 'error');
         }
       } catch (err) {
         Hireco.showToast('Error', 'Failed to update saved job', 'error');

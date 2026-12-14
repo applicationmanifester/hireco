@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: celery-worker
-          image: ghcr.io/yourorg/hireco:latest
+          image: ghcr.io/applicationmanifester/hireco:latest
           command: ["celery"]
           args:
             - "-A"
@@ -72,7 +72,7 @@ spec:
     spec:
       containers:
         - name: celery-beat
-          image: ghcr.io/yourorg/hireco:latest
+          image: ghcr.io/applicationmanifester/hireco:latest
           command: ["celery"]
           args:
             - "-A"

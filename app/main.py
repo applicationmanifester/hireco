@@ -328,7 +328,7 @@ def _build_job_dict(raw: dict) -> dict:
     work_mode = raw.get("work_mode", raw.get("_work_mode", "onsite")) or "onsite"
     job_type  = raw.get("job_type",  raw.get("_job_type",  "full-time")) or "full-time"
     jid = raw.get("id") or raw.get("_id") or raw.get("uid") or str(uuid.uuid4())
-    return {
+    job = {
         "id":          jid,
         "uid":         jid,
         "title":       raw.get("title")       or raw.get("_title",       ""),
@@ -353,6 +353,18 @@ def _build_job_dict(raw: dict) -> dict:
         "cat_badge":   get_cat_badge(raw.get("category", "other")),
         "cat_icon":    get_cat_icon(raw.get("category", "other")),
     }
+    for key in (
+        "employer_id", "status", "expires_at", "views", "applies", "seniority",
+        "seniority_level", "experience_min", "experience_max", "benefits",
+        "application_deadline", "contact_person", "application_instructions",
+        "equal_opportunity_statement", "remote_policy", "relocation_assistance",
+        "visa_sponsorship", "screening_questions", "source_type", "source_url",
+        "consent_verified", "robots_txt_ok", "snippet_only", "deep_link_only",
+        "schema_json_ld",
+    ):
+        if key in raw:
+            job[key] = raw[key]
+    return job
 
 
 # ---------------------------------------------------------------------------

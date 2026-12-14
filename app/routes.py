@@ -10,7 +10,7 @@ import asyncio
 import logging
 import uuid
 
-from fastapi import APIRouter, Request, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse
 from urllib.parse import urlencode as _urlencode
 from app.utils.salary import parse_salary_number
@@ -42,9 +42,9 @@ CAT_COLORS = {}
 SOURCE_LABELS = {}
 
 try:
-    from app.auth import router as auth_router
+    from app.auth import get_current_user
 except Exception:  # auth deps unavailable — app still serves without /api/auth
-    auth_router = APIRouter()
+    get_current_user = None
 import app.db as db
 import app.alerts as alerts_module
 
@@ -113,23 +113,17 @@ def post_job_page(request: Request):
 
 
 @router.post("/api/post-job")
-async def api_post_job(request: Request):
+async def api_post_job(request: Request, current_user: dict = Depends(get_current_user)):
     body = await request.json()
 
-    # Reject guest users from posting jobs
-    is_guest = body.get("is_guest", False)
-    user_role = (body.get("user_role") or body.get("role") or "").lower()
-    contact_email = (body.get("contact_email") or "").lower().strip()
-    user_email = (body.get("user_email") or "").lower().strip()
-
-    if is_guest or user_role == "guest" or contact_email.endswith("@hireco.internal") or user_email.endswith("@hireco.internal"):
+    # Posting requires a valid bearer token; client-supplied identity fields are ignored.
+    if not current_user.get("is_active") or current_user.get("role") == "guest":
         return JSONResponse({
             "success": False,
-            "message": "Job postings cannot be created as a guest user. Please sign in with a verified account."
+            "message": "Please sign in with an active account to post jobs."
         }, status_code=403)
 
-    # Get authenticated user id if available
-    employer_id = body.get("employer_id") or body.get("user_id") or 0
+    employer_id = current_user["id"]
 
     title = (body.get("title") or "").strip()
     company = (body.get("company") or "").strip()
@@ -140,7 +134,7 @@ async def api_post_job(request: Request):
                             status_code=400)
 
     url = (body.get("url") or "").strip()
-    contact_email = (body.get("contact_email") or "").strip()
+    contact_email = (body.get("contact_email") or current_user.get("email") or "").strip()
     if url and url != "#" and not url.startswith(("http://", "https://")):
         url = "https://" + url
 
@@ -164,8 +158,8 @@ async def api_post_job(request: Request):
         "url": url,
         "source": "employer",
         "posted_date": now,
-        "status": body.get("status") or "active",
-        "employer_id": int(employer_id) if str(employer_id).isdigit() else 0,
+        "status": "active",
+        "employer_id": int(employer_id),
         "expires_at": body.get("expires_at") or "",
         # Enhanced fields
         "seniority_level": body.get("seniority_level") or "mid",
@@ -188,6 +182,13 @@ async def api_post_job(request: Request):
         "contact_email": contact_email,
     }
     job = _build_job_dict(raw)
+    job.update({key: raw[key] for key in (
+        "status", "employer_id", "expires_at", "seniority_level", "experience_min",
+        "experience_max", "benefits", "application_deadline", "contact_person",
+        "application_instructions", "equal_opportunity_statement", "remote_policy",
+        "relocation_assistance", "visa_sponsorship", "screening_questions",
+        "company_size", "company_industry", "company_logo", "website", "contact_email",
+    )})
     with _JOB_CACHE_LOCK:
         JOB_CACHE[job["uid"]] = job
     db.add_posted_job(job)
@@ -198,8 +199,14 @@ async def api_post_job(request: Request):
 
 
 @router.put("/api/employer/jobs/{uid}")
-async def api_update_posted_job(uid: str, request: Request):
+async def api_update_posted_job(uid: str, request: Request,
+                                current_user: dict = Depends(get_current_user)):
     """Update an existing posted job."""
+    existing = db.get_posted_job(uid)
+    if not existing:
+        return JSONResponse({"success": False, "message": "Job not found"}, status_code=404)
+    if int(existing.get("employer_id") or 0) != int(current_user["id"]) and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You cannot update this job")
     body = await request.json()
     updates = {}
     allowed_fields = {
@@ -209,7 +216,7 @@ async def api_update_posted_job(uid: str, request: Request):
         "contact_person", "application_instructions", "equal_opportunity_statement",
         "remote_policy", "relocation_assistance", "visa_sponsorship",
         "screening_questions", "skills", "company_size", "company_industry",
-        "company_logo", "verified", "promoted",
+        "company_logo",
     }
     for k, v in body.items():
         if k in allowed_fields:
@@ -228,8 +235,13 @@ async def api_update_posted_job(uid: str, request: Request):
 
 
 @router.delete("/api/employer/jobs/{uid}")
-async def api_delete_posted_job(uid: str):
+async def api_delete_posted_job(uid: str, current_user: dict = Depends(get_current_user)):
     """Soft-delete a posted job (set status to archived)."""
+    existing = db.get_posted_job(uid)
+    if not existing:
+        return JSONResponse({"success": False, "message": "Job not found"}, status_code=404)
+    if int(existing.get("employer_id") or 0) != int(current_user["id"]) and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You cannot archive this job")
     ok = db.delete_posted_job(uid)
     if not ok:
         return JSONResponse({"success": False, "message": "Job not found"}, status_code=404)
@@ -239,11 +251,14 @@ async def api_delete_posted_job(uid: str):
 
 
 @router.post("/api/employer/jobs/{uid}/duplicate")
-async def api_duplicate_posted_job(uid: str, request: Request):
+async def api_duplicate_posted_job(uid: str, request: Request,
+                                   current_user: dict = Depends(get_current_user)):
     """Duplicate an existing job posting."""
     original = db.get_posted_job(uid)
     if not original:
         return JSONResponse({"success": False, "message": "Job not found"}, status_code=404)
+    if int(original.get("employer_id") or 0) != int(current_user["id"]) and current_user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="You cannot duplicate this job")
     # Build new job from original with new uid
     new_job = dict(original)
     new_job.pop("uid", None)
@@ -276,6 +291,8 @@ def feed_page(
     job_type: Optional[str] = Query(None),
     sort: Optional[str] = Query(None),
     tab: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
 ):
     with _POSTED_JOBS_LOCK:
         posted = list(POSTED_JOBS)
@@ -312,9 +329,20 @@ def feed_page(
         j.get("company", "").lower() if sort == "company" else ""
     ), reverse=(sort in ("newest", "salary_desc")))
 
+    filtered_count = len(filtered)
+    total_pages = max(1, (filtered_count + page_size - 1) // page_size)
+    page = min(page, total_pages)
+    page_jobs = filtered[(page - 1) * page_size:page * page_size]
+
     return templates.TemplateResponse(request, "feed.html", {
         "request": request,
-        "jobs": filtered,
+        "jobs": page_jobs,
+        "filtered_count": filtered_count,
+        "total_filtered": filtered_count,
+        "current_page": page,
+        "total_pages": total_pages,
+        "has_prev": page > 1,
+        "has_next": page < total_pages,
         "total_posts": len(posted),
         "verified_count": verified_count,
         "remote_count": remote_count,
@@ -360,10 +388,27 @@ async def api_save_job(request: Request):
     body = await request.json()
     job_id = body.get("job_id") or body.get("uid")
     job = JOB_CACHE.get(job_id) if job_id else None
+    if job is None and job_id:
+        job = next((item for item in POSTED_JOBS if item.get("uid") == job_id), None)
+    if job is None and job_id:
+        try:
+            from app.ingest import _connect as ingest_connect, _ensure_schema
+            conn = ingest_connect()
+            try:
+                _ensure_schema(conn)
+                row = conn.execute("SELECT * FROM ingested_jobs WHERE id = ? AND is_active = 1", (job_id,)).fetchone()
+                if row:
+                    job = _build_job_dict(dict(row))
+            finally:
+                conn.close()
+        except Exception:
+            logger.exception("Stored job lookup failed while saving %s", job_id)
     if job is None and isinstance(body.get("job"), dict):
-        job = body["job"]
-    if job is None:
-        job = body
+        candidate = body["job"]
+        if candidate.get("title") and candidate.get("company"):
+            job = _build_job_dict(candidate)
+    if job is None or not job.get("uid"):
+        return JSONResponse({"success": False, "message": "Job not found"}, status_code=404)
     db.add_saved_job(job)
     with _SAVED_JOBS_LOCK:
         SAVED_JOBS[:] = db.load_saved_jobs()
@@ -375,6 +420,8 @@ async def api_save_job(request: Request):
 async def api_unsave_job(request: Request):
     body = await request.json()
     job_id = body.get("job_id") or body.get("uid")
+    if not job_id:
+        return JSONResponse({"success": False, "message": "Job id is required"}, status_code=400)
     db.remove_saved_job(job_id)
     with _SAVED_JOBS_LOCK:
         SAVED_JOBS[:] = db.load_saved_jobs()
@@ -598,67 +645,6 @@ async def api_guest_login(request: Request):
     return JSONResponse({"success": True, "user": user, "record": rec})
 
 
-@router.post("/api/auth/hireco-login")
-async def api_hireco_login(request: Request):
-    body = await request.json()
-    email = (body.get("email") or "").strip()
-    if not email:
-        return JSONResponse({"success": False, "message": "Email is required"}, status_code=400)
-    full_name = body.get("full_name") or email.split("@")[0].capitalize()
-    avatar_url = body.get("avatar_url") or ""
-    ip = request.client.host if request.client else "127.0.0.1"
-    ua = request.headers.get("user-agent", "")
-
-    user = db.upsert_user(
-        email=email,
-        full_name=full_name,
-        role="jobseeker",
-        avatar_url=avatar_url,
-        provider="hireco"
-    )
-    rec = db.record_login(email=email, login_type="hireco", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
-    return JSONResponse({"success": True, "user": user, "record": rec})
-
-
-@router.post("/api/auth/login")
-async def api_email_login(request: Request):
-    body = await request.json()
-    email = (body.get("email") or "").strip()
-    password = body.get("password") or ""
-    if not email or not password:
-        return JSONResponse({"success": False, "message": "Email and password are required"}, status_code=400)
-    ip = request.client.host if request.client else "127.0.0.1"
-    ua = request.headers.get("user-agent", "")
-
-    user = db.get_user(email)
-    if not user:
-        user = db.upsert_user(email=email, full_name=email.split("@")[0].capitalize(), provider="email")
-    rec = db.record_login(email=email, login_type="user", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
-    return JSONResponse({"success": True, "user": user, "record": rec})
-
-
-@router.post("/api/auth/apple-login")
-async def api_apple_login(request: Request):
-    body = await request.json()
-    email = (body.get("email") or "").strip()
-    if not email:
-        return JSONResponse({"success": False, "message": "Email is required"}, status_code=400)
-    full_name = body.get("full_name") or "Apple User"
-    avatar_url = body.get("avatar_url") or ""
-    ip = request.client.host if request.client else "127.0.0.1"
-    ua = request.headers.get("user-agent", "")
-
-    user = db.upsert_user(
-        email=email,
-        full_name=full_name,
-        role="jobseeker",
-        avatar_url=avatar_url,
-        provider="apple"
-    )
-    rec = db.record_login(email=email, login_type="apple", user_id=str(user.get("id", "")), ip_address=ip, user_agent=ua)
-    return JSONResponse({"success": True, "user": user, "record": rec})
-
-
 @router.get("/api/profile")
 def api_get_profile(email: str = Query(...)):
     user = db.get_user(email.strip())
@@ -729,7 +715,6 @@ def init_app(app):
     import app.main as main_module
     _init_shared_state(main_module)
     
-    app.include_router(auth_router)
     app.include_router(router)
 
 

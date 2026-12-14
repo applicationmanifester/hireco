@@ -81,7 +81,7 @@ def create_access_token(data: dict) -> str:
 
 
 def get_user_by_email(db: Session, email: str) -> Optional[UserModel]:
-    return db.query(UserModel).filter(UserModel.email == email).first()
+    return db.query(UserModel).filter(UserModel.email == (email or "").strip().lower()).first()
 
 
 def get_user_by_id(db: Session, user_id: int) -> Optional[UserModel]:
@@ -130,14 +130,15 @@ async def get_current_user(
 
 @router.post("/register", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserCreate, db: Session = Depends(get_db)):
-    if get_user_by_email(db, user_in.email):
+    normalized_email = str(user_in.email).strip().lower()
+    if get_user_by_email(db, normalized_email):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Email already registered",
         )
     hashed = get_password_hash(user_in.password)
     db_user = UserModel(
-        email=user_in.email,
+        email=normalized_email,
         password_hash=hashed,
         full_name=user_in.full_name or "",
         role="jobseeker",
@@ -156,16 +157,16 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=Token)
-def login(request: Request, form_data: dict, db: Session = Depends(get_db)):
+async def login(request: Request, form_data: dict, db: Session = Depends(get_db)):
     client_ip = request.client.host if request.client else "unknown"
-    allowed, retry_after = AUTH_LIMITER.is_allowed(f"login:{client_ip}")
+    allowed, retry_after = await AUTH_LIMITER.is_allowed(f"login:{client_ip}")
     if not allowed:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="Too many login attempts. Please try again later.",
             headers={"Retry-After": str(retry_after)} if retry_after else {},
         )
-    email = form_data.get("email", "")
+    email = str(form_data.get("email", "")).strip().lower()
     password = form_data.get("password", "")
     user = authenticate_user(db, email, password)
     if not user:
@@ -174,6 +175,19 @@ def login(request: Request, form_data: dict, db: Session = Depends(get_db)):
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    try:
+        import app.db as app_db
+        app_db.record_login(
+            email=user.email,
+            login_type="user",
+            user_id=str(user.id),
+            ip_address=request.client.host if request.client else "unknown",
+            user_agent=request.headers.get("user-agent", ""),
+        )
+    except Exception:
+        # Audit storage must not turn a valid sign-in into a failed login.
+        import logging
+        logging.getLogger(__name__).exception("Could not record successful login activity")
     access_token = create_access_token({"sub": user.email})
     return {"access_token": access_token}
 

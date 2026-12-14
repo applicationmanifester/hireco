@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: hireco
-          image: ghcr.io/yourorg/hireco:latest
+          image: ghcr.io/applicationmanifester/hireco:latest
           ports:
             - containerPort: 8000
               name: http

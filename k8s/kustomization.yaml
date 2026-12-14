@@ -14,8 +14,8 @@ resources:
   - ingress.yaml
 
 images:
-  - name: ghcr.io/yourorg/hireco
-    newName: ghcr.io/yourorg/hireco
+  - name: ghcr.io/applicationmanifester/hireco
+    newName: ghcr.io/applicationmanifester/hireco
     newTag: latest
 
 commonLabels:

@@ -21,10 +21,70 @@ CREATE TABLE IF NOT EXISTS public.posted_jobs (
     skills TEXT DEFAULT '',
     website TEXT DEFAULT '',
     contact_email TEXT DEFAULT '',
+    employer_id BIGINT DEFAULT 0,
+    status TEXT DEFAULT 'active',
+    expires_at TEXT DEFAULT '',
+    views INTEGER DEFAULT 0,
+    applies INTEGER DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    company_size TEXT DEFAULT '',
+    company_industry TEXT DEFAULT '',
+    company_logo TEXT DEFAULT '',
+    seniority_level TEXT DEFAULT 'mid',
+    experience_min INTEGER DEFAULT 0,
+    experience_max INTEGER DEFAULT 10,
+    benefits TEXT DEFAULT '',
+    application_deadline TEXT DEFAULT '',
+    contact_person TEXT DEFAULT '',
+    application_instructions TEXT DEFAULT '',
+    equal_opportunity_statement TEXT DEFAULT '',
+    remote_policy TEXT DEFAULT '',
+    relocation_assistance TEXT DEFAULT '',
+    visa_sponsorship TEXT DEFAULT '',
+    screening_questions TEXT DEFAULT '',
+    source_type TEXT DEFAULT 'employer_direct',
+    source_url TEXT DEFAULT '',
+    consent_verified BOOLEAN DEFAULT false,
+    robots_txt_ok BOOLEAN DEFAULT false,
+    snippet_only BOOLEAN DEFAULT false,
+    deep_link_only BOOLEAN DEFAULT false,
+    schema_json_ld TEXT DEFAULT '',
     verified BOOLEAN DEFAULT false,
     promoted BOOLEAN DEFAULT false,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Add fields introduced after the original posted_jobs table for existing installs.
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS employer_id BIGINT DEFAULT 0;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'active';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS expires_at TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS views INTEGER DEFAULT 0;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS applies INTEGER DEFAULT 0;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS company_size TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS company_industry TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS company_logo TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS seniority_level TEXT DEFAULT 'mid';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS experience_min INTEGER DEFAULT 0;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS experience_max INTEGER DEFAULT 10;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS benefits TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS application_deadline TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS contact_person TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS application_instructions TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS equal_opportunity_statement TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS remote_policy TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS relocation_assistance TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS visa_sponsorship TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS screening_questions TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS source_type TEXT DEFAULT 'employer_direct';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS source_url TEXT DEFAULT '';
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS consent_verified BOOLEAN DEFAULT false;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS robots_txt_ok BOOLEAN DEFAULT false;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS snippet_only BOOLEAN DEFAULT false;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS deep_link_only BOOLEAN DEFAULT false;
+ALTER TABLE public.posted_jobs ADD COLUMN IF NOT EXISTS schema_json_ld TEXT DEFAULT '';
+CREATE INDEX IF NOT EXISTS idx_posted_jobs_employer ON public.posted_jobs(employer_id);
+CREATE INDEX IF NOT EXISTS idx_posted_jobs_status ON public.posted_jobs(status);
 
 -- 2. Create the saved_jobs table (for bookmarking)
 CREATE TABLE IF NOT EXISTS public.saved_jobs (

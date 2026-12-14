@@ -27,7 +27,7 @@
         </div>
         <div>
           <h3 class="text-sm font-bold text-amber-800 dark:text-amber-300">Sign In Required</h3>
-          <p class="text-xs text-amber-700 dark:text-amber-200 mt-0.5">Guest users cannot post jobs. Please sign in with Hireco or Apple to post job listings.</p>
+          <p class="text-xs text-amber-700 dark:text-amber-200 mt-0.5">Please sign in with your email and password to post a job listing.</p>
         </div>
       </div>
       <div class="mt-3 flex justify-end">
@@ -439,8 +439,10 @@ Benefits:
   const guestNotice = document.getElementById('guest-notice');
 
   // Check authentication on load
-  const user = JSON.parse(localStorage.getItem('hireco_user') || 'null');
-  if (!user || user.is_guest) {
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem('hireco_user') || 'null'); } catch (_) {}
+  const accessToken = localStorage.getItem('hireco_access_token');
+  if (!user || user.is_guest || !accessToken) {
     guestNotice.classList.remove('hidden');
     form.style.display = 'none';
     return;
@@ -486,18 +488,16 @@ Benefits:
     const formData = new FormData(form);
     const data = Object.fromEntries(formData.entries());
 
-    // Add user info from auth
-    data.user_id = user.id || user.uid || 0;
-    data.user_email = user.email || '';
-    data.user_role = user.role || 'employer';
-
     submitBtn.disabled = true;
     submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Posting Job...';
 
     try {
       const res = await fetch('/api/post-job', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`
+        },
         body: JSON.stringify(data)
       });
       const result = await res.json();
@@ -507,8 +507,10 @@ Benefits:
         setTimeout(() => {
           window.location.href = `/job/${result.job.uid || result.job.id}`;
         }, 1500);
-      } else if (res.status === 403) {
-        showToast('Access Denied', result.message || 'You must be signed in to post jobs', 'error');
+      } else if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('hireco_access_token');
+        localStorage.removeItem('hireco_user');
+        showToast('Sign In Required', result.message || 'Your sign-in has expired. Please sign in again.', 'error');
         setTimeout(() => window.location.href = '/login', 1500);
       } else {
         showToast('Error', result.message || 'Failed to post job', 'error');

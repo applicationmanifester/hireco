@@ -17,7 +17,8 @@
 {% set company_logo = job.company_logo|default('') %}
 {% set company_size = job.company_size|default('') %}
 {% set company_website = job.company_website|default('') %}
-{% set benefits = job.benefits|default([]) %}
+{% set raw_benefits = job.benefits|default([]) %}
+{% set benefits = (raw_benefits.split(',') | map('trim') | select('ne', '') | list) if raw_benefits is string else (raw_benefits or []) %}
 {% set posted_ago = job.posted_ago|default('') %}
 {% set application_count = job.application_count|default(0) %}
 {% set response_rate = job.response_rate|default(0) %}

@@ -1482,7 +1482,7 @@
         e.preventDefault();
         e.stopPropagation();
         const icon = saveBtn.querySelector('i');
-        const isSaved = icon.classList.contains('fa-solid');
+        const isSaved = icon?.classList.contains('fa-solid');
         try {
           const res = await fetch(isSaved ? '/api/unsave-job' : '/api/save-job', {
             method: 'POST',
@@ -1491,8 +1491,11 @@
           });
           const d = await res.json();
           if (d.success) {
-            icon.classList.toggle('fa-regular', !isSaved);
-            icon.classList.toggle('fa-solid', isSaved);
+            icon?.classList.toggle('fa-regular', !isSaved);
+            icon?.classList.toggle('fa-solid', isSaved);
+            saveBtn.classList.toggle('on', !isSaved);
+            saveBtn.setAttribute('aria-label', (!isSaved ? 'Unsave' : 'Save') + ' job');
+            saveBtn.title = !isSaved ? 'Unsave job' : 'Save job';
             showToast(isSaved ? 'Removed' : 'Saved', isSaved ? 'Job removed from saved' : 'Saved to your dashboard', 'success');
           }
         } catch (err) {
